@@ -41,7 +41,7 @@ try {
   await loc("#shelf").waitFor();
   await shot("drive");
   assert.match(await loc("#plan").innerText(), /2 driven · 2 steered/);
-  await key("1");
+  await key("t");await key("t");await key("1");
   assert.match(await loc("#context").innerText(), /Motor/);
   await key("Escape");
   await key("t");
@@ -51,7 +51,7 @@ try {
   await key("Escape");
   await key("Tab");
   await loc(".port").first().waitFor();
-  assert.equal(await loc(".port").count(), 4);
+  assert.equal(await loc(".port").count(), 12);
   await page.keyboard.down("d");
   await page.waitForFunction(() =>
     document.querySelector("#mechanics")?.textContent.includes("32°"),
@@ -61,17 +61,17 @@ try {
   await page.keyboard.up("d");
   await key("Escape");
   await loc("#commitMap").click();
-  await loc('a[href*="labor=flug"]').click();
+  await loc('a[href*="labor=air"]').click();
   await loc("#shelf").waitFor();
   assert.match(
     await loc("#plan").innerText(),
-    /10 wings · 4 attached control surfaces/,
+    /4 wings · 4 attached control surfaces/,
   );
   await shot("flight");
   await key("Tab");
   await loc(".port").first().waitFor();
-  assert.equal(await loc(".port").count(), 6);
-  await loc('[data-slot="1"]').click();
+  assert.equal(await loc(".port").count(), 9);
+  await loc('[data-slot="2"]').click();
   await loc("[data-pulse=arrowdown]").click();
   assert.match(await loc(".result").innerText(), /Pitch [1-9]/);
   await loc("[data-pulse=arrowup]").click();
@@ -118,11 +118,11 @@ try {
   await key("Escape");
   await loc("#shelf").waitFor();
   const saved = await page.evaluate(() =>
-    ["technik-1-antrieb", "technik-2-flug", "werkfeld2"].map((k) =>
+    ["technik-1-road", "technik-1-air", "technik-1-blank"].map((k) =>
       JSON.parse(localStorage.getItem(k)),
     ),
   );
-  assert.ok(saved[0].blocks[1].board && saved[1].blocks[1].board);
+  assert.ok(saved[0].blocks.find(b=>b.id===6).board && saved[1].blocks.find(b=>b.id===6).board);
   assert.equal(saved[2], null);
   assert.deepEqual(errors, []);
   console.log(

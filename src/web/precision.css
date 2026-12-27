@@ -115,6 +115,14 @@ body:has(.builder) #precision {
 #precision .partList{display:grid;width:100%;max-width:100%;grid-template-columns:1fr}
 #precision .partList .mountRow button{font-size:.78rem}
 #precision .param em{display:block;color:#ffbe87}
-#plan .labs{grid-template-columns:1.3fr 1fr 1fr;gap:.2rem}
-#plan .labs a{padding:.5rem .3rem}
 #plan #archives{font-size:.78rem;margin-top:.62rem;padding:.3rem;box-shadow:none;background:transparent;color:inherit;text-decoration:underline}
+
+@media(max-width:720px) and (orientation:portrait){
+ body:has(#precision) #plan {width:47vw;top:6.4rem;left:.6rem;max-height:28dvh;padding:.65rem}
+ body:has(#precision) #plan p{font-size:.92rem}
+ body:has(#precision) #plan button{font-size:1.05rem}
+ body:has(#precision) #plan .labs{grid-template-columns:repeat(2,1fr)}
+ #precision{top:6.4rem;right:.6rem;width:48vw;max-height:28dvh}
+ body:has(#precision) #tools{top:36dvh}
+ #precision .partList button,#precision button{font-size:.91rem;min-height:2.5rem}
+}

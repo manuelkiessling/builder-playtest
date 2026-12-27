@@ -54,7 +54,7 @@ export function workshopView(
   controls.mouseButtons.RIGHT = T.MOUSE.PAN;
   const rig = group(scene),
     ghosts = group(scene);
-  let focusZoom = 0;
+
   function resize() {
     if (borrowed) return;
     let ratio = innerWidth / innerHeight,
@@ -98,7 +98,7 @@ export function workshopView(
  return {center,zoom};
  }
  function home(){
- transition=null;focusZoom=0;controls.reset();
+ transition=null;controls.reset();
  const {center,zoom}=bounds();camera.zoom=zoom;
  controls.target.copy(center);camera.position.copy(center).add(V(17,9,21));
  camera.updateProjectionMatrix();controls.update();dirty=true;
@@ -159,32 +159,6 @@ export function workshopView(
     scene.add(rig, ghosts);
     if (!images.has(skin)) images.set(skin, thumbnails());
     return images.get(skin);
-  }
-  function focusPart() {
-    if (innerWidth < 740 || innerHeight < 520) {
-      if (!focusZoom) focusZoom = camera.zoom;
-      camera.zoom = Math.max(
-        camera.zoom,
-        Math.min(
-          2.45,
-          (innerWidth < innerHeight ? innerWidth * 0.7 : innerHeight * 0.83) /
-            ((camera.right - camera.left > 0
-              ? innerWidth / (camera.right - camera.left)
-              : 1) *
-              5.5),
-        ),
-      );
-      camera.updateProjectionMatrix();
-      dirty = true;
-    }
-  }
-
-  function restoreZoom() {
-    if (focusZoom) {
-      camera.zoom = focusZoom;
-      camera.updateProjectionMatrix();
-      focusZoom = 0;
-    }
   }
   const arrow = new T.ArrowHelper(V(0, 0, 1), V(), 0.88, 0xfffc8c, 0.25, 0.23);
   const dot = new T.Mesh(
@@ -271,7 +245,7 @@ export function workshopView(
     blocks.forEach(({ id }, i) => {
       const o = machine.node(i);
       if (edit === i) o.add(highlight);
-      else if (edit >= 0) {
+      else if (edit >= 0&&!scope?.keys) {
         const a = supply.modules[edit],
           b = supply.modules[i];
         if (
@@ -445,8 +419,7 @@ export function workshopView(
     renderer,
     canvas,
     home,
-    focusPart,
-    restoreZoom,
+
     pick,
     rebuild,
     draw,

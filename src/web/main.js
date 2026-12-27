@@ -367,7 +367,7 @@ function cancel(){
 function place(pos, repeat=false){
  const issue = build.drop(pos, repeat);
   if (issue) return change(issue);
-  if (build.hand.selected < 0) display.restoreZoom();
+
   const fresh=shop.snapshot().blocks;
  const next=fresh[build.hand.edit];
  if(next&&scope.read(fresh).branch!=null)scope.open(fresh,build.hand.edit,"part");
@@ -433,7 +433,7 @@ function update() {
     "</button><p>" +
     (goal === 3
       ? example.label +
-        " · Tab to test" +
+        (seatOf(blocks)?" · Tab to test":"") +
         (seatOf(blocks)?.board ? "" : " · " + example.hint)
       : g.hint +
         (g.metric && !won.includes(goal)
@@ -669,7 +669,7 @@ const input = workshopInput({
     },
     focus:zoom,
     restore(before) {
-      display.restoreZoom();
+
       build.restore(before);
       update();
     },

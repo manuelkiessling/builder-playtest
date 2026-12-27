@@ -3,7 +3,7 @@ on:
   push:
     branches: [assembly-zoom]
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
   build:
@@ -26,10 +26,63 @@ jobs:
           path: ${{ runner.temp }}/revision
           retention-days: 1
       - run: npm ci
+      - run: npx --yes prettier@3.6.2 --write src/core/guides.js src/core/index.js src/core/workshop.js src/web/mechanics.js src/web/construction.js src/web/scope.js src/web/main.js src/web/precision.js src/web/precision.css src/three/workshopView.js src/web/workshopInput.js tools/precision-check.mjs tools/input-check.mjs tools/mechanics-check.mjs tools/chassis-check.mjs src/web/mechanics.css test/guides.test.js
       - run: npm run build
       - run: npm test
+      - name: Save formatted sources and Pages build
+        id: save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- src test tools docs
+          git commit -m "Format workshop and compile tested Pages output"
+          git push origin HEAD:refs/heads/assembly-zoom
+          echo "head=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+    outputs:
+      head: ${{ steps.save.outputs.head }}
+  browser:
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    needs: build
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [yard, bay, input, mechanics, chassis]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.build.outputs.head }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Record job reference
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "job_id=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs --jq '.jobs[]|select(.name|contains("${{ matrix.suite }}"))|.id')" >> "$GITHUB_ENV"
+          echo "$GITHUB_SHA" > "$RUNNER_TEMP/revision"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.suite }}-${{ env.job_id }}
+          path: ${{ runner.temp }}/revision
+          retention-days: 1
+      - run: npm ci
       - run: npx playwright install --with-deps chromium >/dev/null
-      - run: SHOT="$RUNNER_TEMP/shots" SKIN=bay BUILT=1 npm run check:precision
+      - name: Exercise browser
+        env:
+          BUILT: "1"
+          SHOT: ${{ runner.temp }}/shots
+        run: |
+          case "${{ matrix.suite }}" in
+            bay|yard) SKIN=${{ matrix.suite }} npm run check:precision ;;
+            input) npm run check:input ;;
+            mechanics) npm run check:mechanics ;;
+            chassis) npm run check:chassis && npm run check:feel ;;
+          esac
       - name: Sample rendered frames
         if: always()
         run: |

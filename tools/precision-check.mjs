@@ -15,7 +15,7 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1366, height: 768 },
   });
-  page.setDefaultTimeout(155000);
+  page.setDefaultTimeout(process.env.SKIN==="yard"?155000:55000);
   const errors = [];
   page.on("pageerror", (err) => {
     errors.push(err.message);
@@ -129,7 +129,7 @@ try {
     await key("x");assert.equal(await loc("[data-pick]").count(), 7);
     await page.reload();
     await loc("#cutaway").click();await loc("[data-pick='7']").waitFor();
- await loc("#reset").click();await page.getByRole("button",{name:"Start over",exact:true}).click();
+ await loc("#reset").click();await loc("dialog[open]").getByRole("button",{name:"Start over",exact:true}).click();
  for(const k of ["steering","drive","station"])await loc("[data-kit="+k+"]").click();
  assert.match(await loc("#plan").innerText(),/2 driven · 2 steered/);
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage["technik-1-blank"]).blocks.length),24);

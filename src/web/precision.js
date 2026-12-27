@@ -5,7 +5,7 @@ import {
   specFor,
   dimensions,
   dirs,
-  guidePoints, framePart,kitDraft,kits,railStops,indexedJoint,
+  guidePoints,branchKeys, framePart,kitDraft,kits,railStops,indexedJoint,
 } from "../core/index.js";
 import { parts } from "./labels.js";
 import { issues } from "./mechanics.js";
@@ -119,7 +119,7 @@ export function precisionPanel({
      }
      if(holding)add("p","Choose a support for "+parts[hand.selected].name.toLowerCase()+" or drag to a lit socket.");
      else if(level==="Build")offerKits(blocks.findIndex(o=>o.m.parent==null));
-     add("small",holding?"Matching supports":level==="Build"?"Structure · "+blocks.length+" parts":"Mounted parts");
+     add("small",holding?"Matching supports":level==="Build"?"Structure · "+blocks.length+(blocks.length===1?" part":" parts"):"Mounted parts");
      const list=add("div","");list.className="partList";
      function tree(parent,depth=0){
       blocks.forEach((p,i)=>{
@@ -128,11 +128,16 @@ export function precisionPanel({
        if(!shown){tree(p.m.key,depth);return;}
        const children=blocks.filter(o=>o.m.parent===p.m.key);
        const row=add("div","",list);row.className="mountRow";
-       const title=parts[p.id].name;
-       const btn=item(row,p,i,title);
+       const group=level==="Build"&&parent!=null&&children.length&&!cutaway&&!holding;
+ const keys=group?branchKeys(blocks,p.m.key):null;
+ const members=group?blocks.filter(o=>keys.has(o.m.key)):[];
+ const wheels=members.filter(o=>parts[o.id].ground);
+ const name=group&&wheels.length>=2?(members.some(o=>parts[o.id].steer)?"Steering axle":members.some(o=>parts[o.id].torque)?"Powered axle":"Wheel set"):group&&parts[p.id].shell?"Body panels":parts[p.id].name;
+ const btn=item(row,p,i,name);
+ if(group){btn.onclick=()=>focus(i,"branch");btn.title="Open "+name.toLowerCase();}
        btn.style.paddingLeft=(.45+Math.min(depth,5)*.49)+"rem";
-       add("span","#"+p.m.key+(Math.abs(p.pos[0])<.005?"":p.pos[0]>0?" L":" R"),btn);
-       if(!holding&&children.length&&parent!=null){
+       add("span",group?members.length+" pc":"#"+p.m.key+(Math.abs(p.pos[0])<.005?"":p.pos[0]>0?" L":" R"),btn);
+       if(!holding&&children.length&&parent!=null&&level==="Build"){
         const drill=button(row,"›",()=>focus(i,"branch"));drill.title="Open branch";drill.dataset.branch=p.m.key;
        }
        if(holding||level!=="Build"||parent==null||cutaway)tree(p.m.key,depth+1);
@@ -166,7 +171,7 @@ export function precisionPanel({
     );
     if (node.issue || node.blocked)
       add("em", node.blocked ? "Clear this port" : issues[node.issue]);
-    if (node.links.length)
+    if (node.links.length&&level==="Part")
       add(
         "p",
         "Shaft  ↔  " +

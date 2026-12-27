@@ -37,6 +37,15 @@ export function guidePoints(blocks,hand,anchor){
  if(moving>=0&&branchKeys(blocks,blocks[moving].m.key).has(parent.m.key))return [];
  const child={id,dir,m:blocks[moving]?.m??params??{}};
  const result=[];
+ if(specFor(parent).ground&&specFor(child).axle==="through"&&moving<0&&parent.m.parent!=null){
+ const link=blocks.find(p=>p.m.key===parent.m.parent);
+ const target={face:parent.m.face,parent:parent.m.parent};
+ if(link&&fitsInterface(link,child,target.face)){
+ const draft=mountDraft(blocks,id,dir,target,moving,params);
+ if(draft.inserted&&!draft.error)result.push(Object.assign([...draft.next.at(-1).pos],target,{inserted:true}));
+ }
+ return result;
+ }
  for(let face=0;face<6;face++){
  if(!fitsInterface(parent,child,face))continue;
  const target={parent:parent.m.key,face};
