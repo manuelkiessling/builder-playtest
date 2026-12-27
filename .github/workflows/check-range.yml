@@ -3,7 +3,7 @@ on:
   push:
     branches: [coastal-range]
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
   check:
@@ -26,19 +26,62 @@ jobs:
           path: ${{ runner.temp }}/revision
           retention-days: 1
       - run: npm ci
+      - run: npx --yes prettier@3.6.2 --write index.html src/web/skins.css src/web/style.css src/web/theme.js src/web/boot.js src/web/main.js src/web/commands.js src/web/workshopInput.js src/three/workshopView.js src/core/simulation.js src/core/workshop.js src/web/editor.js src/web/expedition.js src/web/mechanics.css test/game.test.js test/mechanics.test.js test/architecture.test.js tools/input-check.mjs test/input.test.js src/core/catalog.js src/web/recovery.js src/web/cockpit.css src/world/coast.js src/core/field.js src/three/terrain.js src/three/testGround.js src/three/yard/world.js src/three/yard/ridge.js src/three/coast.js src/three/yard/industry.js src/three/yard/trees.js src/three/fieldView.js src/web/chart.js src/web/chart.css tools/range-check.mjs package.json test/model.test.js test/range.test.js
       - run: npm run build
       - run: npm test
-      - run: npx playwright install --with-deps chromium >/dev/null
-      - run: SHOT="$RUNNER_TEMP/shots" SKIN=bay BUILT=1 npm run check:range
-
-      - name: Review rendered test frames
-        if: always()
+      - name: Save formatted sources and Pages build on test branch
         run: |
-          for f in "$RUNNER_TEMP"/shots/*.png; do
-            test -f "$f" || continue
-            python -c "from PIL import Image" || python -m pip install Pillow -q
-            python -c 'from PIL import Image; import sys; im=Image.open(sys.argv[1]).convert("RGB"); im.thumbnail((980,600)); im.save(sys.argv[1]+".jpg",quality=72)' "$f"
-            echo "FRAME $(basename "$f")"
-            base64 "$f.jpg" | fold -w 76
-            echo "END FRAME"
-          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- src tools test package.json index.html docs
+          git diff --cached --stat | tail -10
+          git commit -m "Format changes and generate Pages assets"
+          git push origin HEAD:refs/heads/coastal-range
+          echo "head=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        id: build
+    outputs:
+      head: ${{ steps.build.outputs.head }}
+  browser:
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    needs: check
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [flight, workshop]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.check.outputs.head }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Record browser job reference
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "job_id=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs --jq '.jobs[]|select(.name|contains("${{ matrix.suite }}"))|.id')" >> "$GITHUB_ENV"
+          echo "$GITHUB_SHA" > "$RUNNER_TEMP/revision"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.suite }}-${{ env.job_id }}
+          path: ${{ runner.temp }}/revision
+          retention-days: 1
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium >/dev/null
+      - name: Browser checks
+        env:
+          BUILT: '1'
+        run: |
+          if [ "${{ matrix.suite }}" = flight ]; then
+            SKIN=yard npm run check:range
+          else
+            npm run check:input
+            npm run check:mechanics
+            npm run check:chassis
+            npm run check:feel
+          fi
