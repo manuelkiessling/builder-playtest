@@ -1,8 +1,12 @@
 # Werkfeld
 
-[Playtest im Browser öffnen](https://manuelkiessling.github.io/builder-playtest/)
+[Werft spielen](https://manuelkiessling.github.io/builder-playtest/?skin=yard) · [Bucht spielen](https://manuelkiessling.github.io/builder-playtest/?skin=bay)
+
+Oben rechts lässt sich die Darstellung auch während der Fahrt wechseln. Die Werft lädt beim ersten Aufruf rund 48 MB Grafikdaten. Die Bucht bleibt die leichte Standardansicht. Die Bedienung ist für Maus und Tastatur ausgelegt. Auf kleinen Displays gibt es Touch-Steuerung und ein kompaktes Pult.
 
 Ein Experiment mit frei kombinierbaren Modulen in einer dreidimensionalen Inselwelt. Der Simulator kennt keine Fahrzeugklassen. Er wertet eine zusammenhängende Menge von Bauteilen aus.
+
+[Lichtvergleich mit sieben Ansichten](https://manuelkiessling.github.io/builder-playtest/review/) · [Bildprüfung selbst ausführen](BILDPRUEFUNG.md)
 
 ## Spielen
 
@@ -59,11 +63,7 @@ Ein sinnvoller nächster Versuch wäre eine Pumpe. Sie benötigt denselben Strom
 
 Node.js 22.12+ oder 24 verwenden. Mit npm ci installieren und npm run dev starten. npm test prüft das Domänenmodell. npm run build schreibt die statische Ausgabe mit relativen Pfaden nach docs. Quellcode und aktualisiertes docs gemeinsam auf main pushen. GitHub Pages veröffentlicht main /docs.
 
-- model.js enthält Regeln und Simulation ohne Browserabhängigkeiten.
-- signals.js schlägt Tastenbelegungen vor. cockpit.js berechnet Instrumentenwerte und Ausgangssignale.
-- editor.js und instruments.js implementieren Editor und Bedienflächen. hardware.js modelliert die 3D-Instrumente.
-- expedition.js enthält die Eingaben, den Sitzwechsel und die Nutzung in der Welt.
-- coast.js erzeugt Küstengebiet, Hindernisse und Spielfigur.
-- art.js erzeugt die Insel und die Geometrie der Module in Three.js.
-- main.js verbindet die 3D-Ansicht mit Eingaben, Planung, Speicherung und Testlauf.
-- style.css enthält die Layouts für Desktop, Hoch- und Querformat.
+- [Architektur und Erweiterung](ARCHITEKTUR.md)
+- [Recherche zu fotorealistischer Echtzeitgrafik](FOTOREALISMUS.md)
+- [Reproduzierbare Bildprüfung mit Fotoreferenzen](BILDPRUEFUNG.md)
+- [Modelle, Texturen und Lizenzen](ASSETS.md)

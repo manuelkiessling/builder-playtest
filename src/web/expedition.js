@@ -1,0 +1,302 @@
+import { createField, salvage, clamp, frameTime } from "../core/index.js";
+import { coastMap } from "../world/coast.js";
+import { fieldView } from "../three/index.js";
+import { keys, keyName, keyLabel, keyboard, names } from "./labels.js";
+import { configure } from "./editor.js";
+import { mountPanel } from "./instruments.js";
+import { writeValue } from "./analog.js";
+import { skin, bindSwitch } from "./theme.js";
+const $ = (s) => document.querySelector(s);
+export function expedition({ blocks, renderer, exit, reward, save, loan }) {
+  const game = createField(blocks, coastMap, names);
+  let board = game.board,
+    ctrl = game.controls,
+    draw,
+    pressed = {},
+    touch = {},
+    seated = false,
+    first = false,
+    azimuth = 0,
+    pitch = 0.29,
+    drag,
+    paused = false,
+    page = 0,
+    display;
+  function reskin() {
+    display?.dispose();
+    display = fieldView(
+      renderer,
+      skin,
+      coastMap,
+      blocks,
+      game.snapshot(),
+      keyLabel,
+    );
+    display.panel(board, ctrl);
+  }
+  reskin();
+  const panel = $("#field");
+  document.body.classList.add("out");
+  panel.innerHTML =
+    '<div class="fieldTop"><button id="return">← Werkbank</button><div id="mission"></div><button id="fieldSkin" class="skin"></button><button id="wire">Cockpit</button><button id="view">Sicht</button></div><div id="marker"></div><div id="telemetry"></div><div id="driveKeys"></div><div class="rideDeck"></div><button id="page" hidden></button><button id="interact"></button><button id="recover">Zurücksetzen</button>';
+  const keysDown = () => {
+    pressed = {};
+    touch = {};
+    drag = null;
+    grips.clear();
+    ctrl.reset();
+  };
+  const inputs = () => ({
+    ...pressed,
+    ...Object.fromEntries(Object.values(touch).map((k) => [k, 1])),
+  });
+  bindSwitch($("#fieldSkin"), reskin);
+  function refreshSeat() {
+    const a = game.snapshot().actor;
+    seated = a.seated;
+    azimuth = seated ? 0 : a.yaw;
+    first =
+      seated && matchMedia("(pointer:fine) and (min-width: 860px)").matches;
+    if (seated) pitch = first ? 0.17 : 0.25;
+    keysDown();
+    controls();
+  }
+  function recover() {
+    game.recover();
+    refreshSeat();
+  }
+  function interact() {
+    if (paused) return;
+    const event = game.interact();
+    if (!event) return;
+    if (event.type === "collect") reward(event.resource);
+    else refreshSeat();
+  }
+  function controls() {
+    const deck = $(".rideDeck");
+    panel.classList.toggle("inSeat", seated);
+    deck.replaceChildren();
+
+    const pages = [...new Set(board.map((c) => Math.floor(c.slot / 4)))].sort(
+      (a, b) => a - b,
+    );
+    if (!pages.includes(page)) page = pages[0] ?? 0;
+    $("#page").hidden = !seated || pages.length <= 1;
+    $("#page").textContent =
+      "Pult " + (pages.indexOf(page) + 1) + " / " + pages.length + " ›";
+    $("#page").onclick = () => {
+      for (const c of board) ctrl.release(c);
+      grips.clear();
+      page = pages[(pages.indexOf(page) + 1) % pages.length];
+      controls();
+    };
+    draw = seated
+      ? mountPanel(
+          deck,
+          board.filter((c) => Math.floor(c.slot / 4) === page),
+          ctrl,
+          page,
+        )
+      : null;
+    $("#driveKeys").replaceChildren();
+    if (seated) return;
+    for (const k of "wasd") {
+      const b = document.createElement("button");
+      b.dataset.key = k;
+      b.textContent = keyName(k);
+      b.onpointerdown = (e) => {
+        e.preventDefault();
+        b.setPointerCapture(e.pointerId);
+        touch[e.pointerId] = k;
+      };
+      b.onlostpointercapture =
+        b.onpointercancel =
+        b.onpointerup =
+          (e) => {
+            delete touch[e.pointerId];
+          };
+      $("#driveKeys").append(b);
+    }
+  }
+  function wire() {
+    paused = true;
+    keysDown();
+    configure(
+      blocks,
+      () => {
+        game.configure();
+        board = game.board;
+        ctrl = game.controls;
+        display.panel(board, ctrl);
+        save();
+        controls();
+        paused = false;
+      },
+      { borrowed: loan },
+    );
+  }
+  function look() {
+    if (grips.size) return;
+    first = !first;
+    pitch = first ? 0.17 : 0.29;
+    if (seated) azimuth = 0;
+  }
+  $("#wire").onclick = wire;
+  $("#interact").onclick = interact;
+  $("#view").onclick = look;
+  $("#recover").onclick = recover;
+  const canvas = renderer.domElement;
+  const listeners = new AbortController();
+  function listen(el, name, fn) {
+    el.addEventListener(name, fn, { signal: listeners.signal });
+  }
+  listen(window, "blur", keysDown);
+  listen(window, "keydown", (e) => {
+    if (paused || e.repeat) return;
+    let k = e.key.toLowerCase();
+    if (seated && keyboard.includes(k)) {
+      ctrl.key(k, true);
+      e.preventDefault();
+    } else if (!seated && keys.includes(k)) {
+      pressed[k] = 1;
+
+      e.preventDefault();
+    }
+    if (k === "e") interact();
+    if (k === "c") look();
+    if (k === "tab") {
+      e.preventDefault();
+      wire();
+    }
+  });
+  listen(window, "keyup", (e) => {
+    ctrl.key(e.key.toLowerCase(), false);
+    delete pressed[e.key.toLowerCase()];
+  });
+  const grips = new Map();
+  function pickInstrument(e, start) {
+    if (!first || !seated) return false;
+    const point = display.pick(e, grips.get(e.pointerId));
+    if (!point) return false;
+    const c = board[point.index];
+    if (start) {
+      if (!ctrl.grab(c)) return false;
+      grips.set(e.pointerId, point.index);
+    }
+    writeValue(c, ctrl, point.x, point.y);
+    return true;
+  }
+  listen(canvas, "pointerdown", (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    if (!pickInstrument(e, true)) drag = e;
+  });
+  listen(canvas, "pointermove", (e) => {
+    if (grips.has(e.pointerId)) {
+      pickInstrument(e, false);
+      return;
+    }
+    if (drag?.pointerId !== e.pointerId) {
+      canvas.style.cursor = first && seated && display.pick(e) ? "pointer" : "";
+      return;
+    }
+    azimuth -= (e.clientX - drag.clientX) * 0.006;
+    pitch = clamp(pitch + (e.clientY - drag.clientY) * 0.005, -0.32, 1.12);
+    drag = e;
+  });
+  listen(canvas, "lostpointercapture", (e) => {
+    const g = grips.get(e.pointerId);
+    if (g !== undefined) {
+      ctrl.release(board[g]);
+      grips.delete(e.pointerId);
+    }
+    if (e.pointerId === drag?.pointerId) drag = null;
+  });
+  $("#return").onclick = () => {
+    listeners.abort();
+    display.dispose();
+    canvas.style.cursor = "";
+    document.body.classList.remove("out");
+    panel.innerHTML = "";
+    exit();
+  };
+  refreshSeat();
+  function frame(dt) {
+    if (paused) return;
+    dt = frameTime(dt);
+    const input = inputs();
+    for (let b of panel.querySelectorAll("[data-key]"))
+      b.classList.toggle("held", !!input[b.dataset.key]);
+    const view = game.advance(dt, {
+      forward: (input.w || 0) - (input.s || 0),
+      left: (input.a || 0) - (input.d || 0),
+      yaw: azimuth,
+    });
+    const {
+      motion: s,
+      station: t,
+      speed,
+      supply: { load, power },
+      visited,
+      collision,
+    } = view;
+    const name = t && ["Sägewerk", "Funkmast", "Hafen"][t.resource];
+
+    const physical = first && seated && innerWidth >= 860;
+    $(".rideDeck").hidden = physical;
+    if (!physical) draw?.();
+    const { bearing, seatDistance, stationDistance, mark, visible, x, y } =
+      display.present(view, dt, { first, physical, page, azimuth, pitch });
+    if (t) {
+      const mission = $("#mission");
+      if (!mission.firstElementChild)
+        mission.innerHTML = "<b>↑</b><span></span>";
+      mission.firstElementChild.style.transform = "rotate(" + -bearing + "rad)";
+      mission.lastElementChild.textContent =
+        name + " · " + Math.round(stationDistance) + " m";
+    } else {
+      $("#mission").textContent = "Alle Vorräte geborgen";
+    }
+    const actions = {
+      enter: "Einsteigen",
+      exit: "Aussteigen",
+      collect: "Bergen +" + salvage,
+      land: "Erst landen",
+      stop: "Erst anhalten",
+      approach: "Zum Sitz · " + Math.round(seatDistance) + " m",
+    };
+    const sign = $("#marker");
+    sign.textContent = visible
+      ? mark
+        ? "Steuersitz"
+        : view.action === "collect"
+          ? "Material aufnehmen"
+          : name + " · zu Fuß bergen"
+      : "";
+    if (visible) {
+      sign.style.left = x * 100 + "%";
+      sign.style.top = y * 100 + "%";
+    }
+    $("#interact").textContent = "E · " + actions[view.action];
+    $("#interact").disabled = !["enter", "exit", "collect"].includes(
+      view.action,
+    );
+    $("#telemetry").textContent =
+      (loan ? "Leihaufbau · " : "") +
+      (seated
+        ? Math.round(speed * 3.6) +
+          " km/h · " +
+          Math.round(s.y) +
+          " m · " +
+          Number(load.toFixed(1)) +
+          " / " +
+          power +
+          " kW"
+        : "Zu Fuß · Blick ziehen") +
+      " · " +
+      visited +
+      "/" +
+      coastMap.stations.length +
+      (collision ? " · Hindernis" : "");
+  }
+  return { frame };
+}

@@ -1,0 +1,20 @@
+import "./cockpit.css";
+import { skin } from "./theme.js";
+import "./style.css";
+import "./skins.css";
+
+// Allow an asset-heavy skin to finish loading before creating its first scene.
+async function start() {
+  if (skin.prepare) {
+    const status = document.createElement("div");
+    status.id = "loading";
+    status.textContent = "Lade Materialien …";
+    document.body.append(status);
+    await skin.prepare(
+      (p) => (status.textContent = "Werft · " + Math.floor(100 * p) + " %"),
+    );
+    status.remove();
+  }
+  await import("./main.js");
+}
+start();

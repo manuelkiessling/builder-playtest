@@ -1,0 +1,327 @@
+import * as T from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { V, group, sites } from "./art.js";
+import { machineView } from "./machine.js";
+import { parts, dirs } from "../core/index.js";
+
+export function workshopView(host, skin) {
+  let dirty = true,
+    hover = -1,
+    targets = [];
+  let scene;
+  const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 240),
+    renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+  const canvas = renderer.domElement;
+  host.append(canvas);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  const workshops = new Map();
+  function workshopScene() {
+    if (!workshops.has(skin)) {
+      const scene = new T.Scene();
+      skin.setup(scene);
+      skin.landscape(scene);
+      workshops.set(skin, scene);
+    }
+    return workshops.get(skin);
+  }
+  scene = workshopScene();
+  const controls = new OrbitControls(camera, canvas);
+  controls.maxPolarAngle = 1.42;
+  controls.minPolarAngle = 0.12;
+  controls.minZoom = 0.65;
+  controls.maxZoom = 6;
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.16;
+  controls.mouseButtons.RIGHT = T.MOUSE.PAN;
+  const rig = group(scene),
+    ghosts = group(scene);
+  let focusZoom = 0;
+  function resize() {
+    let ratio = innerWidth / innerHeight,
+      w = Math.min(24, Math.max(14.5, ratio * 13.4)),
+      h = w / ratio;
+    if (ratio > 1.95) {
+      h = 12.4;
+      w = h * ratio;
+    }
+    Object.assign(camera, {
+      left: -w / 2,
+      right: w / 2,
+      top: h / 2,
+      bottom: -h / 2,
+    });
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(Math.min(1.7, devicePixelRatio));
+    renderer.setSize(innerWidth, innerHeight);
+  }
+  function home() {
+    focusZoom = 0;
+    controls.reset();
+    camera.position.set(13, 17, 22);
+    controls.target.set(0, 0.15, 0);
+    camera.zoom = 1;
+    camera.updateProjectionMatrix();
+    controls.update();
+  }
+  window.addEventListener("resize", () => {
+    resize();
+    dirty = true;
+  });
+  resize();
+  home();
+  function thumbnails() {
+    const preview = new T.Scene(),
+      pc = new T.OrthographicCamera(-0.9, 0.9, 0.9, -0.9, 0.01, 20);
+    skin.setup(preview);
+    pc.position.set(2, 1.8, 3);
+    pc.lookAt(0, 0, 0);
+    renderer.setSize(144, 144);
+    const images = parts.map((p, id) => {
+      const obj = skin.module3(id);
+      preview.add(obj);
+      renderer.render(preview, pc);
+      preview.remove(obj);
+      return canvas.toDataURL();
+    });
+    resize();
+    return images;
+  }
+
+  const images = new Map();
+  function reskin(next) {
+    skin = next;
+    renderer.toneMapping = skin.toneMapping ?? T.NoToneMapping;
+    renderer.toneMappingExposure = skin.exposure ?? 1;
+    scene = workshopScene();
+    scene.add(rig, ghosts);
+    if (!images.has(skin)) images.set(skin, thumbnails());
+    return images.get(skin);
+  }
+  function focusPart() {
+    if (innerWidth < 740 || innerHeight < 520) {
+      if (!focusZoom) focusZoom = camera.zoom;
+      camera.zoom = Math.max(
+        camera.zoom,
+        Math.min(
+          2.45,
+          (innerWidth < innerHeight ? innerWidth * 0.7 : innerHeight * 0.83) /
+            ((camera.right - camera.left > 0
+              ? innerWidth / (camera.right - camera.left)
+              : 1) *
+              5.5),
+        ),
+      );
+      camera.updateProjectionMatrix();
+      dirty = true;
+    }
+  }
+
+  function restoreZoom() {
+    if (focusZoom) {
+      camera.zoom = focusZoom;
+      camera.updateProjectionMatrix();
+      focusZoom = 0;
+    }
+  }
+  const arrow = new T.ArrowHelper(V(0, 0, 1), V(), 0.88, 0xfffc8c, 0.25, 0.23);
+  const dot = new T.Mesh(
+    new T.SphereGeometry(0.14, 16, 12),
+    new T.MeshBasicMaterial({ color: 0x76fff0, depthTest: false }),
+  );
+  dot.renderOrder = 3;
+  const border = new T.Mesh(
+    new T.SphereGeometry(0.17, 16, 12),
+    new T.MeshBasicMaterial({ color: 0x174358, depthTest: false }),
+  );
+  border.renderOrder = 2;
+  const highlight = new T.LineSegments(
+    new T.EdgesGeometry(new T.BoxGeometry(1.07, 1.07, 1.07)),
+    new T.LineBasicMaterial({ color: 0xffec6a }),
+  );
+  const translucent = new T.MeshStandardMaterial({
+    color: 0x49ffda,
+    transparent: true,
+    opacity: 0.46,
+    depthWrite: false,
+  });
+  let previewObj;
+  let machine;
+  function rebuild({
+    blocks,
+    test,
+    supply,
+    edit,
+    moving,
+    selected,
+    dir,
+    positions,
+  }) {
+    dirty = true;
+    renderer.shadowMap.needsUpdate = true;
+    machine?.dispose();
+    ghosts.clear();
+    targets = [];
+    hover = -1;
+    previewObj = null;
+
+    machine = machineView(rig, blocks, test ? "test" : "build", supply, skin);
+    blocks.forEach(({ id }, i) => {
+      const o = machine.node(i);
+      if (edit === i) o.add(highlight);
+      if (i === moving) o.visible = false;
+      if (!test && parts[id].directions > 1) {
+        const a = arrow.clone();
+        a.position.set(0, 0.12, 0.17);
+        if (supply.modules[i].blocked) a.setColor(0xff352e);
+        o.add(a);
+      }
+    });
+    if (selected >= 0) {
+      for (const p of positions) {
+        const t = group(ghosts, ...p);
+        t.position.y += skin.mountHeight ?? 0.54;
+        t.add(dot.clone(), border.clone());
+        targets.push({ p, t });
+      }
+      previewObj = skin.module3(selected);
+      previewObj.traverse((m) => {
+        if (m.isMesh) {
+          m.material = translucent;
+          m.castShadow = false;
+        }
+      });
+      previewObj.visible = false;
+      ghosts.add(previewObj);
+      previewObj.quaternion.setFromUnitVectors(V(0, 0, 1), V(...dirs[dir]));
+    }
+  }
+  // OrbitControls uses a virtual orthographic camera for consistent zoom and pan.
+  // Draw, labels and picking all use the same physical lens.
+  const lens = new T.PerspectiveCamera(36, 1, 0.04, 240);
+  let projection = camera;
+  function updateProjection() {
+    projection = camera;
+    if (!skin.lens || innerWidth < 860) return;
+    lens.fov = skin.lens;
+
+    lens.aspect = innerWidth / innerHeight;
+    const distance =
+      camera.top / (camera.zoom * Math.tan((lens.fov * Math.PI) / 360));
+    lens.position
+      .copy(camera.position)
+      .sub(controls.target)
+      .setLength(distance)
+      .add(controls.target);
+    lens.lookAt(controls.target);
+    lens.userData.focusDistance = targets.length ? 0 : distance;
+    lens.updateProjectionMatrix();
+    lens.updateMatrixWorld();
+    projection = lens;
+  }
+  function screen(v) {
+    let p = v.clone().project(projection);
+    return [((p.x + 1) * innerWidth) / 2, ((1 - p.y) * innerHeight) / 2];
+  }
+  function nearest(e) {
+    let best = Math.max(
+        26,
+        ((innerWidth * camera.zoom) / (camera.right - camera.left)) * 0.48,
+      ),
+      j = -1;
+    targets.forEach(({ t }, i) => {
+      let [x, y] = screen(t.position),
+        d = Math.hypot(x - e.clientX, y - e.clientY);
+      if (d < best) {
+        best = d;
+        j = i;
+      }
+    });
+    return j;
+  }
+  function showTarget(i) {
+    if (i === hover || !previewObj) return;
+    hover = i;
+    dirty = true;
+    previewObj.visible = i >= 0;
+    if (i >= 0) previewObj.position.copy(targets[i].t.position);
+  }
+  const ray = new T.Raycaster();
+
+  function pick(e) {
+    const j = nearest(e);
+    if (j >= 0) return { position: targets[j].p };
+    ray.setFromCamera(
+      {
+        x: (e.clientX / innerWidth) * 2 - 1,
+        y: 1 - (e.clientY / innerHeight) * 2,
+      },
+      projection,
+    );
+    let hit = ray.intersectObject(rig)[0]?.object;
+    if (hit) {
+      while (hit.parent !== rig) hit = hit.parent;
+
+      return { index: machine.indexOf(hit) };
+    }
+    let p = ray.ray.intersectPlane(new T.Plane(V(0, 1, 0), -0.4), V());
+    let site = sites.findIndex(
+      ([x, , z]) => p && Math.hypot(x - p.x, z - p.z) < 1.55,
+    );
+
+    return { site };
+  }
+  function present(s, dt) {
+    dirty = true;
+    renderer.shadowMap.needsUpdate = true;
+    machine.present(s, s, dt);
+    const target = V(s.x, s.y + 0.1, s.z);
+    camera.position.add(target.clone().sub(controls.target));
+    controls.target.copy(target);
+  }
+  function resetRig() {
+    rig.position.set(0, 0, 0);
+    rig.rotation.y = 0;
+  }
+  controls.addEventListener("change", () => (dirty = true));
+  function draw() {
+    controls.update();
+    if (!dirty) return;
+    dirty = false;
+    camera.updateMatrixWorld();
+    updateProjection();
+    if (skin.render) skin.render(renderer, scene, projection);
+    else renderer.render(scene, projection);
+    return sites.map(([x, , z]) => screen(V(x, 1.6, z)));
+  }
+  return {
+    renderer,
+    canvas,
+    home,
+    focusPart,
+    restoreZoom,
+    pick,
+    present,
+    rebuild,
+    draw,
+    resetRig,
+    reskin,
+    get skin() {
+      return skin;
+    },
+    enable(value) {
+      controls.enabled = value;
+    },
+    showTarget(e) {
+      showTarget(nearest(e));
+    },
+    get target() {
+      return targets[hover]?.p;
+    },
+    snap(i) {
+      machine.snap(i, () => (dirty = true));
+    },
+  };
+}
