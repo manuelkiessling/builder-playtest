@@ -18,18 +18,19 @@ async function start() {
   }
   measureGraphics();
   if (skin.prepare) {
-    const status=document.getElementById("loading");
-    status.textContent="Loading materials …";
+    const status = document.getElementById("loading");
+    status.textContent = "Loading materials …";
     await skin.prepare(
       (p) => (status.textContent = "Shipyard · " + Math.floor(100 * p) + "%"),
       graphics.textures,
     );
-    status.textContent="Preparing workshop …";
+    status.textContent = "Preparing workshop …";
   }
   await import("./main.js");
 }
 start().catch((error) => {
-  document.getElementById("loading").textContent="Unable to load the workshop. Reload to try again.";
+  document.getElementById("loading").textContent =
+    "Unable to load the workshop. Reload to try again.";
   if (skin.prepare) offerRecovery();
   throw error;
 });

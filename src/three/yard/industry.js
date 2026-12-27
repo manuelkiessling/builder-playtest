@@ -145,7 +145,10 @@ export function workshopProps(scene, sites) {
   }
   finish();
 }
-export function roadside(scene, { height, trees, sheds, stations, road,layout }) {
+export function roadside(
+  scene,
+  { height, trees, sheds, stations, road, layout },
+) {
   const { place: add, finish } = instances(scene);
   for (const [x, z] of sheds) {
     if (
@@ -166,9 +169,9 @@ export function roadside(scene, { height, trees, sheds, stations, road,layout })
     for (let z = 12; z < 137; z += 3.8) {
       if (Math.abs(z - 108) < 7 || Math.abs(z - 124) < 7) continue;
       for (let j = 0; j < 4; j++) {
-        const x = (layout.runway.width/2+1+rand()**2*5)*sign,
+        const x = (layout.runway.width / 2 + 1 + rand() ** 2 * 5) * sign,
           t = z + rand() * 2.2;
-        if(road(x,t,0.6))continue;
+        if (road(x, t, 0.6)) continue;
         add(
           j === 3 ? "shrub_03" : "grass_medium_02",
           x,
@@ -182,7 +185,7 @@ export function roadside(scene, { height, trees, sheds, stations, road,layout })
     for (let i = 0; i < 19; i++) {
       const x = sign * (10.3 + rand() * 12),
         z = 12 + rand() * 28;
-      if (!road(x,z,1.3))
+      if (!road(x, z, 1.3))
         add(
           "shrub_02",
           x,
@@ -195,7 +198,7 @@ export function roadside(scene, { height, trees, sheds, stations, road,layout })
     for (let j = 0; j < 4; j++) {
       const x = sign * 24,
         z = j * 24 + 9;
-       if(road(x,z,1))continue;
+      if (road(x, z, 1)) continue;
       add(
         "street_lamp_01",
         x,

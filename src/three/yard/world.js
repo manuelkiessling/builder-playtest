@@ -166,8 +166,8 @@ export function landscape(scene) {
   batch(finish(g));
   workshopProps(scene, sites);
 }
-export function coast(map,renderer) {
-  const {height,stations,road,trees,sheds,layout,bounds}=map;
+export function coast(map, renderer) {
+  const { height, stations, road, trees, sheds, layout, bounds } = map;
   const { meadow, sky, environment } = surfaces;
   const scene = new T.Scene(),
     g = group(scene),
@@ -187,18 +187,25 @@ export function coast(map,renderer) {
   scene.backgroundBlurriness = 0;
   scene.backgroundIntensity = 0.69;
   let seed = 341;
-const {land,road:paving}=terrain(scene,map,0xc3bdb3,0xd3c0a3,0xb3ba95,()=> (seed=seed*16807%2147483647)/2147483647);
-  land.material.map=meadow??null;
-  land.material.flatShading=false;
-  Object.assign(paving.material,surfaces.road);
+  const { land, road: paving } = terrain(
+    scene,
+    map,
+    0xc3bdb3,
+    0xd3c0a3,
+    0xb3ba95,
+    () => (seed = (seed * 16807) % 2147483647) / 2147483647,
+  );
+  land.material.map = meadow ?? null;
+  land.material.flatShading = false;
+  Object.assign(paving.material, surfaces.road);
   wetSurface(paving.material);
-  box(g,0x3c5456,0,-3.3,168,2400,0.3,2400);
-  markGround(scene,layout,ivory,gold,oxide,dark);
+  box(g, 0x3c5456, 0, -3.3, 168, 2400, 0.3, 2400);
+  markGround(scene, layout, ivory, gold, oxide, dark);
   const updateVegetation = forest(scene, trees, height);
-ridge(scene,surfaces.fir_sapling_medium,bounds);
-  growVerge(scene,height,road,layout);
-  understory(scene,map);
-roadside(scene,map);
+  ridge(scene, surfaces.fir_sapling_medium, bounds);
+  growVerge(scene, height, road, layout);
+  understory(scene, map);
+  roadside(scene, map);
   for (const { x, z, resource, terminalX } of stations) {
     const terminal = group(g, terminalX, height(terminalX, z), z);
     tube(terminal, gold, 0, 1.18, 0, 0.75, 2.4, 0.75, 6);
@@ -217,7 +224,8 @@ roadside(scene,map);
           0.13,
         ).rotation.z = j * 0.53;
     if (resource) {
-const a=resource===1?x+15:x+24,b=resource===1?z-5:z+26;
+      const a = resource === 1 ? x + 15 : x + 24,
+        b = resource === 1 ? z - 5 : z + 26;
       const mast = group(g, a, height(a, b), b);
       const radius = resource === 1 ? 1 : 3,
         h = resource === 1 ? 24 : 19;
@@ -236,11 +244,11 @@ const a=resource===1?x+15:x+24,b=resource===1?z-5:z+26;
         );
     }
   }
-const stack=group(g,layout.timber.x,0,layout.timber.z);
-for(let i=0;i<4;i++){
- box(stack,dark,0,0.32+i*0.7,0,4.6,0.68,5.7);
- box(stack,timber,0,0.32+i*0.7,-2.9,4.55,0.09,0.08);
-}
+  const stack = group(g, layout.timber.x, 0, layout.timber.z);
+  for (let i = 0; i < 4; i++) {
+    box(stack, dark, 0, 0.32 + i * 0.7, 0, 4.6, 0.68, 5.7);
+    box(stack, timber, 0, 0.32 + i * 0.7, -2.9, 4.55, 0.09, 0.08);
+  }
   batch(finish(g));
   return { scene, sun, updateVegetation };
 }

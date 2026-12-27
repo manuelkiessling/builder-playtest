@@ -81,9 +81,9 @@ test("world rewards and completion survive replay of workshop edits", () => {
   shop.undo();
   shop.reward(0);
   shop.choose(1);
-  assert.equal(shop.checkGoal({height:5}),false);
-  assert.equal(shop.checkGoal({height:6}),true);
-  assert.equal(shop.checkGoal({height:7}),false);
+  assert.equal(shop.checkGoal({ height: 5 }), false);
+  assert.equal(shop.checkGoal({ height: 6 }), true);
+  assert.equal(shop.checkGoal({ height: 7 }), false);
   shop.redo();
   assert.equal(shop.snapshot().stock[0], 21);
   assert.deepEqual(shop.snapshot().won, [1]);

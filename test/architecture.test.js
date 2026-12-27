@@ -84,9 +84,9 @@ test("both sets of animated assets consume the same test frames and release thei
     { id: 5, pos: [1, 1, 0], dir: 4 },
     { id: 3, pos: [-1, 1, 0], dir: 0 },
   ];
-  const s=motion();
-  for(let i=0;i<4;i++)step(blocks,s,0.02);
-  const frame={...s,...outputs(blocks,undefined,s)};
+  const s = motion();
+  for (let i = 0; i < 4; i++) step(blocks, s, 0.02);
+  const frame = { ...s, ...outputs(blocks, undefined, s) };
   const before = structuredClone(frame);
   const rigs = Object.values(skins).map((skin) => {
     const root = new Group();

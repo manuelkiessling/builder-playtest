@@ -41,7 +41,7 @@ const bindings = {
     cockpit: ["Cockpit", "tab"],
     interact: ["Interact", "e"],
     view: ["View", "c"],
-    chart:["Test grounds map","shift+m"],
+    chart: ["Test grounds map", "shift+m"],
     page: ["Next panel", "pagedown"],
     recover: ["Reset", "home"],
     leave: ["Workshop", "escape"],

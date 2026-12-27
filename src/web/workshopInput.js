@@ -12,7 +12,7 @@ export function workshopInput({
   actions,
   paint,
 }) {
-const keys=commands("workshop",{...actions,palette:actions.hotkey});
+  const keys = commands("workshop", { ...actions, palette: actions.hotkey });
   const wheel = detents();
   let gesture, point;
   const onStage = (e) =>

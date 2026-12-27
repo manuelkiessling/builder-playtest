@@ -1,7 +1,7 @@
 import { commands } from "./commands.js";
 import { trial } from "./trial.js";
 import { pulsePanel } from "./pulse.js";
-import { skin,framePresented } from "./theme.js";
+import { skin, framePresented } from "./theme.js";
 import { panel, wiring } from "./wiring.js";
 import "./wiring.css";
 import {
@@ -30,7 +30,14 @@ const options = (items, selected) =>
 export function configure(
   blocks,
   done,
-  { borrowed = false, onMotion, start, preview, lab = false, study = false } = {},
+  {
+    borrowed = false,
+    onMotion,
+    start,
+    preview,
+    lab = false,
+    study = false,
+  } = {},
 ) {
   const seat = seatOf(blocks);
   let board = layout(blocks, names),

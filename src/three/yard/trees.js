@@ -96,7 +96,7 @@ export function forest(scene, trees, height) {
 
 // Irregular tufts with darker roots and pale seed heads where the asphalt
 // meets the verge. Short batches keep distant shadow and camera work local.
-export function verge(scene, height, road,layout) {
+export function verge(scene, height, road, layout) {
   const tufts = 240;
   let seed = 43021;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -111,13 +111,17 @@ export function verge(scene, height, road,layout) {
       "outgoingLight+=diffuseColor.rgb*vec3(.39,.28,.13);\n#include <opaque_fragment>",
     );
   };
-  for (let start = layout.runway.start; start < layout.runway.end; start += 16) {
+  for (
+    let start = layout.runway.start;
+    start < layout.runway.end;
+    start += 16
+  ) {
     const coords = [],
       colors = [];
     for (const side of [-1, 1]) {
       for (let i = 0; i < tufts; i++) {
         const distance = rand() ** 1.5 * 8;
-        const x = side * (layout.runway.width/2 + distance),
+        const x = side * (layout.runway.width / 2 + distance),
           z = start + rand() * 16;
         if (road(x, z)) continue;
         const variation = 0.72 + 0.23 * Math.sin(z * 0.57 + x) + rand() * 0.32;
@@ -166,7 +170,10 @@ export function verge(scene, height, road,layout) {
 
 // Suckers and leaf clusters have no rigid trunk. Anchor the taller growth
 // to mapped trees. Leave all terminals, doors and intersections clear.
-export function understory(scene, { height, road, trees, sheds, stations,layout }) {
+export function understory(
+  scene,
+  { height, road, trees, sheds, stations, layout },
+) {
   const leaves = stand(scene, surfaces.tree_small_02, 0.942);
   const grass = stand(scene, surfaces.grass_medium_01, 2.23);
   const weed = stand(scene, surfaces.weed_plant_02, 4.015);
@@ -229,12 +236,16 @@ export function understory(scene, { height, road, trees, sheds, stations,layout 
   for (const side of [-1, 1]) {
     for (let i = 0; i < 2400; i++) {
       const d = r() ** 1.5 * 10;
-      bank(side * (layout.runway.width/2 + d), r() * (layout.runway.end-layout.runway.start) +layout.runway.start, d);
+      bank(
+        side * (layout.runway.width / 2 + d),
+        r() * (layout.runway.end - layout.runway.start) + layout.runway.start,
+        d,
+      );
     }
     for (const cross of [0, layout.circuit.end]) {
       for (let i = 0; i < 1100; i++) {
         const d = r() ** 1.6 * 7;
-        bank(r()*220-80, cross+side*(6+d), d);
+        bank(r() * 220 - 80, cross + side * (6 + d), d);
       }
     }
   }

@@ -185,8 +185,8 @@ async function check(browser, touch) {
     await click("#leave");
     await get("#world canvas").waitFor();
     await press("Space");
-assert.equal(await get("#test,#readout,dialog[open]").count(),0);
- await get("nav").waitFor();
+    assert.equal(await get("#test,#readout,dialog[open]").count(), 0);
+    await get("nav").waitFor();
     await press("Enter");
     await page.getByText("Try a loaner", { exact: true }).click();
     await get("#telemetry:not(:empty)").waitFor();
@@ -196,7 +196,7 @@ assert.equal(await get("#test,#readout,dialog[open]").count(),0);
     await get("#world canvas").waitFor();
     await press("Escape");
     await get("#cockpit").waitFor();
-console.log("Scoped workshop, cockpit, field and text keys OK");
+    console.log("Scoped workshop, cockpit, field and text keys OK");
   }
   assert.deepEqual(errors, []);
   await page.close();

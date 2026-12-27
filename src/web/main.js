@@ -156,7 +156,7 @@ function saveBoard(blocks) {
   save();
 }
 function historyStep(action) {
-  if(!shop[action]())return;
+  if (!shop[action]()) return;
   cancel();
   sound(340);
 }
@@ -334,7 +334,7 @@ function update() {
     s = stats(blocks);
   let need =
     moving >= 0 ? [0, 0, 0] : selected < 0 ? deficit : shortage(selected);
-  $("#labels").hidden = selected>=0&&!need.some(Boolean);
+  $("#labels").hidden = selected >= 0 && !need.some(Boolean);
   if (selected >= 0 && !need.some(Boolean)) focusPart();
   else display.restoreZoom();
   $("#resources").innerHTML = stock
@@ -358,12 +358,12 @@ function update() {
     .forEach(
       (b, i) =>
         (b.onclick = () => {
-            home();
-            notify("Collect " + raw[i] + " → " + base[i]);
-            badges[i].animate(
-              [{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }],
-              { duration: 500, iterations: 3 },
-            );
+          home();
+          notify("Collect " + raw[i] + " → " + base[i]);
+          badges[i].animate(
+            [{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }],
+            { duration: 500, iterations: 3 },
+          );
         }),
     );
   $("#plan").innerHTML =
@@ -377,7 +377,12 @@ function update() {
       ? example.label +
         " · Tab to test" +
         (seatOf(blocks)?.board ? "" : " · " + example.hint)
-      : g.hint+(g.metric&&!won.includes(goal)?(seatOf(blocks)?" Test with Tab or enter the world.":" Add a pilot seat to test your build."):"")) +
+      : g.hint +
+        (g.metric && !won.includes(goal)
+          ? seatOf(blocks)
+            ? " Test with Tab or enter the world."
+            : " Add a pilot seat to test your build."
+          : "")) +
     '</p><div class="details">' +
     (missing.length
       ? "<hr><small>Suggested parts</small><p>" +
@@ -564,8 +569,7 @@ const input = workshopInput({
   display,
   hand: () => build.hand,
   paint,
-  enabled: () =>
-    field || $("dialog[open]") ? null : "workshop",
+  enabled: () => (field || $("dialog[open]") ? null : "workshop"),
   actions: {
     palette: select,
     hotkey(i) {
@@ -627,7 +631,7 @@ function rotate(i, delta) {
   build.turn(i, delta);
   change(null);
 }
-for(const id of ["undo","redo","home","help","cockpit"])
+for (const id of ["undo", "redo", "home", "help", "cockpit"])
   input.bind($("#" + id), id);
 input.bind($("#deploy"), "launch");
 parts.forEach((p, i) => {
@@ -655,16 +659,16 @@ shelf.id = "shelf";
 input.bind(shelf, "shelf");
 $("nav").append(shelf);
 let last = 0;
-function checkGoal(motion){
-  if(!shop.checkGoal(motion))return;
+function checkGoal(motion) {
+  if (!shop.checkGoal(motion)) return;
   save();
   sound(880);
-  const badge=document.createElement("div");
-  badge.className="goalReached";
-  badge.setAttribute("role","status");
-  badge.textContent="Goal reached · "+goals[state.goal].name;
-  ($("dialog.builder[open]")??document.body).append(badge);
-  setTimeout(()=>badge.remove(),3200);
+  const badge = document.createElement("div");
+  badge.className = "goalReached";
+  badge.setAttribute("role", "status");
+  badge.textContent = "Goal reached · " + goals[state.goal].name;
+  ($("dialog.builder[open]") ?? document.body).append(badge);
+  setTimeout(() => badge.remove(), 3200);
 }
 let field = null;
 const savedDemo = load("loanBoard");
@@ -686,7 +690,8 @@ function openCockpit() {
       } else saveDemo();
     },
     {
-      preview: display.preview, onMotion: own?checkGoal:undefined,
+      preview: display.preview,
+      onMotion: own ? checkGoal : undefined,
       borrowed: !own,
       start: !launchIssue(blocks) ? () => enter(blocks, !own) : null,
     },
@@ -719,7 +724,8 @@ function enter(blocks, borrowed) {
     renderer,
     preview: display.preview,
     resolution,
-    loan: borrowed, onMotion: borrowed?undefined:checkGoal,
+    loan: borrowed,
+    onMotion: borrowed ? undefined : checkGoal,
     save:
       blocks === lab
         ? () => persist("rotorLab", lab)
@@ -771,7 +777,7 @@ function launch() {
               update();
               launch();
             },
-            { preview: display.preview, onMotion:checkGoal },
+            { preview: display.preview, onMotion: checkGoal },
           ),
       ],
     );

@@ -11,7 +11,7 @@
     "check:mobile": "node tools/mobile-check.mjs",
     "check:feel": "node tools/feel-check.mjs",
     "check:input": "node tools/input-check.mjs",
-    "check:range":"node tools/range-check.mjs",
+    "check:range": "node tools/range-check.mjs",
     "check:chassis": "node tools/chassis-check.mjs",
     "check:mechanics": "node tools/mechanics-check.mjs"
   },

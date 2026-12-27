@@ -6,9 +6,24 @@
     <link rel="icon" href="data:," />
     <title>Werkfeld</title>
     <style>
-      html[data-starting],#loading{background:#171914}
-      html[data-starting] body > :not(#loading,#recovery){visibility:hidden}
-      #loading{position:fixed;inset:0;display:grid;place-items:center;z-index:9999;color:#f4b655;font:600 16px system-ui,sans-serif}
+      html[data-starting],
+      #loading {
+        background: #171914;
+      }
+      html[data-starting] body > :not(#loading, #recovery) {
+        visibility: hidden;
+      }
+      #loading {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        z-index: 9999;
+        color: #f4b655;
+        font:
+          600 16px system-ui,
+          sans-serif;
+      }
     </style>
   </head>
   <body>
@@ -42,7 +57,8 @@
       <div id="context"></div>
       <nav></nav>
       <div id="actions">
-<button id="cockpit">Edit cockpit</button><button id="deploy">Enter world ↗</button>
+        <button id="cockpit">Edit cockpit</button
+        ><button id="deploy">Enter world ↗</button>
       </div>
     </footer>
     <div id="field"></div>

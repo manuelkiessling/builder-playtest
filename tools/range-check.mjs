@@ -30,33 +30,38 @@ try {
   const loc = (s) => page.locator(s);
   const key = (k) => page.keyboard.press(k);
 
-  async function shot(n){
+  async function shot(n) {
     if (!process.env.SHOT) return;
-    await mkdir(process.env.SHOT,{recursive:true});
-    await page.screenshot({path:process.env.SHOT+"/"+n+".png"});
+    await mkdir(process.env.SHOT, { recursive: true });
+    await page.screenshot({ path: process.env.SHOT + "/" + n + ".png" });
   }
-  await page.addInitScript(()=>{
-    localStorage.setItem("werkfeld.resolution","270");
-    window.startup={uncovered:0,waiting:0};
-    function observe(){
-      const start=document.documentElement.hasAttribute("data-starting");
-      if(!start)return;
-      const cover=document.querySelector("#loading");
-      const ui=document.querySelector("#deploy");
-      if(ui&&getComputedStyle(ui).visibility==="visible")window.startup.uncovered++;
-      if(cover&&getComputedStyle(cover).visibility==="visible")window.startup.waiting++;
+  await page.addInitScript(() => {
+    localStorage.setItem("werkfeld.resolution", "270");
+    window.startup = { uncovered: 0, waiting: 0 };
+    function observe() {
+      const start = document.documentElement.hasAttribute("data-starting");
+      if (!start) return;
+      const cover = document.querySelector("#loading");
+      const ui = document.querySelector("#deploy");
+      if (ui && getComputedStyle(ui).visibility === "visible")
+        window.startup.uncovered++;
+      if (cover && getComputedStyle(cover).visibility === "visible")
+        window.startup.waiting++;
       requestAnimationFrame(observe);
     }
     requestAnimationFrame(observe);
   });
   await page.goto(url.href);
   await loc("#shelf").waitFor();
-  await loc("#loading").waitFor({state:"detached"});
-  const boot=await page.evaluate(()=>({...window.startup,skin:document.documentElement.dataset.skin}));
+  await loc("#loading").waitFor({ state: "detached" });
+  const boot = await page.evaluate(() => ({
+    ...window.startup,
+    skin: document.documentElement.dataset.skin,
+  }));
   console.log(boot);
-  assert.equal(boot.skin,url.searchParams.get("skin"));
-  assert.equal(boot.uncovered,0);
-  assert.ok(boot.waiting>0);
+  assert.equal(boot.skin, url.searchParams.get("skin"));
+  assert.equal(boot.uncovered, 0);
+  assert.ok(boot.waiting > 0);
   await shot("workshop");
   await key("Tab");
   await loc("#launchBoard").click();
@@ -69,17 +74,26 @@ try {
   await key("Escape");
   await loc("#rangeChart[aria-expanded=false]").waitFor();
   await key("e");
-  await page.waitForFunction(()=>document.querySelector("#telemetry").textContent.includes("km/h"));
+  await page.waitForFunction(() =>
+    document.querySelector("#telemetry").textContent.includes("km/h"),
+  );
   await key("c");
   await page.keyboard.down("w");
-  await page.waitForFunction(()=>/km\/h · [3-9]\d* m ·/.test(document.querySelector("#telemetry").textContent),null,{timeout:230000});
+  await page.waitForFunction(
+    () =>
+      /km\/h · [3-9]\d* m ·/.test(
+        document.querySelector("#telemetry").textContent,
+      ),
+    null,
+    { timeout: 230000 },
+  );
   await shot("takeoff");
   await page.keyboard.up("w");
   await loc("#rangeChart").click();
   await loc("#rangeChart[aria-expanded=true]").waitFor();
   await loc("#return").click();
   await loc("#shelf").waitFor();
-  assert.deepEqual(errors,[]);
+  assert.deepEqual(errors, []);
   console.log("Loading cover, chart controls, takeoff and return OK");
 } finally {
   await browser.close();

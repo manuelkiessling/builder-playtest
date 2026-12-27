@@ -22,8 +22,8 @@ export function clearStart() {
 
 export function offerRecovery() {
   if (document.querySelector("#recovery")) return;
-  const cover=document.getElementById("loading");
-  if(cover)cover.textContent="Graphics interrupted";
+  const cover = document.getElementById("loading");
+  if (cover) cover.textContent = "Graphics interrupted";
   const link = document.createElement("a");
   const target = new URL(location.href);
   target.searchParams.set("retry", "270");

@@ -1,6 +1,6 @@
 import { mechanisms } from "./mechanics.js";
 import { step, stats, demandFor } from "./model.js";
-import {parts} from "./catalog.js";
+import { parts } from "./catalog.js";
 
 export const motion = (angle = 0) => ({
   x: 0,

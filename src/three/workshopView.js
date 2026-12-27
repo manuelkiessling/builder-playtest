@@ -201,15 +201,7 @@ export function workshopView(
   });
   let previewObj;
   let machine;
-  function rebuild({
-    blocks,
-    supply,
-    edit,
-    moving,
-    selected,
-    dir,
-    positions,
-  }) {
+  function rebuild({ blocks, supply, edit, moving, selected, dir, positions }) {
     dirty = true;
     renderer.shadowMap.needsUpdate = true;
     hoverPart();
@@ -219,7 +211,7 @@ export function workshopView(
     hover = -1;
     previewObj = null;
 
-machine = machineView(rig, blocks, "build", supply, skin);
+    machine = machineView(rig, blocks, "build", supply, skin);
     blocks.forEach(({ id }, i) => {
       const o = machine.node(i);
       if (edit === i) o.add(highlight);
@@ -239,7 +231,7 @@ machine = machineView(rig, blocks, "build", supply, skin);
         }
       }
       if (i === moving) o.visible = false;
-if(parts[id].directions>1){
+      if (parts[id].directions > 1) {
         const a = arrow.clone();
         a.position.set(0, 0.12, 0.17);
         if (parts[id].ratios) {

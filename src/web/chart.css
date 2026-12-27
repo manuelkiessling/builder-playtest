@@ -1,24 +1,89 @@
-#field #rangeChart{
- --map-width:clamp(128px,18vh,182px);
- position:absolute;top:82px;left:2vw;z-index:3;display:block;width:var(--map-width);height:auto;padding:0;
- background:#10232dec;border:1px solid #b5d3ca63;color:#e3f0e9;border-radius:12px;overflow:hidden;
- box-shadow:0 6px 21px #0003;font:600 12px/1.3 "Inter Variable",system-ui;text-align:left;
+#field #rangeChart {
+  --map-width: clamp(128px, 18vh, 182px);
+  position: absolute;
+  top: 82px;
+  left: 2vw;
+  z-index: 3;
+  display: block;
+  width: var(--map-width);
+  height: auto;
+  padding: 0;
+  background: #10232dec;
+  border: 1px solid #b5d3ca63;
+  color: #e3f0e9;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 6px 21px #0003;
+  font:
+    600 12px/1.3 "Inter Variable",
+    system-ui;
+  text-align: left;
 }
-[data-skin="yard"] #field #rangeChart{background:#121f1feb;border-radius:4px}
-#rangeChart svg{display:block;width:100%;height:auto;max-height:68vh}
-#rangeChart .mapNotes{fill:#fff7e2;text-anchor:middle;font-size:31px;font-weight:650}
-#rangeChart .mapTitle,#rangeChart .mapInfo{display:flex;justify-content:space-between;align-items:center;padding:7px 10px 6px;background:#060f148a;gap:4px;font-variant-numeric:tabular-nums}
-#rangeChart .mapTitle{font-size:14px}
-#rangeChart .mapTitle span+span{font-size:11px;color:#b1c2bc}
-#rangeChart .mapInfo span:last-child{color:#8bf4d8}
-#rangeChart.edge .mapInfo span:last-child{color:#ffb36b}
-#rangeChart[aria-expanded=false] :is(.mapNotes,.mapTitle){display:none}
-#field #rangeChart[aria-expanded=true]{inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(92vw,61vh,640px);background:#102023fa;box-shadow:0 12px 50px #0006}
-@media(max-width:850px),(max-height:540px){
- #field #rangeChart[aria-expanded=false]{width:76px;top:132px}
- #rangeChart[aria-expanded=false] .mapInfo{font-size:10px;padding:4px}
- #rangeChart:not(.edge)[aria-expanded=false] .mapInfo span+span{display:none}
+[data-skin="yard"] #field #rangeChart {
+  background: #121f1feb;
+  border-radius: 4px;
 }
-@media(max-height:540px){
- #field #rangeChart[aria-expanded=false]{top:65px;width:62px}
+#rangeChart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 68vh;
+}
+#rangeChart .mapNotes {
+  fill: #fff7e2;
+  text-anchor: middle;
+  font-size: 31px;
+  font-weight: 650;
+}
+#rangeChart .mapTitle,
+#rangeChart .mapInfo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 10px 6px;
+  background: #060f148a;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+#rangeChart .mapTitle {
+  font-size: 14px;
+}
+#rangeChart .mapTitle span + span {
+  font-size: 11px;
+  color: #b1c2bc;
+}
+#rangeChart .mapInfo span:last-child {
+  color: #8bf4d8;
+}
+#rangeChart.edge .mapInfo span:last-child {
+  color: #ffb36b;
+}
+#rangeChart[aria-expanded="false"] :is(.mapNotes, .mapTitle) {
+  display: none;
+}
+#field #rangeChart[aria-expanded="true"] {
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: min(92vw, 61vh, 640px);
+  background: #102023fa;
+  box-shadow: 0 12px 50px #0006;
+}
+@media (max-width: 850px), (max-height: 540px) {
+  #field #rangeChart[aria-expanded="false"] {
+    width: 76px;
+    top: 132px;
+  }
+  #rangeChart[aria-expanded="false"] .mapInfo {
+    font-size: 10px;
+    padding: 4px;
+  }
+  #rangeChart:not(.edge)[aria-expanded="false"] .mapInfo span + span {
+    display: none;
+  }
+}
+@media (max-height: 540px) {
+  #field #rangeChart[aria-expanded="false"] {
+    top: 65px;
+    width: 62px;
+  }
 }
