@@ -52,7 +52,7 @@ export function terrain(scene,{bounds,height,layout},asphalt,sand,grass,rand){
  paved.setAttribute("uv",new T.Float32BufferAttribute(coords,2));
  paved.setIndex(indices);
  paved.computeVertexNormals();
- const road=new T.Mesh(paved,new T.MeshStandardMaterial({color:asphalt,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
+ const road=new T.Mesh(paved,new T.MeshStandardMaterial({color:asphalt,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:-1}));
  road.receiveShadow=true;
  scene.add(land,road);
  return {land,road};

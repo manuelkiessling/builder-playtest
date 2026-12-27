@@ -1,8 +1,10 @@
 import {box,group} from "./shapes.js";
+import {batch} from "./art.js";
 
 // Surface markings use the same metre coordinates as the contact model.
 // In this frame an observer looking north (+Z) sees +X to the left.
-export function markGround(root,{runway:r,circuit:c,lane,pad},white,yellow,red,dark){
+export function markGround(scene,{runway:r,circuit:c,lane,pad},white,yellow,red,dark){
+ const root=group(scene);
  const paint=(x,z,w,d,color=white,yaw=0)=>{box(root,color,x,0.022,z,w,0.01,d).rotation.y=yaw};
  for(const side of [-1,1]){
    const edge=side*(r.width/2-0.65);
@@ -61,5 +63,15 @@ export function markGround(root,{runway:r,circuit:c,lane,pad},white,yellow,red,d
      const a=rise(j),b=rise(j+1);
      box(root,(j<2||j>5)?yellow:dark,lane.x,0.01+(a+b)/2,z+(j+0.5)*step,lane.width,0.014,Math.hypot(step,b-a)).rotation.x=-Math.atan2(b-a,step);
    }
+ }
+ // Decals must stay above the pavement, even at shallow viewing angles.
+ // Use local copies so the depth bias never propagates to vehicle materials.
+ batch(root);
+ for(const mesh of root.children){
+   mesh.castShadow=false;
+   mesh.material=mesh.material.clone();
+   mesh.material.polygonOffset=true;
+   mesh.material.polygonOffsetFactor=-0.08;
+   mesh.material.polygonOffsetUnits=-3;
  }
 }

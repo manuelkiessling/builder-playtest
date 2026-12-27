@@ -193,7 +193,7 @@ const {land,road:paving}=terrain(scene,map,0xc3bdb3,0xd3c0a3,0xb3ba95,()=> (seed
   Object.assign(paving.material,surfaces.road);
   wetSurface(paving.material);
   box(g,0x3c5456,0,-3.3,168,2400,0.3,2400);
-  markGround(g,layout,ivory,gold,oxide,dark);
+  markGround(scene,layout,ivory,gold,oxide,dark);
   const updateVegetation = forest(scene, trees, height);
 ridge(scene,surfaces.fir_sapling_medium,bounds);
   growVerge(scene,height,road,layout);

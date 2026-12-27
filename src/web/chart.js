@@ -18,7 +18,7 @@ export function rangeChart(panel,map){
  for(let i=0;i<lane.end-lane.start;i+=lane.spacing)
     patterns.push(rect(lane.x-6,lane.x+6,lane.start+i,lane.start+i+3));
  button.innerHTML=`
- <div class="mapTitle"><span>Test grounds</span><span>Shift + M</span></div>
+ <div class="mapTitle"><span>Test grounds</span><span>Shift + M · Close</span></div>
  <svg role="img" aria-label="Runway 36 and 18, circuit, skid pad and suspension lane" viewBox="${full}">
    <defs>
      <pattern id="grid100" width="100" height="100" patternUnits="userSpaceOnUse">

@@ -33,7 +33,7 @@ export function coast(map){
   scene.add(sun, sun.target);
   box(g,0x409fb6,0,-3.3,168,2400,0.3,2400);
   terrain(scene,map,asphalt,0xd4b986,0x86aa62,rand);
-  markGround(g,layout,white,amber,rust,navy);
+  markGround(scene,layout,white,amber,rust,navy);
   for(let i=0;i<100;i++){
     const a=2*Math.PI*i/100;
     const dx=Math.cos(a),dz=Math.sin(a);
