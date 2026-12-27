@@ -1,3 +1,4 @@
+import {precisionPanel} from "./precision.js";
 import { workshopInput } from "./workshopInput.js";
 import { construction } from "./construction.js";
 import { shortcut } from "./commands.js";
@@ -107,12 +108,16 @@ const saveKey = !example
 const legacyFlight =
   labId === "flug" && !previousFlight && load("technik-1-flug");
 const shop = createWorkshop(load(saveKey) ?? template);
-const trays = [
+const metric=!!template?.blocks[0].m;
+ let cutaway=false;
+ function toggle(){if(metric){cutaway=!cutaway;if(cutaway&&parts[state.blocks[build.hand.edit]?.id]?.shell)build.idle();update();}}
+ const panel=metric?precisionPanel({toggle,focus:i=>display.framePart(i),select:i=>{build.inspect(i);update();},tune:(i,p,pair)=>change(shop.tune(i,p,pair)),mirror:i=>change(shop.mirror(i))}):null;
+ const trays = [
   { name: "Basics", start: 0, count: 7 },
   { name: "Engineering", start: 7, count: 6 },
-  { name: "Chassis", start: 13, count: 4 },
+  { name: "Chassis", start: 13, count: metric?5:4 },
 ];
-let page = labId === "fahrwerk" ? 2 : example ? 1 : 0;
+let page = labId === "fahrwerk"||labId==="road" ? 2 : labId==="blank"?0:example ? 1 : 0;
 function labLinks() {
   return (
     '<div class="labs">' +
@@ -290,6 +295,10 @@ function shortage(id) {
   return missingFor(state.stock, id);
 }
 const problems = {
+ collision:"Parts overlap. Move the mount or change the dimensions.",
+ overhang:"The mounting faces no longer overlap.",
+ invalid:"Outside the adjustment range.",
+ center:"Select a branch attached to the centre line.",
   support: "Removing this part would split the build.",
   seat: "A pilot seat is already installed.",
   stock: "Collect the highlighted resources first.",
@@ -317,7 +326,7 @@ function place(pos, repeat = false) {
   if (build.hand.selected < 0) display.restoreZoom();
   change(null, 360);
   setTimeout(() => sound(780), 75);
-  display.snap(state.blocks.findIndex((b) => same(pos, b.pos)));
+  const snapped=state.blocks.findIndex(b=>same(pos,b.pos));if(snapped>=0)display.snap(snapped);
 }
 function chip(a) {
   return a
@@ -401,7 +410,7 @@ function update() {
       : '<hr><div class="row">' +
         icon(Zap) +
         " " +
-        s.load +
+        +s.load.toFixed(2) +
         " / " +
         s.power +
         " kW · " +
@@ -504,6 +513,7 @@ function update() {
     input.bind(wiring, "cockpit");
     $("#context").prepend(wiring);
   }
+  panel?.(blocks,edit,cutaway,selected>=0);
   rebuild();
   input.refresh();
 }
@@ -518,7 +528,7 @@ function rebuild() {
     moving,
     selected,
     dir,
-    positions: selected >= 0 ? sockets(blocks, moving) : [],
+    positions: selected >= 0 ? sockets(blocks, moving,build.hand) : [],cutaway,params:build.hand.params,
   });
 }
 const floating = document.createElement("img");
@@ -544,7 +554,7 @@ function paint(point, hit, carrying) {
         ready: carrying ? "Release to attach" : "Click to attach",
         stock: "Missing materials",
         blocked: "Blocked",
-        ...issues,
+        ...issues,...problems,
       }[result]
     : carrying
       ? "Drag to an attachment point"
@@ -571,7 +581,7 @@ const input = workshopInput({
   paint,
   enabled: () => (field || $("dialog[open]") ? null : "workshop"),
   actions: {
-    palette: select,
+    palette: select,cutaway:toggle,
     hotkey(i) {
       if (i >= trays[page].count) return;
       const id = trays[page].start + i;
@@ -587,7 +597,7 @@ const input = workshopInput({
     inspect(i) {
       display.restoreZoom();
       build.inspect(i);
-      notify(parts[state.blocks[i].id].info);
+      if(!metric)notify(parts[state.blocks[i].id].info);
       update();
     },
     move(i) {
@@ -628,13 +638,13 @@ function rotate(i, delta) {
   const { selected } = build.hand;
   const id = selected >= 0 ? selected : state.blocks[i]?.id;
   if (!parts[id] || parts[id].directions === 1) return;
-  build.turn(i, delta);
-  change(null);
+  change(build.turn(i,delta));
 }
 for (const id of ["undo", "redo", "home", "help", "cockpit"])
   input.bind($("#" + id), id);
 input.bind($("#deploy"), "launch");
 parts.forEach((p, i) => {
+if(!metric&&p.shell)return;
   const b = document.createElement("button");
   b.innerHTML =
     "<span>" +
@@ -644,7 +654,7 @@ parts.forEach((p, i) => {
     '">' +
     p.name;
   b.title =
-    p.info +
+    (metric?p.name:p.info) +
     " · " +
     p.cost
       .map((n, j) => (n ? n + " × " + base[j] : ""))

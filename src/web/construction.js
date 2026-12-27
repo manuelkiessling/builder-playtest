@@ -1,5 +1,5 @@
 import {
-  parts,
+  parts,specFor,mountDraft,
   seatOf,
   detachable,
   nextDirection,
@@ -27,7 +27,7 @@ export function construction(shop) {
   };
   function take(id, dir = parts[id].defaultDir) {
     if (parts[id].seat && seatOf(shop.snapshot().blocks)) return "seat";
-    hand = { ...empty(), selected: id, dir };
+    hand = { ...empty(), selected: id, dir,anchor:hand.edit };
   }
   function move(index) {
     const { blocks } = shop.snapshot();
@@ -41,14 +41,14 @@ export function construction(shop) {
   }
   function copy(index) {
     const b = shop.snapshot().blocks[index];
-    if (b) return take(b.id, b.dir);
+    if(b){const error=take(b.id,b.dir);if(!error&&b.m)hand.params=specFor(b).param;return error;}
   }
   function turn(index, delta = 1) {
     if (hand.selected >= 0) {
       hand.dir = nextDirection(hand.selected, hand.dir, delta);
     } else if (index >= 0) {
       inspect(index);
-      shop.rotate(index, delta);
+      return shop.rotate(index, delta);
     }
   }
   function remove(index) {
@@ -58,14 +58,21 @@ export function construction(shop) {
   }
   function drop(pos, repeat = false) {
     const { selected: id, moving, dir } = hand;
-    const issue = shop.place({ id, moving, pos, dir });
+    const issue = shop.place({ id, moving, pos, dir,params:hand.params });
     if (issue) return issue;
-    if (moving >= 0 || parts[id].seat || !(repeat || hand.repeat)) idle();
+    if(pos.parent!=null&&!(repeat||hand.repeat))inspect(moving>=0?moving:shop.snapshot().blocks.length-1);
+else if (moving >= 0 || parts[id].seat || !(repeat || hand.repeat)) idle();
   }
   function preview(state, pos) {
     const { selected: id, moving, dir } = hand;
     if (!pos || id < 0) return;
     if (moving < 0 && shortage(state.stock, id).some(Boolean)) return "stock";
+if(state.blocks[0]?.m){
+ const {next,error}=mountDraft(state.blocks,id,dir,pos,moving,hand.params);
+ if(error)return error;
+ const node=mechanisms(next).nodes.at(moving<0?-1:moving);
+ return node.blocked?"blocked":node.issue??"ready";
+ }
     const blocks = state.blocks.filter((_, i) => i !== moving);
     const part = { id, pos, dir },
       next = [...blocks, part];

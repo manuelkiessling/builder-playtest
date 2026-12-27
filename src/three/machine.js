@@ -1,3 +1,4 @@
+import {precisionMesh} from "./precision.js";
 import * as T from "three";
 import { dirs } from "../core/index.js";
 import { V, rollWheel } from "./art.js";
@@ -9,13 +10,13 @@ export function machineView(root, blocks, mode, initial, skin) {
   const disposables = [];
   const occupied = new Set(blocks.map((b) => b.pos.join(",")));
   const nodes = blocks.map(({ id, pos, dir }, i) => {
-    const o = skin.module3(id);
+    const o=blocks[i].m?precisionMesh(blocks[i],skin,disposables):skin.module3(id);
     root.add(o);
     o.position.set(...pos);
     o.position.y += field ? 0.5 : (skin.mountHeight ?? 0.54);
     o.quaternion.setFromUnitVectors(V(0, 0, 1), V(...dirs[dir ?? 0]));
     if (dir === 2) o.rotation.set(0, Math.PI, 0);
-    if (skin.attach) {
+    if (skin.attach&&!blocks[i].m) {
       const inverse = o.quaternion.clone().invert();
       for (const d of dirs) {
         if (occupied.has(d.map((v, k) => pos[k] + v).join(",")))
@@ -23,7 +24,7 @@ export function machineView(root, blocks, mode, initial, skin) {
       }
     }
     const spec = initial.modules[i];
-    const contact = pos[1] === 0 ? skin.contact?.(o, spec.kind) : null;
+    const contact = (blocks[i].m?spec.kind==="wheel":pos[1]===0) ? skin.contact?.(o, spec.kind) : null;
     let light, jet;
     if (mode !== "build" && (field || !spec.blocked)) {
       if (spec.kind === "lamp") {
@@ -143,11 +144,11 @@ export function machineView(root, blocks, mode, initial, skin) {
   }
   function snap(index, invalidate) {
     const o = nodes[index].o,
-      start = performance.now();
+      start = performance.now(),scale=o.scale.clone();
     o.userData.mountY = o.position.y;
     function animate(t) {
       const p = Math.min(1, (t - start) / 210);
-      if (skin.snap) skin.snap(o, p);
+      if(blocks[index].m)o.scale.copy(scale).multiplyScalar(1-.18*(1-p));else if (skin.snap) skin.snap(o, p);
       else o.scale.setScalar(1 - 0.42 * Math.cos(p * 4.71) * (1 - p));
       invalidate();
       if (p < 1) requestAnimationFrame(animate);

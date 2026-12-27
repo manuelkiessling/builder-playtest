@@ -28,7 +28,7 @@ export function fieldView(renderer, skin, map, blocks, initial, keyLabel) {
   );
   rig.rotation.y = initial.motion.angle;
   const mount = V(...seat.pos);
-  mount.y += 0.54;
+  mount.y += seat.m?.18:.54;
   const beacon = new T.Mesh(
     new T.RingGeometry(1.45, 1.58, 48),
     new T.MeshBasicMaterial({ color: 0x47ffde, side: T.DoubleSide }),
@@ -38,7 +38,7 @@ export function fieldView(renderer, skin, map, blocks, initial, keyLabel) {
 
   const handles = group(rig, ...seat.pos);
   handles.rotation.y = (seat.dir * Math.PI) / 2;
-  handles.position.y += 0.5;
+  handles.position.y += seat.m?.1:.5;if(seat.m)handles.scale.setScalar(.68);
   let sync;
   function panel(board, ctrl) {
     sync = skin.hardware(handles, board, ctrl, keyLabel);
@@ -85,7 +85,7 @@ export function fieldView(renderer, skin, map, blocks, initial, keyLabel) {
       actor.position.copy(rig.localToWorld(mount.clone()));
       actor.quaternion.copy(rig.quaternion).multiply(handles.quaternion);
     } else actor.rotation.set(0, person.yaw, 0);
-    player.pose(seated, person.walking ? Math.sin(s.t * 12) * 0.55 : 0);
+    actor.scale.setScalar(seated&&seat.m?.68:1);player.pose(seated, person.walking ? Math.sin(s.t * 12) * 0.55 : 0);
     handles.visible = !(first && seated && !physical);
     sync(page);
     actor.visible = !first;
@@ -104,7 +104,7 @@ export function fieldView(renderer, skin, map, blocks, initial, keyLabel) {
     camera.updateProjectionMatrix();
     const eye = actor.position
       .clone()
-      .add(V(0, seated ? 0.89 : 1.55, 0).applyQuaternion(actor.quaternion));
+      .add(V(0, seated ? (seat.m?.67:.89) : 1.55, 0).applyQuaternion(actor.quaternion));
     camera.up.set(0, 1, 0);
     if (first && seated) {
       camera.up.applyQuaternion(actor.quaternion);

@@ -1,5 +1,5 @@
 import {
-  loan,
+  loan,roadLab,airLab,precisionBlank,
   chassisLab,
   wingLab,
   mechanisms,
@@ -7,6 +7,9 @@ import {
   seatOf,
 } from "../core/index.js";
 export const labs = {
+ road:{label:"Road · Fine",build:roadLab,hint:"W/S drive · A/D steer · G/H shift · Space brake"},
+ air:{label:"Air · Fine",build:airLab,hint:"W thrust · ↓ pitch up · ↑ pitch down · A/D roll"},
+ blank:{label:"Blank · Fine",build:precisionBlank,hint:"Select a face to start building"},
   antrieb: {
     label: "Drive",
     build: loan,
@@ -24,7 +27,7 @@ export const labs = {
   },
 };
 export const issues = {
-  noSpringWheel: "Fit suspension directly above a wheel",
+  noSpringWheel: "Check suspension alignment with the wheel",
   noHub: "No wheel on motor · Align shafts across the arrow",
   noWheel: "Fit the steering hub beside a wheel",
   noPanel: "Fit the control surface behind a wing with matching arrows",

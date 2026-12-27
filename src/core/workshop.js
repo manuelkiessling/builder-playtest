@@ -1,3 +1,4 @@
+import {branchKeys,resolveMounts,parameters,facePoint,mountDraft} from "./assembly.js";
 import { parts, goals } from "./catalog.js";
 import { add, connected, dirs, fits, same, blocked } from "./model.js";
 import { seatOf } from "./signals.js";
@@ -28,10 +29,23 @@ export function launchIssue(blocks) {
   return null;
 }
 export function detachable(blocks, index) {
-  const rest = blocks.filter((_, i) => i !== index);
+  if(blocks[index]?.m)return blocks[index].m.parent!=null;
+ const rest = blocks.filter((_, i) => i !== index);
   return !!blocks[index] && connected(rest) && rest.some((b) => b.pos[1] === 0);
 }
-export function sockets(blocks, moving = -1) {
+export function sockets(blocks, moving = -1,hand={}) {
+ if(blocks[0]?.m){
+ const old=blocks[moving],exclude=old?branchKeys(blocks,old.m.key):new Set(),result=[];
+ if(hand.selected==null||hand.selected<0)return result;
+ for(const [i,parent] of blocks.entries()){
+ if(exclude.has(parent.m.key)||hand.anchor>=0&&hand.anchor!==i)continue;
+ for(let face=0;face<6;face++){
+ const pos=facePoint(parent,{id:hand.selected,dir:hand.dir,m:{...hand.params,...old?.m,face,slide:[0,0,0]}});
+ if(pos)result.push(Object.assign(pos,{face,parent:parent.m.key}));
+ }
+ }
+ return result;
+ }
   const rest = blocks.filter((_, i) => i !== moving);
   const result = [];
   for (const b of rest)
@@ -52,7 +66,7 @@ export function createWorkshop(saved = initialBuild()) {
     history.push(structuredClone(state));
     if (history.length > 60) history.shift();
   }
-  function place({ id, pos, dir = parts[id]?.defaultDir, moving = -1 }) {
+  function place({ id, pos, dir = parts[id]?.defaultDir, moving = -1,params }) {
     const blocks = state.blocks;
     if (
       !Number.isInteger(id) ||
@@ -66,6 +80,15 @@ export function createWorkshop(saved = initialBuild()) {
       if (blocks[moving]?.id !== id || !detachable(blocks, moving))
         return "support";
     } else if (parts[id].seat && seatOf(blocks)) return "seat";
+if(blocks[0]?.m){
+ if(moving<0&&shortage(state.stock,id).some(Boolean))return "stock";
+ const {error,next}=mountDraft(blocks,id,dir,pos,moving,params);
+ if(error)return error;
+ remember();state.blocks=next;
+ if(moving<0)state.stock=state.stock.map((n,i)=>n-parts[id].cost[i]);
+ return null;
+ }
+ if(parts[id].shell)return "invalid";
     if (
       !Array.isArray(pos) ||
       pos.length !== 3 ||
@@ -91,7 +114,45 @@ export function createWorkshop(saved = initialBuild()) {
     }
     return null;
   }
-  return {
+function commit(blocks){
+ const error=resolveMounts(blocks);
+ if(error)return error;
+ remember();state.blocks=blocks;return null;
+ }
+ return {
+ tune(index,patch,pair=false){
+ const blocks=structuredClone(state.blocks),b=blocks[index];
+ if(!b?.m)return "invalid";
+ for(const [k,v] of Object.entries(patch)){
+ if(k==="slide"&&b.m.parent!=null&&Array.isArray(v)&&v.length===3&&v.every(Number.isFinite))continue;
+ const range=parameters(b)[k];
+ if(!range||!Number.isFinite(v)||v<range[0]||v>range[1])return "invalid";
+ }
+ for(const o of blocks){
+ if(o!==b&&!(pair&&o.id===b.id&&Math.abs(o.pos[0]+b.pos[0])<1e-5&&o.pos[1]===b.pos[1]&&o.pos[2]===b.pos[2]))continue;
+ o.m={...o.m,...structuredClone(patch)};
+ if(o!==b&&patch.slide)o.m.slide[0]*=-1;
+ }
+ return commit(blocks);
+ },
+ mirror(index){
+ const blocks=structuredClone(state.blocks),b=blocks[index];
+ if(b?.m?.parent==null)return "support";
+ const parent=blocks.find(p=>p.m.key===b.m.parent);
+ if(parent.pos[0]!==0)return "center";
+ const keys=branchKeys(blocks,b.m.key),stock=[...state.stock],offset=Math.max(...blocks.map(p=>p.m.key));
+ for(const part of blocks.filter(p=>keys.has(p.m.key))){
+ if(parts[part.id].seat)return "seat";
+ const {id,dir}=part,m=structuredClone(part.m);
+ m.key+=offset;if(keys.has(m.parent))m.parent+=offset;
+ if(m.face===1||m.face===3)m.face=4-m.face;
+ if(m.slide)m.slide[0]*=-1;
+ blocks.push({id,dir:dir===1||dir===3?4-dir:dir,m});
+ parts[id].cost.forEach((v,i)=>stock[i]-=v);
+ }
+ if(stock.some(v=>v<0))return "stock";
+ const issue=commit(blocks);if(!issue)state.stock=stock;return issue;
+ },
     snapshot: () => structuredClone(state),
     get canUndo() {
       return history.length > 0;
@@ -144,6 +205,15 @@ export function createWorkshop(saved = initialBuild()) {
     place,
     remove(i) {
       if (!detachable(state.blocks, i)) return false;
+if(state.blocks[i].m){
+ const blocks=structuredClone(state.blocks);
+ const [old]=blocks.splice(i,1);
+ for(const child of blocks)if(child.m.parent===old.m.key){
+ child.m.parent=old.m.parent;
+ }
+ if(commit(blocks))return false;
+ state.stock=add(state.stock,parts[old.id].cost);return true;
+ }
       remember();
       state.stock = add(state.stock, parts[state.blocks[i].id].cost);
       state.blocks.splice(i, 1);
@@ -152,6 +222,10 @@ export function createWorkshop(saved = initialBuild()) {
     rotate(i, delta = 1) {
       const b = state.blocks[i];
       if (!b || parts[b.id].directions === 1) return;
+if(b.m){
+ const blocks=structuredClone(state.blocks);blocks[i].dir=nextDirection(b.id,b.dir,delta);
+ return commit(blocks);
+ }
       remember();
       b.dir = nextDirection(b.id, b.dir, delta);
     },

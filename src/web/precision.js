@@ -1,0 +1,74 @@
+import {mechanisms,parameters,specFor,dimensions,dirs,resolveMounts} from "../core/index.js";
+import {parts} from "./labels.js";
+import {issues} from "./mechanics.js";
+import "./precision.css";
+const units={torque:"N·m",brake:"N·m",spring:"N/m",damping:"N·s/m",power:"kW",force:"N",incidence:"°",steer:"°",flap:"°",finalDrive:"×",rake:"",slope:"",glass:""};
+const titles={glass:"Glazing",width:"Width",height:"Height",depth:"Length",steer:"Steering lock",flap:"Deflection",spring:"Spring rate",finalDrive:"Final drive",rake:"Taper",inset:"Recess",slope:"Nose drop",force:"Thrust"};
+export function precisionPanel({select,tune,mirror,focus,toggle}){
+ const el=document.createElement("section");el.id="precision";document.body.append(el);
+ let pair=true;
+ function render(blocks,index,cutaway,holding){
+ const b=blocks[index],rig=mechanisms(blocks);
+ const prev=el.dataset.key;el.dataset.key=index;
+ const scroll=el.scrollTop;
+ el.replaceChildren();
+ function add(tag,content,parent=el){
+ const node=document.createElement(tag);node.textContent=content;parent.append(node);return node;
+ }
+ function button(parent,title,fn){const btn=add("button",title,parent);btn.onclick=fn;return btn;}
+ const top=add("div","");top.className="precisionBar";
+ add("strong","Precision",top);
+ button(top,cutaway?"X   Restore skin":"X   Cutaway",toggle).id="cutaway";
+ if(!b){
+ add("p",holding?"Choose a mounting point. Rotate with R.":"Pick a part or follow the mounts below. F zooms in. C fits the build.");
+ const list=add("div","");list.className="partList";
+ blocks.forEach((p,i)=>{
+ if(cutaway&&parts[p.id].shell)return;
+ const btn=button(list,parts[p.id].name,()=>select(i));btn.dataset.pick=p.m.key;
+ add("small","#"+p.m.key+"   "+(p.pos[0]>.005?"L":p.pos[0]<-.005?"R":"·"),btn);
+ });
+ return;
+ }
+ const spec=specFor(b),node=rig.nodes[index],dims=dimensions(b);
+ const h=add("div","");h.className="precisionBar";
+ add("b",parts[b.id].name+"  #"+b.m.key,h);button(h,"F  Focus",()=>focus(index));
+ add("p",dims.map(v=>+v.toFixed(3)).join(" × ")+" m   ·   "+ +spec.mass.toFixed(1)+" kg");
+ if(node.issue||node.blocked)add("em",node.blocked?"Clear this port":issues[node.issue]);
+ if(node.links.length)add("p","Shaft  ↔  "+node.links.map(j=>parts[blocks[j].id].name+" #"+blocks[j].m.key).join("  ·  "));
+ if(spec.area)add("p",spec.area.toFixed(2)+" m²   ·   "+(node.hinge==null?"Fixed surface":"Hinged surface"));
+ if(spec.ratios)add("p",spec.ratios.map(n=>n.toFixed(2)).join(" / "));
+ const parent=blocks.find(p=>p.m.key===b.m.parent);
+ if(blocks.some(p=>p!==b&&p.id===b.id&&Math.abs(p.pos[0]+b.pos[0])<1e-5&&p.pos[1]===b.pos[1]&&p.pos[2]===b.pos[2])){
+ const label=add("label","Tune opposite side");const check=add("input","",label);check.type="checkbox";check.checked=pair;check.onchange=()=>pair=check.checked;
+ }
+ function control(k,label,range,value,send,unit=units[k]??"m"){
+ const row=add("div","");row.className="param";
+ const caption=add("label",label,row);const input=add("input","",row),out=add("output","",caption);
+ const [min,max,step]=range;
+ Object.assign(input,{type:"range",id:"tune-"+k,min,max,step,value});
+ caption.htmlFor=input.id;
+ input.oninput=()=>out.textContent=k==="glass"?(+input.value?"Glass":"Metal"):input.value+" "+unit;
+ input.oninput();input.onchange=()=>{if(tune(index,send(+input.value),pair)){input.value=value;input.oninput();}};
+ }
+ for(const [k,range] of Object.entries(parameters(b)))control(k,titles[k]??k[0].toUpperCase()+k.slice(1),range,spec.param[k],v=>({[k]:v}));
+ if(parent){
+ add("small","Mount offset");
+ dirs[b.m.face].forEach((n,i)=>{
+ if(n)return;
+ const span=Math.floor((dims[i]+dimensions(parent)[i])*50-1)/100;
+ control("offset"+i,["Left","Up","Forward"][i],[-span,span,.01],b.m.slide?.[i]??0,v=>{
+ const slide=[...b.m.slide];slide[i]=v;return {slide};
+ });
+ });
+ if(parent.pos[0]===0&&b.pos[0]!==0)button(el,"Mirror branch",()=>mirror(index));
+ }
+ add("small","Mounts");
+ const row=add("div","");row.className="neighbors";
+ button(row,"All",()=>select(-1));
+ blocks.forEach((p,i)=>{
+ if(p===parent||p.m.parent===b.m.key)button(row,(p===parent?"↑ ":"↓ ")+parts[p.id].name+" #"+p.m.key,()=>select(i));
+ });
+ el.scrollTop=prev===String(index)?scroll:0;
+ }
+ return render;
+}

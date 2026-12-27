@@ -67,3 +67,75 @@ export function chassisLab() {
   }
   return blocks;
 }
+
+import { resolveMounts } from "./assembly.js";
+function jig(){
+ const blocks=[];
+ function mount(id,parent,face,values={},slide=[0,0,0],dir=0){
+ const key=blocks.length+1;
+ blocks.push({id,dir,pos:[0,-.18,0],m:{key,parent,face,slide,...values}});
+ return key;
+ }
+ function finish(){
+ const error=resolveMounts(blocks);
+ if(error)throw new Error(error);
+ return blocks;
+ }
+ return {blocks,mount,finish};
+}
+export function precisionBlank(){
+ const {mount,finish}=jig();
+ mount(1);return finish();
+}
+export function roadLab(){
+ const {mount,finish}=jig();
+ const frame=mount(1),rear=mount(14,frame,2),front=mount(0,frame,0);
+ const gears=mount(13,rear,2,{},undefined,3);
+ mount(7,gears,2,{},undefined,1);
+ mount(6,frame,4,{},[0,0,-.05]);
+ for(const face of [1,3]){
+ for(const base of [front,rear]){
+ const shaft=mount(8,base,face,{width:base===front?.16:.26});
+ const spring=mount(15,shaft,face,{spring:base===rear?39000:29000});
+ const hub=base===front?mount(9,spring,face):spring;
+ const brake=mount(16,hub,face,{brake:base===front?1300:920});
+ mount(2,brake,face);
+ }
+ }
+ const sill=mount(17,frame,4,{width:1.28,height:.53,depth:4.34,rake:.035,inset:.25,slope:0},[0,0,-.05]);
+ const deck=mount(17,sill,4,{width:1.78,height:.19,depth:4.31,rake:.05,slope:.4});
+ mount(17,sill,4,{width:1.76,height:.51,depth:1.58,inset:.51,rake:.02,slope:0});
+ const glass=mount(17,deck,4,{width:1.58,height:.48,depth:2.68,rake:.27,glass:1,slope:0},[0,0,-.16]);
+ mount(17,glass,4,{width:1.4,height:.06,depth:1.32,rake:.08,slope:.1});
+ for(const sign of [-1,1]){
+ mount(4,deck,0,{},[sign*.58,-.045,0]);
+ mount(4,deck,2,{},[sign*.58,-.03,0],2);
+ }
+ return finish();
+}
+export function airLab(){
+ const {blocks,mount,finish}=jig();
+ const body=mount(1,null,0,{width:.82,height:.52,depth:4.4});
+ blocks[0].pos[1]=.32;
+ const boom=mount(0,body,2,{width:.23,height:.21,depth:1.75});
+ mount(6,body,4,{},[0,0,.65]);
+ mount(12,boom,4,{},[0,0,-.2]);
+ for(const face of [1,3]){
+ const wing=mount(10,body,face,{},[0,.12,-.19]);
+ mount(11,wing,2,{span:4.8,flap:12});
+ const tail=mount(10,boom,face,{span:1.5,chord:.7,incidence:1.5},[0,0,-.38]);
+ mount(11,tail,2,{span:1.48});
+ mount(3,body,face,{},[0,-.05,-1.78]);
+ const leg=mount(0,body,5,{width:.16,height:.31,depth:.19},[(face===1?1:-1)*.34,0,-.63]);
+ const shaft=mount(8,leg,face,{width:.44},[0,-.15,0]);
+ const brake=mount(16,shaft,face,{brake:550});
+ mount(2,brake,face,{radius:.25,width:.135});
+ }
+ const leg=mount(0,body,5,{width:.14,height:.31,depth:.15},[-.225,0,1.58]);
+ const hub=mount(9,leg,1,{steer:15},[0,-.15,0]);
+ mount(2,hub,1,{radius:.25,width:.11});
+ const skin=mount(17,body,4,{width:.94,height:.76,depth:5.54,inset:.61,rake:.1,slope:.48});
+ mount(17,skin,4,{width:.89,height:.72,depth:2.63,rake:.3,glass:1,slope:0},[0,0,.55]);
+ mount(17,boom,4,{width:.38,height:.36,depth:2.39,inset:.3,rake:.18,slope:.28});
+ return finish();
+}

@@ -5,13 +5,13 @@ const clamp = (v, b) => Math.max(-b, Math.min(b, v));
 // Solve the support plane in heave, roll and pitch. The three unknowns
 // minimize elastic energy plus gravitational potential. Only pads under
 // compression contribute. Linear damping uses the preceding compression.
-function support(pads, load, s, dt, height) {
+function support(pads, load, s, dt,height,metric) {
   let h = s.ride ?? Math.max(...pads.map((p) => p.top)),
     a = s.tiltX || 0,
     b = s.tiltZ || 0;
   const x0 = clamp((-(s.ax || 0) * height) / 9.81, 0.65);
   const z0 = clamp((-(s.az || 0) * height) / 9.81, 0.65);
-  const stiffness = 24000;
+  const stiffness = metric?1250000:24000;
   for (let it = 0; it < 32; it++) {
     let f = -load,
       u = -load * x0,
@@ -77,9 +77,14 @@ export function groundStep(blocks, rig, s, data, dt, load, surface) {
     } = n;
     if (spec.ground) {
       data[i].angle = data[n.knuckle]?.angle ?? 0;
-      data[i].extension = 0.08 + (rig.nodes[n.strut]?.spec.travel || 0);
+      if(n.ackermann){
+ const t=Math.tan(data[i].angle);
+ data[i].angle=Math.atan2(t,Math.max(.35,1-t*n.ackermann));
+ }
+ const travel=rig.nodes[n.strut]?.spec.travel||0;
+ data[i].extension=rig.metric?travel/2:.08+travel;
     }
-    if (load <= 0 || blocks[i].pos[1] !== 0) continue;
+    if (load <= 0 || (!rig.metric && blocks[i].pos[1] !== 0)) continue;
     const spring = rig.nodes[n.strut]?.spec;
     const ground = surface?.(s.x + c * x + d * z, s.z + c * z - d * x);
     pads.push({
@@ -89,11 +94,11 @@ export function groundStep(blocks, rig, s, data, dt, load, surface) {
       spring,
       old: s.parts?.[i]?.compression || 0,
       grip: ground?.grip ?? 1,
-      top: (ground?.bump || 0) + (data[i].extension || 0),
+      top: (rig.metric?n.size[1]/2-blocks[i].pos[1]-.5:0)+(ground?.bump || 0) + (data[i].extension || 0),
     });
   }
   s.scrape = 0;
-  if (pads.length) support(pads, load, s, dt, rig.center[1] + 0.5);
+  if (pads.length) support(pads, load, s, dt, rig.center[1] + 0.5,rig.metric);
   else {
     s.ride = s.tiltX = s.tiltZ = 0;
   }
@@ -153,7 +158,7 @@ export function groundStep(blocks, rig, s, data, dt, load, surface) {
       const forward =
         vx * fx + vz * fz + s.yawRate * arm - (wheel ? radius * w[j] : 0);
       const lateral = vx * fz - vz * fx + s.yawRate * side;
-      const slip = wheel ? 0.0007 / dt : 0;
+      const slip = wheel ? (rig.metric?.000012:.0007) / dt : 0;
       let a =
         q.a -
         (forward + slip * q.a) /
