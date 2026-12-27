@@ -1,3 +1,4 @@
+import { engineeringPart } from "../engineering.js";
 import * as T from "three";
 import { group, box, tube } from "../art.js";
 import {
@@ -40,6 +41,14 @@ export function attach(root, axis) {
   finish(bracket);
 }
 function module(kind) {
+  const part = engineeringPart(kind, {
+    ink: dark,
+    metal: alloy,
+    pale: 0x435456,
+    orange: oxide,
+    mint: gold,
+  });
+  if (part) return finish(part);
   const g = new T.Group();
   const pair = [-1, 1];
   switch (kind) {

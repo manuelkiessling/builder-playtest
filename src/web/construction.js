@@ -5,6 +5,7 @@ import {
   nextDirection,
   shortage,
   blocked,
+  mechanisms,
 } from "../core/index.js";
 
 // The hand owns only the provisional operation. A drop is one domain command,
@@ -74,6 +75,8 @@ export function construction(shop) {
     )
       return "blocked";
     if (parts[id].ground && pos[1] > 0) return "airborne";
+    if (parts[id].axle || parts[id].flap)
+      return mechanisms(next).nodes.at(-1).issue ?? "ready";
     return "ready";
   }
   return {

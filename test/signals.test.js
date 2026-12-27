@@ -20,22 +20,23 @@ function run(blocks, pressed) {
   for (let i = 0; i < 60; i++) step(blocks, s, 1 / 60, signals);
   return { ...s, load: stats(blocks, signals).load };
 }
-test("idle seat, differential drive and light share one electrical bus", () => {
+test("idle seat, steering servos and light share one electrical bus", () => {
   let b = loan();
   assert.equal(run(b, {}).load, 0);
   assert.ok(run(b, { w: 1 }).z > 1);
   assert.ok(run(b, { s: 1 }).z < 0);
-  assert.ok(run(b, { a: 1 }).angle > 0);
-  assert.ok(run(b, { d: 1 }).angle < 0);
+  assert.equal(run(b, { d: 1 }).angle, 0);
+  assert.ok(run(b, { w: 1, a: 1 }).angle > 0);
+  assert.ok(run(b, { w: 1, d: 1 }).angle < 0);
   assert.equal(run(b, { f: 1 }).light, 1);
   assert.equal(run(b, { w: 1, f: 1 }).load, 8);
 });
 test("manual assignments override proposals, including completely disconnected outputs", () => {
   let b = loan();
-  for (let p of b) if (p.id === 2) p.inputs = { q: -1 };
+  for (let p of b) if (p.id === 7) p.inputs = { q: -1 };
   assert.equal(run(b, { w: 1 }).range, 0);
   assert.ok(run(b, { q: 1 }).z < 0);
-  b.at(-1).inputs = {};
+  b.find((p) => p.id === 4).inputs = {};
   assert.equal(run(b, { f: 1 }).light, 0);
 });
 test("seat requires headroom and its direction defines suggested forward", () => {

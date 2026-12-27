@@ -1,4 +1,5 @@
-import { step, stats, blocked } from "./model.js";
+import { mechanisms } from "./mechanics.js";
+import { step, stats, demandFor } from "./model.js";
 import { goals, parts } from "./catalog.js";
 
 export const motion = (angle = 0) => ({
@@ -9,6 +10,13 @@ export const motion = (angle = 0) => ({
   vy: 0,
   vz: 0,
   angle,
+  pitch: 0,
+  roll: 0,
+  pitchRate: 0,
+  rollRate: 0,
+  yawRate: 0,
+  lift: 0,
+  parts: [],
   t: 0,
   range: 0,
   height: 0,
@@ -18,15 +26,22 @@ export const frameTime = (seconds) => Math.max(0, Math.min(0.09, seconds));
 
 // One plain data record per assembly slot. The renderer owns all transforms,
 // asset nodes, materials, animation curves and visual effect lifetimes.
-export function outputs(blocks, signals) {
+export function outputs(blocks, signals, state, rig = mechanisms(blocks)) {
   const { load, power, rate } = stats(blocks, signals);
-  const modules = blocks.map((b) => {
-    const obstructed = blocked(blocks, b);
-    const demand = signals ? (signals.get(b) ?? 0) : 1;
+  const modules = blocks.map((b, i) => {
+    const node = rig.nodes[i],
+      obstructed = node.blocked;
+    const demand = demandFor(b, signals);
     return Object.freeze({
       kind: parts[b.id].kind,
       blocked: obstructed,
-      output: obstructed ? 0 : demand * rate,
+      output: obstructed || !parts[b.id].load ? 0 : demand * rate,
+      ...state?.parts?.[i],
+      issue: node.issue,
+      driven: node.driven,
+      knuckle: node.knuckle,
+      panel: node.panel,
+      network: node.network,
     });
   });
   return Object.freeze({ load, power, rate, modules: Object.freeze(modules) });
@@ -34,12 +49,15 @@ export function outputs(blocks, signals) {
 export function quickTest(blocks, goal) {
   const state = motion(),
     objective = goals[goal];
-  const supply = outputs(blocks);
+  const rig = mechanisms(blocks);
+  const runway = rig.nodes.some((n) => n.spec.area);
   function snapshot() {
     return {
       ...state,
-      ...supply,
-      done: state.t >= 5 || state.range >= 13 || state.height >= 9,
+      ...outputs(blocks, undefined, state, rig),
+      done:
+        (runway ? state.t >= 10 : state.t >= 5 || state.range >= 13) ||
+        state.height >= 9,
       win: !!objective.metric && state[objective.metric] >= objective.target,
       offCenter: Math.abs(state.angle) > 0.75,
     };
@@ -48,7 +66,7 @@ export function quickTest(blocks, goal) {
     snapshot,
     advance(seconds) {
       const dt = frameTime(seconds);
-      for (let i = 0; i < 4; i++) step(blocks, state, dt / 4);
+      for (let i = 0; i < 4; i++) step(blocks, state, dt / 4, undefined, rig);
       return snapshot();
     },
   };
@@ -56,27 +74,14 @@ export function quickTest(blocks, goal) {
 
 // Shared between a seated pilot in the world and the isolated flat test floor.
 // Terrain, collision response, missions and avatars stay in the field.
-export const groundWheels = (blocks) =>
-  blocks.filter((b) => parts[b.id].ground && !b.pos[1]);
-export function advanceDrive(blocks, wheels, s, dt, signals, seated) {
-  step(blocks, s, dt, signals);
+export function advanceDrive(blocks, rig, s, dt, signals, seated) {
+  step(blocks, s, dt, signals, rig);
   if (s.y > 48) {
     s.y = 48;
     s.vy = Math.min(0, s.vy);
   }
-  if (s.y === 0) {
-    for (const w of wheels) {
-      const a = s.angle + (w.dir * Math.PI) / 2,
-        c = Math.cos(a),
-        n = Math.sin(a);
-      const slip =
-        (s.vx * c - s.vz * n) * Math.min(1, (dt * 6) / wheels.length);
-      s.vx -= slip * c;
-      s.vz += slip * n;
-    }
-    if (!seated || (wheels.length && wheels.every((b) => !signals.get(b)))) {
-      s.vx *= Math.exp(-dt * 3);
-      s.vz *= Math.exp(-dt * 3);
-    }
+  if (s.y === 0 && !seated) {
+    s.vx *= Math.exp(-dt * 3);
+    s.vz *= Math.exp(-dt * 3);
   }
 }

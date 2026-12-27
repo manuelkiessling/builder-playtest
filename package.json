@@ -10,7 +10,8 @@
     "check:display": "node tools/display-check.mjs",
     "check:mobile": "node tools/mobile-check.mjs",
     "check:feel": "node tools/feel-check.mjs",
-    "check:input": "node tools/input-check.mjs"
+    "check:input": "node tools/input-check.mjs",
+    "check:mechanics": "node tools/mechanics-check.mjs"
   },
   "keywords": [],
   "author": "",

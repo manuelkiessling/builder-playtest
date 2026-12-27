@@ -7,9 +7,10 @@ export const harvest = 3,
 export const initialBuild = () => ({
   stock: [1, 0, 0],
   blocks: [
-    { id: 0, pos: [-1, 0, 0], dir: 0 },
-    { id: 1, pos: [0, 0, 0], dir: 0 },
-    { id: 0, pos: [1, 0, 0], dir: 0 },
+    { id: 8, pos: [-1, 0, 0], dir: 0 },
+    { id: 7, pos: [0, 0, 0], dir: 0 },
+    { id: 1, pos: [0, 0, -1], dir: 0 },
+    { id: 8, pos: [1, 0, 0], dir: 0 },
   ],
   goal: 0,
   won: [],
@@ -110,9 +111,9 @@ export function createWorkshop(saved = initialBuild()) {
       state = history.pop();
       return true;
     },
-    reset() {
+    reset(template = initialBuild()) {
       remember();
-      state = initialBuild();
+      state = structuredClone(template);
     },
     choose(i) {
       if (goals[i]) for (const item of [state, ...future]) item.goal = i;

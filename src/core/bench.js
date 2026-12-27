@@ -1,25 +1,26 @@
+import { originOffset } from "./dynamics.js";
+import { mechanisms } from "./mechanics.js";
 import { dirs, parts } from "./model.js";
 import { controller } from "./cockpit.js";
 import { active, seatOf } from "./signals.js";
-import {
-  advanceDrive,
-  frameTime,
-  groundWheels,
-  motion,
-  outputs,
-} from "./simulation.js";
+import { advanceDrive, frameTime, motion, outputs } from "./simulation.js";
 
 // Draft routes can be tuned during a run. Recreate the controller only
 // when instruments themselves change. No fuel, rewards or saved pose.
 export function testBench(blocks, board) {
-  const ctrl = controller(board, blocks),
-    wheels = groundWheels(blocks);
+  const ctrl = controller(board, blocks);
+  let rig = mechanisms(blocks);
   const heading = (-seatOf(blocks).dir * Math.PI) / 2;
-  let state = motion(heading);
+  function initial() {
+    const s = motion(heading);
+    s.offset = originOffset(s, rig.center);
+    return s;
+  }
+  let state = initial();
   function snapshot() {
     return {
       motion: { ...state },
-      supply: outputs(blocks, ctrl.signals),
+      supply: outputs(blocks, ctrl.signals, state, rig),
       turn: state.angle - heading,
       speed: Math.hypot(state.vx, state.vz),
     };
@@ -47,29 +48,32 @@ export function testBench(blocks, board) {
       const requested = inputs.reduce((sum, it) => sum + it.value, 0);
       const reason = module.blocked
         ? "blocked"
-        : spec.ground && (b.pos[1] !== 0 || frame.motion.y > 0.01)
-          ? "airborne"
-          : !spec.ground && requested < 0
-            ? "reverse"
-            : !requested && inputs.some((it) => it.value !== 0)
-              ? "cancelled"
-              : Math.abs(requested) > 1
-                ? "clamped"
-                : requested && frame.supply.rate < 1
-                  ? "power"
-                  : null;
+        : module.issue
+          ? module.issue
+          : spec.ground && (b.pos[1] !== 0 || frame.motion.y > 0.01)
+            ? "airborne"
+            : !spec.signed && requested < 0
+              ? "reverse"
+              : !requested && inputs.some((it) => it.value !== 0)
+                ? "cancelled"
+                : Math.abs(requested) > 1
+                  ? "clamped"
+                  : requested && frame.supply.rate < 1
+                    ? "power"
+                    : null;
       return { inputs, requested, output: module.output, reason };
     },
     reset() {
       ctrl.reset();
-      state = motion(heading);
+      state = initial();
       return snapshot();
     },
     advance(seconds) {
+      if (blocks.length !== rig.nodes.length) rig = mechanisms(blocks);
       const dt = frameTime(seconds),
         signals = ctrl.advance(dt);
       for (let i = 0; i < 4; i++)
-        advanceDrive(blocks, wheels, state, dt / 4, signals, true);
+        advanceDrive(blocks, rig, state, dt / 4, signals, true);
       return snapshot();
     },
   };
@@ -89,8 +93,10 @@ export function connectTargets(control, blocks, ids, source = "axis") {
 }
 
 // A controlled comparison independent of the display rate and the live run.
-export function pulse(blocks, board, keys) {
+export function pulse(blocks, board, keys, { preload = [], seconds = 0 } = {}) {
   const bench = testBench(blocks, board);
+  for (const key of preload) bench.input.key(key, true);
+  for (let tick = 0; tick < seconds * 60; tick++) bench.advance(1 / 60);
   for (const key of keys) bench.input.key(key, true);
   let frame;
   for (let tick = 0; tick < 60; tick++) frame = bench.advance(1 / 60);

@@ -1,4 +1,4 @@
-import { parts } from "./model.js";
+import { parts, dirs } from "./model.js";
 import { mixer, active, seatOf } from "./signals.js";
 
 export const instruments = {
@@ -73,6 +73,31 @@ export function propose(blocks, names = {}) {
     });
     if (outputs.length) add(type, name, [a, b], outputs, "spring");
   }
+  const surfaces = [];
+  const seat = seatOf(blocks);
+  if (seat)
+    for (const b of blocks) {
+      if (!parts[b.id].flap || b.inputs) continue;
+      const [fx, , fz] = dirs[seat.dir],
+        x = b.pos[0] - seat.pos[0],
+        z = b.pos[2] - seat.pos[2];
+      const left = x * fz - z * fx,
+        fore = x * fx + z * fz;
+      const roll = Math.abs(left) >= Math.abs(fore) && left !== 0;
+      surfaces.push({
+        to: b.uid,
+        source: roll ? "side" : "axis",
+        gain: roll ? Math.sign(left) : fore < 0 ? 1 : -1,
+      });
+    }
+  if (surfaces.length)
+    add(
+      "stick",
+      names.stick ?? "stick",
+      ["arrowup", "arrowdown", "d", "a"],
+      surfaces,
+      "spring",
+    );
   const byKey = new Map();
   blocks.forEach((block, i) => {
     if (!active(block)) return;
@@ -100,7 +125,9 @@ export function layout(blocks, names) {
   if (!board) return propose(blocks, names);
   const result = structuredClone(board);
   for (const c of result)
-    c.outputs = c.outputs.filter((o) => blocks.some((b) => b.uid === o.to));
+    c.outputs = c.outputs.filter((o) =>
+      blocks.some((b) => active(b) && b.uid === o.to),
+    );
   return result;
 }
 export function read(v, source) {
@@ -201,7 +228,7 @@ export function controller(board, blocks) {
       }
     }
     for (const [b, out] of signals)
-      signals.set(b, clamp(out, parts[b.id].ground ? -1 : 0));
+      signals.set(b, clamp(out, parts[b.id].signed ? -1 : 0));
     return signals;
   }
   function grab(c) {

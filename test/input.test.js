@@ -53,9 +53,9 @@ test("copy and repeat create paid instances, never duplicate seat or wiring IDs"
   assert.equal(build.copy(1), "seat");
   build.copy(4);
   build.turn(-1, -1);
-  assert.equal(build.drop([3, 0, 0], true), undefined);
+  assert.equal(build.drop([3, 0, -1], true), undefined);
   assert.equal(build.hand.selected, 2);
-  build.drop([-3, 0, 0]);
+  build.drop([-3, 0, -1]);
   assert.equal(build.hand.selected, -1);
   const end = shop.snapshot();
   assert.deepEqual(end.stock, [13, 13, 11]);
@@ -73,7 +73,7 @@ test("unaffordable or blocked preview has no side effects", () => {
   build.turn(-1);
   assert.equal(build.preview(shop.snapshot(), [1, 1, 0]), "blocked");
   build.idle();
-  assert.equal(shop.snapshot().blocks.length, 3);
+  assert.equal(shop.snapshot().blocks.length, 4);
 });
 test("world rewards and completion survive replay of workshop edits", () => {
   const { shop } = fixture();

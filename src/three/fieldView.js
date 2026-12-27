@@ -81,7 +81,10 @@ export function fieldView(renderer, skin, map, blocks, initial, keyLabel) {
     const { seated } = person;
     machine.present(s, view.supply, dt, view.ground);
     actor.position.set(person.x, person.y, person.z);
-    actor.rotation.y = person.yaw;
+    if (seated) {
+      actor.position.copy(rig.localToWorld(mount.clone()));
+      actor.quaternion.copy(rig.quaternion).multiply(handles.quaternion);
+    } else actor.rotation.set(0, person.yaw, 0);
     player.pose(seated, person.walking ? Math.sin(s.t * 12) * 0.55 : 0);
     handles.visible = !(first && seated && !physical);
     sync(page);
@@ -96,7 +99,20 @@ export function fieldView(renderer, skin, map, blocks, initial, keyLabel) {
     camera.aspect = aspect;
     camera.fov = first && aspect < 1 ? 79 : 62;
     camera.updateProjectionMatrix();
-    const eye = actor.position.clone().add(V(0, seated ? 0.89 : 1.55, 0));
+    const eye = actor.position
+      .clone()
+      .add(V(0, seated ? 0.89 : 1.55, 0).applyQuaternion(actor.quaternion));
+    camera.up.set(0, 1, 0);
+    if (first && seated) {
+      camera.up.applyQuaternion(actor.quaternion);
+      direction
+        .set(
+          Math.sin(azimuth) * Math.cos(pitch),
+          -Math.sin(pitch),
+          Math.cos(azimuth) * Math.cos(pitch),
+        )
+        .applyQuaternion(actor.quaternion);
+    }
     if (first) {
       camera.position.copy(eye);
       camera.lookAt(eye.add(direction));

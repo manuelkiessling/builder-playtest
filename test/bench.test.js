@@ -77,11 +77,13 @@ test("17 rotors, left eight exactly once, same wiring after moving, capacity and
 test("repeated impulses isolate edits from time, field state and keyboard state", () => {
   const blocks = loan(),
     board = layout(blocks);
-  const before = pulse(blocks, board, ["d"]);
+  const before = pulse(blocks, board, ["w", "d"]);
   assert.ok(before.turn < 0);
-  assert.deepEqual(pulse(blocks, board, ["d"]), before);
+  assert.deepEqual(pulse(blocks, board, ["w", "d"]), before);
   board.find((c) => c.type === "wheel").outputs.forEach((o) => (o.gain *= -1));
-  assert.equal(pulse(blocks, board, ["d"]).turn, -before.turn);
+  assert.ok(
+    Math.abs(pulse(blocks, board, ["w", "d"]).turn + before.turn) < 1e-8,
+  );
   assert.ok(Math.abs(before.motion.t - 1) < 1e-10);
 });
 

@@ -1,10 +1,6 @@
-import {
-  motion,
-  outputs,
-  frameTime,
-  advanceDrive,
-  groundWheels,
-} from "./simulation.js";
+import { bodyAxes, transform, originOffset } from "./dynamics.js";
+import { mechanisms } from "./mechanics.js";
+import { motion, outputs, frameTime, advanceDrive } from "./simulation.js";
 import { seatOf } from "./signals.js";
 import { layout, controller } from "./cockpit.js";
 import { launchIssue } from "./workshop.js";
@@ -26,7 +22,7 @@ export function createField(blocks, map, names) {
   const s = motion(-heading);
   const actor = { x: 0, y: 0, z: 0, yaw: 0, seated: false, walking: false };
   const size = Math.max(2, ...blocks.map((b) => Math.hypot(...b.pos)));
-  const wheels = groundWheels(blocks);
+  const rig = mechanisms(blocks);
   const visited = new Set();
   let hit = 0,
     board,
@@ -35,12 +31,16 @@ export function createField(blocks, map, names) {
   function configure() {
     board = layout(blocks, names);
     ctrl = controller(board, blocks);
-    supply = outputs(blocks, ctrl.signals);
+    supply = outputs(blocks, ctrl.signals, s, rig);
   }
   configure();
-  function point([x, , z]) {
-    const p = rotate(x, z, s.angle);
-    return { x: p.x + s.x, z: p.z + s.z };
+  function point([x, y, z], axes = bodyAxes(s)) {
+    const p = transform(axes, [x, y + 0.5, z]);
+    return {
+      x: p[0] + s.x + s.offset[0],
+      y: p[1] + s.y + s.offset[1] - 0.5,
+      z: p[2] + s.z + s.offset[2],
+    };
   }
   function free(x, z, y, r) {
     return (
@@ -74,6 +74,16 @@ export function createField(blocks, map, names) {
           x = p.x + r * Math.sin(a),
           z = p.z + r * Math.cos(a);
         if (!footFree(x, z)) continue;
+        // Reject narrow gaps inside the footprint. A pilot must be able to
+        // walk away from the build, including between two rows of wheels.
+        if (
+          blocks.some((b) => {
+            if (b.pos[1] >= 1.8) return false;
+            const q = point(b.pos);
+            return (q.x - x) * Math.sin(a) + (q.z - z) * Math.cos(a) > -0.8;
+          })
+        )
+          continue;
         Object.assign(actor, {
           x,
           z,
@@ -88,17 +98,10 @@ export function createField(blocks, map, names) {
     return false;
   }
   function recover() {
-    Object.assign(s, {
-      x: 0,
-      z: 0,
-      y: 0,
-      vx: 0,
-      vy: 0,
-      vz: 0,
-      angle: -heading,
-    });
+    Object.assign(s, motion(-heading));
+    s.offset = originOffset(s, rig.center);
     dismount();
-    supply = outputs(blocks, ctrl.signals);
+    supply = outputs(blocks, ctrl.signals, s, rig);
   }
   function nearSeat() {
     const p = point(seat.pos);
@@ -142,11 +145,11 @@ export function createField(blocks, map, names) {
     return null;
   }
   function syncSeat() {
-    const { x, z } = point(seat.pos);
+    const { x, y, z } = point(seat.pos);
     Object.assign(actor, {
       x,
       z,
-      y: height(s.x, s.z) + s.y + seat.pos[1] + 0.54,
+      y: height(s.x, s.z) + y + 0.54,
       yaw: s.angle + heading,
       walking: false,
     });
@@ -162,16 +165,20 @@ export function createField(blocks, map, names) {
   }
   function drive(dt, signals) {
     const old = { x: s.x, z: s.z, angle: s.angle };
-    advanceDrive(blocks, wheels, s, dt, signals, actor.seated);
+    advanceDrive(blocks, rig, s, dt, signals, actor.seated);
+    const axes = bodyAxes(s),
+      floor = height(s.x, s.z);
     if (
       blocks.some((b) => {
-        const p = point(b.pos);
-        return !free(p.x, p.z, height(s.x, s.z) + s.y + b.pos[1], 0.58);
+        const p = point(b.pos, axes);
+        return !free(p.x, p.z, floor + p.y, 0.58);
       })
     ) {
       Object.assign(s, old);
-      s.vx = s.vz = 0;
+      s.offset = originOffset(s, rig.center);
+      s.vx = s.vz = s.yawRate = 0;
       hit = 0.7;
+      return true;
     }
   }
   function snapshot() {
@@ -193,8 +200,12 @@ export function createField(blocks, map, names) {
     hit -= dt;
     if (!actor.seated) ctrl.reset();
     const signals = ctrl.advance(dt);
-    for (let i = 0; i < 4; i++) drive(dt / 4, signals);
-    supply = outputs(blocks, signals);
+    let impact = false;
+    for (let i = 0; i < 4; i++) {
+      if (drive(dt / 4, signals)) impact = true;
+      if (impact) s.vx = s.vz = s.yawRate = 0;
+    }
+    supply = outputs(blocks, signals, s, rig);
     if (actor.seated) syncSeat();
     else walk(dt, input);
     return snapshot();

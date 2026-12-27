@@ -91,10 +91,14 @@ test("both sets of animated assets consume the same test frames and release thei
     const root = new Group();
     const machine = machineView(root, blocks, "test", outputs(blocks), skin);
     machine.present(frame, frame, 0.08);
-    assert.equal(root.position.y, frame.y);
-    assert.ok(machine.node(7).getObjectByName("rotor").rotation.y > 0);
-    assert.ok(machine.node(8).getObjectByName("exhaust").scale.y > 0);
-    const beam = machine.node(2).children.length;
+    assert.equal(root.position.y, frame.y + frame.offset[1]);
+    assert.ok(
+      machine.node(blocks.length - 2).getObjectByName("rotor").rotation.y > 0,
+    );
+    assert.ok(
+      machine.node(blocks.length - 1).getObjectByName("exhaust").scale.y > 0,
+    );
+    const beam = machine.node(8).children.length;
     machine.dispose();
     assert.equal(root.children.length, 0);
     return beam;

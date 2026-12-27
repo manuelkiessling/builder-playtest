@@ -8,12 +8,13 @@ Ziehe ein bereits montiertes Rad auf einen anderen Anschluss. Drehe es unterwegs
 
 **Die Reihenfolge entscheidet.** Beim Drehen hat das Teil in der Hand Vorrang. Mit leerer Hand gilt das Teil unter dem Mauszeiger, sonst das ausgewählte Teil. Ein heller Rahmen zeigt, worauf du zeigst. Die Auswahl bleibt gelb. Während du platzierst, zeigt das transparente Modell die künftige Pose. Orange weist auf Probleme wie fehlenden Bodenkontakt oder eine verdeckte Öffnung hin. Solche Versuche sind erlaubt. Rot bedeutet, dass Material für die Montage fehlt.
 
-![Vorschau beim Versetzen eines Antriebsrads. Am gewählten Anschluss fehlt der Bodenkontakt.](research/versetzen.png)
+![Vorschau beim Versetzen eines Rads. Am gewählten Anschluss fehlt der Bodenkontakt.](research/versetzen.png)
 
 ## Werkstatt
 
 | Absicht | Maus und Tastatur | Touch |
 | --- | --- | --- |
+| Basis und Technik wechseln | T | Letzte Kachel in der Modulleiste |
 | Etwas Neues montieren | 1–7 und Anschluss anklicken oder aus der Leiste ziehen | Modul, dann Anschluss antippen |
 | Ein Teil versetzen | Direkt ziehen oder G und Ziel anklicken | Teil → Versetzen → Ziel |
 | Ausrichtung durchschalten | R, zurück mit ⇧ R. Beim Ziehen Mausrad, sonst ⇧ und Mausrad | Beide gebogenen Pfeile in der Werkzeugleiste |

@@ -2,7 +2,7 @@ import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { machineView } from "./machine.js";
 import { renderSize } from "./resolution.js";
-import { active, dirs, parts, seatOf } from "../core/index.js";
+import { active, dirs, seatOf } from "../core/index.js";
 
 // Render into the existing WebGL context. Only canvas ownership is borrowed,
 // never a second copy of the skin's textures or the player's field rig.
@@ -124,21 +124,33 @@ export function benchView(
     dirty = false;
     renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
-    return targets.map(({ i, b, node }) => {
-      const root = node.getWorldPosition(new T.Vector3());
-      const v = new T.Vector3(...dirs[b.dir]).applyQuaternion(rig.quaternion);
-      const point = project(root);
-      return {
-        i,
-        ...point,
-        tip: project(
-          root.addScaledVector(
-            v,
-            parts[b.id].ground && frame.supply.modules[i].output < 0 ? -1 : 1,
-          ),
-        ),
-      };
+    return targets.map(({ i, node }) => ({
+      i,
+      ...project(node.getWorldPosition(new T.Vector3())),
+    }));
+  }
+  // Directions are supplied by the solver, including lateral tyre forces.
+  // Limit screen length on large loads. Projection preserves foreshortening.
+  function forces(frame) {
+    const arrows = [];
+    frame.supply.modules.forEach(({ force, stalled }, i) => {
+      if (!force) return;
+      const v = new T.Vector3(...force);
+      const load = v.length();
+      if (load < 0.5) return;
+      const world = model.node(i).getWorldPosition(new T.Vector3());
+      const a = project(world);
+      const b = project(
+        world.add(v.applyQuaternion(rig.quaternion).normalize()),
+      );
+      const scale =
+        Math.min(68, load * 1.65) /
+        ((height * camera.zoom) / (camera.top - camera.bottom));
+      const dx = (b.x - a.x) * scale,
+        dy = (b.y - a.y) * scale;
+      if (Math.hypot(dx, dy) > 7) arrows.push({ ...a, dx, dy, stalled });
     });
+    return arrows;
   }
   function pick(x, y) {
     cursor.set((2 * x) / width - 1, 1 - (2 * y) / height);
@@ -156,6 +168,7 @@ export function benchView(
   observer.observe(host);
   return {
     draw,
+    forces,
     heading() {
       const ahead = new T.Vector3(...dirs[seatOf(blocks).dir]).applyQuaternion(
         rig.quaternion,

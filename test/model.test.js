@@ -9,13 +9,14 @@ import {
   stats,
   step,
 } from "../src/core/model.js";
+import { initialBuild } from "../src/core/workshop.js";
 const frame = [
   { id: 0, pos: [-1, 0, 0] },
   { id: 1, pos: [0, 0, 0] },
   { id: 0, pos: [1, 0, 0] },
 ];
 const pair = (id, dir) => [
-  ...frame,
+  ...(id === 2 ? initialBuild().blocks : frame),
   ...[-2, 2].map((x) => ({ id, dir, pos: [x, 0, 0] })),
 ];
 function simulate(blocks, signals) {
@@ -46,7 +47,10 @@ test("Placement requires contact and clearance", () => {
   assert.ok(!connected([frame[0], frame[2]]));
 });
 test("Costs reflect inventory and installed modules", () => {
-  assert.deepEqual(shopping(goals[0], frame, [1, 0, 0]).deficit, [1, 2, 4]);
+  assert.deepEqual(
+    shopping(goals[0], initialBuild().blocks, [1, 0, 0]).deficit,
+    [1, 2, 4],
+  );
   assert.deepEqual(shopping(goals[0], pair(2, 0), [0, 0, 0]).missing, []);
 });
 test("Forces depend on direction, contact, balance and power", () => {
@@ -55,8 +59,8 @@ test("Forces depend on direction, contact, balance and power", () => {
   assert.equal(simulate(pair(5, 5)).height, 0);
   let wheels = pair(2, 0);
   wheels.at(-1).dir = 2;
-  assert.equal(simulate(wheels).range, 0);
-  assert.ok(Math.abs(simulate(wheels).angle) > 1);
+  assert.ok(simulate(wheels).range > 12);
+  assert.ok(Math.abs(simulate(wheels).angle) < 1e-9);
   assert.equal(stats(pair(3, 4)).rate, 0.8);
   assert.equal(simulate(pair(2, 0).filter((b) => b.id !== 1)).range, 0);
 });

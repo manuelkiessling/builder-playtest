@@ -1,5 +1,7 @@
 # Wie wird aus Verkabeln ein Spiel?
 
+> Dieses Versuchsprotokoll beschreibt die frühere Version mit direkt angesteuerten Rädern. Für die aktuellen Lenk- und Flugversuche gelten die [Messungen mit Wellen, Lenkmodulen und Klappen](MECHANIK.md).
+
 [Freies Rotorlabor](https://manuelkiessling.github.io/builder-playtest/?skin=bay&labor=rotoren) · [Unvorbereiteter Spieltest](https://manuelkiessling.github.io/builder-playtest/?skin=bay&labor=rotoren&studie=1) · [Werft](https://manuelkiessling.github.io/builder-playtest/?skin=yard)
 
 Wer den Erstkontakt testen möchte, öffnet zuerst den Spieltest. Weiter unten steht der Lösungsweg.

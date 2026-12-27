@@ -68,7 +68,7 @@ async function check(browser, touch) {
   const right = cell(2, 0, 0),
     left = cell(-2, 0, 0);
   const moved = structuredClone(saved);
-  const wheel = moved.blocks[4];
+  const wheel = moved.blocks[5];
   wheel.pos = [1, 1, 0];
   wheel.dir = 1;
   if (touch) {
@@ -123,7 +123,7 @@ async function check(browser, touch) {
     assert.deepEqual(await state(), saved);
     await page.mouse.move(...right);
     await press("Shift+r");
-    assert.equal((await state()).blocks[4].dir, 3);
+    assert.equal((await state()).blocks[5].dir, 3);
     await press("r");
     assert.deepEqual(await state(), saved);
     await press("q");
@@ -132,7 +132,7 @@ async function check(browser, touch) {
     await page.keyboard.up("Shift");
     await at(...cell(-3, 0, 0));
     const clone = await state();
-    assert.equal(clone.blocks.length, 7);
+    assert.equal(clone.blocks.length, 8);
     assert.deepEqual(clone.stock, [30, 18, 16]);
     assert.ok(clone.blocks.slice(-2).every((b) => b.id === 2 && !b.uid));
     await press("Control+z");
@@ -146,13 +146,13 @@ async function check(browser, touch) {
     await press("z");
     await page.mouse.move(...left);
     await press("Delete");
-    assert.equal((await state()).blocks.length, 4);
+    assert.equal((await state()).blocks.length, 5);
     await press("Control+z");
     console.log("Cancel, wheel, reverse, repeat, pick, G and Delete OK");
     await page.mouse.move(...right);
     await press("f");
     await page.mouse.move(w / 2, h / 2);
-    assert.match(await get("#partCue").textContent(), /Antriebsrad/);
+    assert.match(await get("#partCue").textContent(), /Rad/);
     await press("c");
     await page.mouse.move(400, 270);
     await page.keyboard.down("Alt");
@@ -172,9 +172,9 @@ async function check(browser, touch) {
     await press("Delete");
     assert.equal(await get(".port.linked").count(), 0);
     await press("Enter");
-    assert.equal(await get(".port.linked").count(), 3);
+    assert.equal(await get(".port.linked").count(), 4);
     await press("Control+i");
-    assert.equal(await get(".port.negative").count(), 3);
+    assert.equal(await get(".port.negative").count(), 4);
     await press("-");
     assert.equal(await get(".route input").inputValue(), "-95");
     await press("+");

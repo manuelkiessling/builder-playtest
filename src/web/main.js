@@ -2,6 +2,8 @@ import { workshopInput } from "./workshopInput.js";
 import { construction } from "./construction.js";
 import { shortcut } from "./commands.js";
 import "./input.css";
+import "./mechanics.css";
+import { labs, issues, describe } from "./mechanics.js";
 import { textureSettings } from "./graphics.js";
 import { resolutionControl } from "./resolution.js";
 import { configure } from "./editor.js";
@@ -93,7 +95,38 @@ function reskin() {
   rebuild();
 }
 bindSwitch($("#skin"), reskin);
-const shop = createWorkshop(load("werkfeld2"));
+const query = new URL(location.href).searchParams;
+const labId = query.get("labor");
+const example = Object.hasOwn(labs, labId) ? labs[labId] : null;
+const template = example
+  ? { goal: 3, stock: [40, 40, 40], won: [], blocks: example.build() }
+  : undefined;
+const saveKey = example ? "technik-1-" + labId : "werkfeld2";
+const shop = createWorkshop(load(saveKey) ?? template);
+let page = example ? 1 : 0;
+function labLinks() {
+  return (
+    '<div class="labs">' +
+    [["", "Eigener Bau"], ...Object.entries(labs).map(([k, v]) => [k, v.label])]
+      .map(([key, title]) => {
+        const url = new URL(location.href);
+        url.searchParams.delete("studie");
+        if (key) url.searchParams.set("labor", key);
+        else url.searchParams.delete("labor");
+        return (
+          "<a " +
+          ((example ? labId : "") === key ? 'aria-current="page" ' : "") +
+          'href="' +
+          (url.search || "?") +
+          '">' +
+          title +
+          "</a>"
+        );
+      })
+      .join("") +
+    "</div>"
+  );
+}
 const build = construction(shop);
 let state = shop.snapshot(),
   sim = null,
@@ -102,7 +135,7 @@ let state = shop.snapshot(),
   timeout;
 function save() {
   state = shop.snapshot();
-  persist("werkfeld2", state);
+  persist(saveKey, state);
 }
 function saveBoard(blocks) {
   shop.saveCockpit(blocks);
@@ -172,6 +205,7 @@ function choose() {
 const key = (id) => "<kbd>" + shortcut("workshop", id) + "</kbd>";
 function help() {
   const rows = [
+    ["T", "Basis und Technik wechseln"],
     ["1 – 7", "Modul aufnehmen"],
     ["Ziehen", "Teil versetzen · Loslassen baut ein"],
     ["R / ⇧ R", "Am Zeiger drehen / zurückdrehen"],
@@ -191,7 +225,7 @@ function help() {
   ];
   modal(
     "Bedienung",
-    '<p>Für die erste Fahrt Schrott, Kupfererz und Kautschuk sammeln. An jedes Ende ein Rad setzen, auf den Akku einen Sitz. Pfeile zeigen die Richtung.</p><div class="keyList">' +
+    '<p>Für die erste Fahrt Schrott, Kupfererz und Kautschuk sammeln. An jedes Ende ein Rad setzen, auf den Akku einen Sitz. Pfeile zeigen die Richtung.</p><p><b>Technik</b> · Motor, Wellen und Räder nebeneinander mit parallelen Pfeilen einbauen. Lenkmodule direkt neben die Räder setzen. Für Auftrieb Düsen und Tragflächen nach vorn richten, die Klappen hinten an die Flächen stecken. Ein Klick zeigt gekoppelte Teile. Antrieb und Flug sind getrennt gespeicherte Bauplätze.</p><div class="keyList">' +
       rows
         .map(
           ([keys, label]) =>
@@ -220,7 +254,7 @@ $("#reset").onclick = () =>
       [
         "Neu beginnen",
         () => {
-          shop.reset();
+          shop.reset(template);
           cancel();
           home();
         },
@@ -334,7 +368,11 @@ function update() {
     g.name +
     icon(ChevronDown) +
     "</button><p>" +
-    g.hint +
+    (example && goal === 3
+      ? example.label +
+        " · Tab zum Testen" +
+        (seatOf(blocks)?.board ? "" : " · " + example.hint)
+      : g.hint) +
     '</p><div class="details">' +
     (missing.length
       ? "<hr><small>Vorschlag</small><p>" +
@@ -357,7 +395,7 @@ function update() {
         " / " +
         s.power +
         " kW · " +
-        s.mass +
+        Number(s.mass.toFixed(2)) +
         " kg</div>") +
     "</div>";
   if (blocks.some((b) => blocked(blocks, b)))
@@ -370,9 +408,16 @@ function update() {
       "beforeend",
       '<p class="warn">Strom reicht für ' + Math.round(s.rate * 100) + " %</p>",
     );
+  $("#plan").insertAdjacentHTML(
+    "beforeend",
+    '<div class="diagnostics">' + describe(blocks) + "</div>" + labLinks(),
+  );
   input.bind($("#plan button"), "goal");
   badges.forEach((b, i) => b.classList.toggle("needed", need[i] > 0));
-  document.querySelectorAll("nav button").forEach((b, i) => {
+  $("#shelf").innerHTML =
+    "<span>T</span>" + icon(Layers) + (page ? "Basis" : "Technik");
+  document.querySelectorAll("nav [data-part]").forEach((b, i) => {
+    b.hidden = Math.floor(i / 7) !== page;
     b.className =
       (i === selected ? "active " : "") +
       (shortage(i).some(Boolean) ? "low" : "");
@@ -491,7 +536,7 @@ function paint(point, hit, carrying) {
         ready: carrying ? "Loslassen zum Einbauen" : "Klick zum Einbauen",
         stock: "Material fehlt",
         blocked: "Ausgang blockiert",
-        airborne: "Kein Bodenkontakt",
+        ...issues,
       }[result]
     : carrying
       ? "Zum Anschluss ziehen"
@@ -520,6 +565,14 @@ const input = workshopInput({
     field || $("dialog[open]") ? null : sim ? "test" : "workshop",
   actions: {
     palette: select,
+    hotkey(i) {
+      const id = page * 7 + i;
+      if (parts[id]) select(id);
+    },
+    shelf() {
+      page = 1 - page;
+      update();
+    },
     collect,
     place,
     cancel,
@@ -578,7 +631,7 @@ parts.forEach((p, i) => {
   const b = document.createElement("button");
   b.innerHTML =
     "<span>" +
-    (i + 1) +
+    ((i % 7) + 1) +
     '</span><img draggable="false" src="' +
     thumbs[i] +
     '">' +
@@ -590,9 +643,14 @@ parts.forEach((p, i) => {
       .map((n, j) => (n ? n + " × " + base[j] : ""))
       .filter(Boolean)
       .join(", ");
+  b.dataset.part = i;
   input.tray(b, i);
   $("nav").append(b);
 });
+const shelf = document.createElement("button");
+shelf.id = "shelf";
+input.bind(shelf, "shelf");
+$("nav").append(shelf);
 let last = 0;
 function toggle() {
   input.release();
@@ -632,17 +690,22 @@ function finish() {
   $("#readout").textContent = "";
   home();
   update();
+  const fault = s.modules.find((m) => m.issue);
   let tip = state.blocks.some((b) => blocked(state.blocks, b))
     ? "Ein anderes Modul verdeckt einen Ausgang. Drehe oder versetze das rot markierte Teil."
-    : rate < 1
-      ? "Die Verbraucher erhalten nur " +
-        Math.round(rate * 100) +
-        " % Leistung. Ein weiterer Akku hilft."
-      : s.offCenter
-        ? "Die Kraft greift seitlich an. Verteile den Schub gleichmäßig um den Schwerpunkt."
-        : win
-          ? "Probiere das nächste Ziel mit deinem bestehenden Aufbau."
-          : "Prüfe die Pfeile, das Gewicht und den Bodenkontakt deiner Räder.";
+    : fault
+      ? issues[fault.issue]
+      : rate < 1
+        ? "Die Verbraucher erhalten nur " +
+          Math.round(rate * 100) +
+          " % Leistung. Ein weiterer Akku hilft."
+        : s.offCenter
+          ? "Die Kraft greift seitlich an. Verteile den Schub gleichmäßig um den Schwerpunkt."
+          : win
+            ? "Probiere das nächste Ziel mit deinem bestehenden Aufbau."
+            : seatOf(state.blocks)
+              ? "Teste die Steuerung mit Tab im Cockpit. Im Schnelltest stehen Lenkung und Klappen auf neutral."
+              : "Prüfe die Pfeile, das Gewicht und den Bodenkontakt.";
   modal(
     win ? "Ziel erreicht!" : "Test beendet",
     "<p>" +
@@ -654,7 +717,10 @@ function finish() {
       " Lichtleistung</p><p>" +
       tip +
       "</p>",
-    [["Bauziel wählen", choose]],
+    [
+      ...(seatOf(state.blocks) ? [["Im Cockpit testen", openCockpit]] : []),
+      ["Bauziel wählen", choose],
+    ],
   );
 }
 let field = null;

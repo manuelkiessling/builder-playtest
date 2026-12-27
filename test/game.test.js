@@ -29,8 +29,8 @@ test("workshop commands are atomic, inventory and undo survive a change of clien
     assert.equal(shop.place({ id: 2, pos: [x, 0, 0] }), null);
   const built = shop.snapshot();
   assert.deepEqual(built.stock, [2, 1, 2]);
-  shop.rotate(3);
-  assert.equal(shop.snapshot().blocks[3].dir, 1);
+  shop.rotate(4);
+  assert.equal(shop.snapshot().blocks[4].dir, 1);
   shop.undo();
   assert.deepEqual(shop.snapshot(), built);
   const trial = quickTest(built.blocks, built.goal);
@@ -38,8 +38,8 @@ test("workshop commands are atomic, inventory and undo survive a change of clien
   for (let i = 0; i < 320 && !frame?.done; i++) frame = trial.advance(1 / 60);
   assert.ok(frame.done && frame.win && frame.range >= 12);
   assert.deepEqual(shop.snapshot(), built);
+  shop.remove(5);
   shop.remove(4);
-  shop.remove(3);
   assert.deepEqual(shop.snapshot(), before);
 });
 
@@ -49,7 +49,7 @@ test("saved cockpit follows a moved module and rejects a stale draft", () => {
   seatOf(draft).board = layout(draft);
   const uid = draft[6].uid;
   assert.ok(shop.saveCockpit(draft));
-  assert.equal(shop.place({ id: 4, pos: [1, 0, 1], moving: 6 }), null);
+  assert.equal(shop.place({ id: 4, pos: [1, 1, 1], moving: 6 }), null);
   assert.equal(shop.saveCockpit(draft), false);
   const copy = createWorkshop(
     JSON.parse(JSON.stringify(shop.snapshot())),
@@ -71,7 +71,7 @@ test("walking, salvage, driving, impact and recovery only need map data", () => 
   const map = {
     ...coastMap,
     height: () => 0,
-    stations: [{ terminalX: 0, z: -5, resource: 1 }],
+    stations: [{ terminalX: 0, z: -5.8, resource: 1 }],
     obstacles: [{ x: 0, z: 6, r: 1, top: 4 }],
   };
   const game = createField(loan(), map);
@@ -89,8 +89,7 @@ test("walking, salvage, driving, impact and recovery only need map data", () => 
     frame = game.advance(0.09);
   }
   assert.equal(frame.collision, true);
-  // Impact stops one substep. Held input may add speed in the remaining substeps.
-  assert.ok(frame.speed < 0.5);
+  assert.equal(frame.speed, 0);
   for (let i = 0; i < 30; i++) frame = game.advance(0.09);
   assert.equal(frame.collision, true);
   assert.ok(frame.motion.z < 4);

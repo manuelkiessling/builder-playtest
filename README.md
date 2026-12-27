@@ -1,5 +1,7 @@
 # Werkfeld
 
+[Antrieb testen](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=antrieb) · [Flug testen](https://manuelkiessling.github.io/builder-playtest/?skin=bay&labor=flug) · [Bauteile, Montage, Steuerung und Gegenproben](MECHANIK.md)
+
 [Bedienung für Maus, Tastatur und Touch](BEDIENUNG.md)
 
 [Werft spielen](https://manuelkiessling.github.io/builder-playtest/?skin=yard) · [Bucht spielen](https://manuelkiessling.github.io/builder-playtest/?skin=bay)
@@ -24,15 +26,15 @@ Wähle ein Ziel oder den freien Modus. Tippe auf die Fundstellen der Insel. Aus 
 
 Ziehe ein montiertes Teil direkt auf einen freien Anschluss. R und Umschalt+R drehen in beide Richtungen. Während des Ziehens geht das auch mit dem Mausrad. Mit G nimmst du ein Bauteil zum Versetzen auf, mit Q ein gleich ausgerichtetes Exemplar aus dem Vorrat. Umschalt beim Setzen hält das Modul für weitere Exemplare bereit. Esc bricht ab. Strg beziehungsweise ⌘ mit Z macht einen Schritt rückgängig, mit Umschalt und Z wiederholt ihn.
 
-Auf freier Fläche dreht Ziehen die Kamera, mit Alt auch über einem Teil. Das Mausrad zoomt, mittlere und rechte Maustaste verschieben die Ansicht. F fokussiert ein Teil, C setzt die Ansicht zurück. Mit 1–7 wählst du ein Modul, die Leertaste startet den Schnelltest. Tab öffnet den Cockpitbau, Enter die Auswahl für die Spielwelt. Die Hilfe erreichst du mit ?.
+Auf freier Fläche dreht Ziehen die Kamera, mit Alt auch über einem Teil. Das Mausrad zoomt, mittlere und rechte Maustaste verschieben die Ansicht. F fokussiert ein Teil, C setzt die Ansicht zurück. Mit T wechselst du zwischen Basis und Technik. Mit 1–7 wählst du ein Modul in der aktuellen Gruppe, die Leertaste startet den Schnelltest. Tab öffnet den Cockpitbau, Enter die Auswahl für die Spielwelt. Die Hilfe erreichst du mit ?.
 
 Bei Touch ein Teil antippen, „Versetzen“ wählen und den Zielanschluss antippen. Ein Finger dreht die Ansicht. Zwei Finger verschieben und zoomen sie. Der Aufbau bleibt lokal im jeweiligen Browser gespeichert.
 
 ## Vom Prüfstand auf die Küstenstraße
 
-**Schnelltest** gibt allen Modulen gleichzeitig für höchstens fünf Sekunden volle Anforderung. **In die Welt** nutzt dasselbe Kraftmodell mit den Signalen des Sitzes. Du kannst einen Leihaufbau ausprobieren, ohne deinen Entwurf zu ändern.
+**Schnelltest** fordert vollen Antrieb und Licht bei neutraler Lenkung und Klappenstellung an. Für den Startlauf mit Tragflächen stehen bis zu zehn Sekunden zur Verfügung, sonst fünf Sekunden. **In die Welt** nutzt dasselbe Kraftmodell mit den Signalen des Sitzes. Du kannst einen Leihaufbau ausprobieren, ohne deinen Entwurf zu ändern.
 
-Für eine erste eigene Fahrt setze ein Rad an jedes Ende des Startträgers und einen Steuersitz auf den Akku. Lass über dem Sitz Platz. Die Sitzrichtung legt den Blick nach vorn fest. Nähere dich dem Sitz, steige mit E ein und wechsle mit C die Ansicht. Ziehen dreht den Blick. Auf dem Handy entsprechen die Bildschirmtasten den Tastatureingaben.
+Für eine erste eigene Fahrt setze ein Rad an jedes äußere Ende der vormontierten Wellen und einen Steuersitz auf den Akku. Lass über dem Sitz Platz. Die Sitzrichtung legt den Blick nach vorn fest. Nähere dich dem Sitz, steige mit E ein und wechsle mit C die Ansicht. Ziehen dreht den Blick. Auf dem Handy entsprechen die Bildschirmtasten den Tastatureingaben.
 
 ## Cockpit bauen
 
@@ -45,14 +47,14 @@ Das **Rotorlabor** findest du auch unter **In die Welt**. Es hat einen eigenen l
 1. Ziehe ein Instrument auf einen freien Platz. Du kannst es benennen, tauschen und wieder entfernen. Jede Reihe mit bis zu vier Instrumenten wird im Spiel zu einem umschaltbaren Pult. Die Tastatur wirkt über alle Pulte hinweg.
 2. Klicke unter **Eingaben** auf eine Taste und drücke die gewünschte Belegung. Entf löscht sie. C, E und Tab bleiben für Sicht, Interaktion und Cockpit reserviert. Mehrere Instrumente dürfen auf dieselbe Taste reagieren.
 3. Wähle ein Instrument und klicke direkt auf ein Modul oder ziehe das Kabel vom benannten Anschluss unten auf das Ziel. Mit Umschalt und Klick oder Auswahlrahmen markierst du mehrere Module. Für eine ganze Seite wählst du zum Beispiel **Links · 8** und **8 verbinden**. Links und rechts gelten vom Sitz aus. Rechtsklick trennt das gewählte Instrument vom Modul. Strg+Z macht eine Änderung rückgängig, Strg+Umschalt+Z wiederholt sie.
-4. Stelle das Signal und die Stärke ein. Negative Werte kehren die Wirkung um. Alle Beiträge werden vor der Begrenzung addiert. Räder erlauben −100 bis +100 Prozent, andere Verbraucher 0 bis 100 Prozent. Auch die Energieanforderung folgt der Stärke.
-5. Drücke eine belegte Taste für den **Live-Test**, etwa R im Labor, oder klicke **Testen** und bediene die Instrumente mit der Maus. Bewege den Zeiger auf einen Anschluss, um die Quellen zu verfolgen. Esc wechselt zur Bearbeitung. Für einen direkten Vergleich drücke im Abschnitt **Vergleich aus dem Stand** dieselbe Testtaste vor und nach einer Änderung. **Speichern & fahren** übernimmt das Pult und lädt die Küstenstraße.
+4. Stelle das Signal und die Stärke ein. Negative Werte kehren die Wirkung um. Alle Beiträge werden vor der Begrenzung addiert. Motoren, Lenkmodule und Klappen erlauben −100 bis +100 Prozent, andere Verbraucher 0 bis 100 Prozent. Räder sind passiv. Auch die Energieanforderung folgt der Stärke.
+5. Drücke eine belegte Taste für den **Live-Test**, etwa R im Labor, oder klicke **Testen** und bediene die Instrumente mit der Maus. Bewege den Zeiger auf einen Anschluss, um die Quellen zu verfolgen. Esc wechselt zur Bearbeitung. Für einen direkten Vergleich drücke im Abschnitt **Vergleich** dieselbe Testtaste vor und nach einer Änderung. **Speichern & fahren** übernimmt das Pult und lädt die Küstenstraße.
 6. Steige mit E ein. Auf breiten Desktop-Bildschirmen startest du in der Ich-Perspektive. Ziehe die 3D-Instrumente direkt mit der Maus oder verwende die zugewiesenen Tasten. C wechselt die Sicht. In der Außenansicht und auf kleinen Displays erscheint eine kompakte Leiste.
 
 ### Drei Experimente
 
-- **Gleichlauf und Lenken.** Ein Regler wirkt auf beide Räder. Das Lenkrad wirkt auf eines positiv und auf das andere negativ. Stelle beim Regler „Position halten“ ein und prüfe, ob dir die Lenkung leichter fällt. Zum Anhalten den Regler wieder auf null schieben.
-- **Ein Steuerknüppel für zwei Achsen.** Verbinde die Vorwärtsachse mit beiden Rädern und die Querachse mit umgekehrtem Vorzeichen auf einer Seite. Entferne vorher die bisherigen Verbindungen, falls sie auf dieselben Tasten reagieren.
+- **Lenken während der Fahrt** · Im Antriebslabor D im Stand testen, dann W dazu halten. Beide Lenkmodule markieren und die Stärke halbieren. Mit W + D im Vergleich prüfen, wie sich die Kurve verändert.
+- **Ein Steuerknüppel für zwei Achsen** · Im Fluglabor die Längsachse mit den beiden hinteren Klappen und die Querachse mit den äußeren Klappen verbinden. Die beiden äußeren Klappen erhalten entgegengesetzte Vorzeichen.
 - **Lichtstufen.** Verbinde einen Stufenschalter mit einem oder mehreren Strahlern. „Stellung“ liefert 0, ein Drittel, zwei Drittel oder volle Leistung. „Nur Stufe 2“ aktiviert ausschließlich die zweite Position.
 
 Regler, Drehregler, Lenkrad und Stick können zurückfedern, ihre Stellung behalten oder sich per Tastendruck in Zehn-Prozent-Schritten bewegen. „Bei Zunahme“ und „Bei Abnahme“ wirken, während sich der Hauptwert verändert. Kippschalter rasten ein oder arbeiten als Taster. Beim Aussteigen, Öffnen des Editors oder Fokusverlust werden die Betriebswerte zurückgesetzt.
@@ -72,8 +74,8 @@ Folge dem Pfeil, halte an und steige aus. Gehe zu Fuß zum gelben Terminal und n
 
 1. Eine Fundstelle liefert drei Einheiten eines verarbeiteten Materials. Es gibt noch keine Knappheit, Wegezeiten oder Produktionswarteschlangen.
 2. Ein Modul hat Materialkosten, Masse und optionale Eigenschaften wie Leistung, Bedarf, Kraft oder Licht. Die Fertigung zieht die benötigten Bausteine beim Anbringen ab. Ausbauen erstattet sie vollständig.
-3. Belegte Nachbarzellen teilen eine mechanische und elektrische Verbindung. Räumliche Belegung, Bodenhöhe und Zusammenhalt beschränken den Bau. Die Orientierung legt fest, wo Schub wirkt und ob ein Ausgang blockiert ist.
-4. Der Strom verteilt sich proportional auf alle Verbraucher. Das vereinfachte Bewegungsmodell berücksichtigt Schwerkraft, Luftwiderstand, Bodenkontakt, Schwerpunkt und Drehung um die Hochachse. Die Küstenkarte begrenzt die Bewegung und prüft einfache Kollisionen mit Bäumen, Gebäuden und Stationen. Kippen, Federung, Materialschäden und individuelle Radaufhängungen sind nicht simuliert. Die Konstruktion folgt der Höhe an ihrem Ursprung. Die Karte hat eine Fluggrenze von 48 m.
+3. Benachbarte Teile teilen Befestigung und Strom. Drehmoment fließt nur über passende Naben und Wellen. Klappen brauchen eine Tragfläche mit passender Hinterkante. Räumliche Belegung, Bodenhöhe und Zusammenhalt beschränken den Bau. Die Orientierung legt fest, wo Schub wirkt und ob ein Ausgang blockiert ist.
+4. Der Strom verteilt sich proportional auf alle Verbraucher. Das vereinfachte Bewegungsmodell berücksichtigt Schwerkraft, Luftwiderstand, Bodenkontakt, Schwerpunkt, Trägheit, Reifenschlupf, Anströmung und Drehung um drei Achsen. Die Küstenkarte begrenzt die Bewegung und prüft einfache Kollisionen mit Bäumen, Gebäuden und Stationen. Kippen am Boden, Federung, Materialschäden und individuelle Radaufhängungen sind nicht simuliert. Die Konstruktion folgt der Höhe an ihrem Ursprung. Die Karte hat eine Fluggrenze von 48 m.
 5. Ein Ziel enthält einen Messwert, eine Schwelle und einen optionalen Materialvorschlag. Die Auswertung prüft nur das Ergebnis. Der Vorschlag ist keine vollständige Suche nach passenden Konstruktionen.
 
 Ein sinnvoller nächster Versuch wäre eine Pumpe. Sie benötigt denselben Strom wie der Strahler und verarbeitet zusätzlich Flüssigkeit. Erst daran lässt sich prüfen, welche neuen Anschlusstypen das System wirklich braucht.
@@ -89,6 +91,8 @@ Node.js 22.12+ oder 24 verwenden. Mit npm ci installieren und npm run dev starte
 
 
 ### Browserprüfungen
+
+`npm run check:mechanics` prüft die beiden Labore, den Gruppenwechsel, den Prüfstand und die Welt. `SKIN=yard` verwendet die Werft.
 
 `npm run check:input` prüft die Desktop- und Touch-Abläufe mit Chromium. `BUILT=1` verwendet die Ausgabe in docs, `WEBKIT=1` führt den Touch-Teil mit installiertem Playwright-WebKit aus. Mit `SHOT` lässt sich ein Verzeichnis für Kontrollbilder angeben.
 

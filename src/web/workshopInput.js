@@ -12,7 +12,7 @@ export function workshopInput({
   actions,
   paint,
 }) {
-  const keys = commands("workshop", actions),
+  const keys = commands("workshop", { ...actions, palette: actions.hotkey }),
     test = commands("test", { test: actions.test });
   const wheel = detents();
   let gesture, point;
@@ -216,7 +216,7 @@ export function workshopInput({
         if (e.button === 0) start(e, id);
       });
       el.onclick = (e) => {
-        if (!e.detail) keys.run("palette", id);
+        if (!e.detail) actions.palette(id);
       };
     },
   };

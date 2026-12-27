@@ -8,6 +8,7 @@ const common = {
 };
 const bindings = {
   workshop: {
+    shelf: ["Modulgruppe wechseln", "t"],
     repeat: ["Serie", "shift+p"],
     ...common,
     undo: [...common.undo, "z"],

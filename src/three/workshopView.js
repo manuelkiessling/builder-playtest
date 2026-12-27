@@ -224,11 +224,25 @@ export function workshopView(
     blocks.forEach(({ id }, i) => {
       const o = machine.node(i);
       if (edit === i) o.add(highlight);
+      else if (edit >= 0) {
+        const a = supply.modules[edit],
+          b = supply.modules[i];
+        if (
+          (a.network >= 0 && a.network === b.network) ||
+          a.panel === i ||
+          b.panel === edit
+        ) {
+          const line = pointerBox.clone();
+          line.raycast = () => {};
+          o.add(line);
+        }
+      }
       if (i === moving) o.visible = false;
       if (!test && parts[id].directions > 1) {
         const a = arrow.clone();
         a.position.set(0, 0.12, 0.17);
         if (supply.modules[i].blocked) a.setColor(0xff352e);
+        else if (supply.modules[i].issue) a.setColor(0xff932d);
         a.traverse((m) => (m.raycast = () => {}));
         o.add(a);
       }
@@ -348,7 +362,7 @@ export function workshopView(
   }
   function resetRig() {
     rig.position.set(0, 0, 0);
-    rig.rotation.y = 0;
+    rig.rotation.set(0, 0, 0);
   }
   controls.addEventListener("change", () => (dirty = true));
   function draw() {

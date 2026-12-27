@@ -1,3 +1,4 @@
+import { telemetry } from "./mechanics.js";
 import { commands } from "./commands.js";
 import { createField, salvage, clamp, frameTime } from "../core/index.js";
 import { coastMap } from "../world/coast.js";
@@ -18,6 +19,7 @@ export function expedition({
   save,
   loan,
 }) {
+  const measures = telemetry(blocks);
   const game = createField(blocks, coastMap, names);
   let board = game.board,
     ctrl = game.controls,
@@ -312,6 +314,7 @@ export function expedition({
     $("#interact").disabled = !["enter", "exit", "collect"].includes(
       view.action,
     );
+    const attitude = seated ? measures(s, true) : "";
     $("#telemetry").textContent =
       (loan ? "Leihaufbau · " : "") +
       (seated
@@ -322,7 +325,8 @@ export function expedition({
           Number(load.toFixed(1)) +
           " / " +
           power +
-          " kW"
+          " kW" +
+          (attitude ? " · " + attitude : "")
         : "Zu Fuß · Blick ziehen") +
       " · " +
       visited +

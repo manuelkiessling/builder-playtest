@@ -13,13 +13,17 @@ Zwei Clients können dieselbe Konstruktion auswerten. Ein Browser erzeugt daraus
 
 Der Browser stellt die Abhängigkeiten zusammen. Ein anderer 3D-Client kann direkt die Kern-API und Karten verwenden. Ein anderer Three.js-Look kann zusätzlich die Kamera-, Picking- und Animationsadapter weiterverwenden.
 
+## Mechanik
+
+[Die Bauregeln und Experimente](MECHANIK.md) sind für beide Skins identisch. Der [Katalog](src/core/catalog.js) enthält ausschließlich Fachwerte. [structure.js](src/core/structure.js) liefert Zelloperationen und Strombedarf. [mechanics.js](src/core/mechanics.js) übersetzt einen Bauzustand in Wellen, Scharniere, Kontaktpunkte, Schwerpunkt und Trägheit. [dynamics.js](src/core/dynamics.js) integriert diesen Graphen mit dem aktuellen Signalzustand. Beim Umbau wird der Graph neu erzeugt. Während des Betriebs ändern sich die Zustandswerte. Die beiden Laboraufbauten sind normale Listen von Bauteilen.
+
 ## Datenfluss
 
 1. Ein Bauzustand besteht unter anderem aus Bestand und einer Liste von Modulen. Der stabile Katalogindex ist die gespeicherte ID. Positionen bezeichnen Zellen in Metern, die Richtung ist ein Index in `dirs`. Nachbarn teilen eine Verbindung. Die Geometrie eines Modells beeinflusst weder Kosten noch Kollisionsprüfung.
 2. `createWorkshop` besitzt Inventar und Historie. Änderungen laufen über Kommandos wie `place`, `rotate`, `remove`, `collect` und `undo`. Der Client übersetzt einen Mausklick in Zelle oder Modulindex und einen Fehlercode in einen Hinweis.
-3. Der Steuersitz verarbeitet Eingabesignale und verknüpft Instrumentenwerte mit Ausgängen. `outputs` liefert pro Listenplatz ein eingefrorenes Objekt mit `kind`, `blocked` und `output`. Die Reihenfolge gilt für einen Aufbau. Nach Umbau wird die Zuordnung neu erzeugt.
-4. `quickTest` und `createField` nutzen dasselbe Kraftmodell. Die Welt ergänzt Laufen, Einsteigen, Stationsfortschritt und Kollisionen. Zeit kommt vom aufrufenden Client. Die Simulation begrenzt einen Schritt auf 90 ms und integriert in vier Teilschritten.
-5. Die Ansichten lesen Zustandsbilder. Die Maschine erhält Position und Drehung, die Teile erhalten Leistung und Bewegung. Lokale Achsen, Kupplungen, Rotorphasen, Licht und Effekte liegen im Renderer. Beim Wechsel wird die Ansicht ersetzt. Die laufende Simulation und der Controller bleiben bestehen. Die Darstellungswahl liegt separat vom Spielstand im Browser.
+3. Der Steuersitz verarbeitet Eingabesignale und verknüpft Instrumentenwerte mit Ausgängen. `outputs` liefert pro Listenplatz ein eingefrorenes Objekt mit `kind`, `blocked`, `output` und je nach Fähigkeit auch `network`, `angle`, `omega`, `spin`, `torque`, `lift`, `force` und `issue`. Die Kraftvektoren stehen in lokalen Koordinaten und werden erst im Client auf das Bild projiziert. Die Reihenfolge gilt für einen Aufbau. Nach Umbau wird die Zuordnung neu erzeugt.
+4. `quickTest`, `testBench` und `createField` nutzen dasselbe Kraftmodell. Die Welt ergänzt Laufen, Einsteigen, Stationsfortschritt und Kollisionen. Zeit kommt vom aufrufenden Client. Die Simulation begrenzt einen Schritt auf 90 ms und integriert in vier Teilschritten.
+5. Die Ansichten lesen Zustandsbilder. Die Maschine erhält Position und Drehung, die Teile erhalten Leistung und Bewegung. Der Renderer übersetzt die berechneten Winkel und Drehzahlen in lokale Transformationen und gestaltet Licht und Effekte. Beim Wechsel wird die Ansicht ersetzt. Die laufende Simulation und der Controller bleiben bestehen. Die Darstellungswahl liegt separat vom Spielstand im Browser.
 
 ## Befehle und Eingaben
 
@@ -58,7 +62,7 @@ console.log(motion.z, supply.modules)
 
 - In [skins.js](src/three/skins.js) einen Adapter registrieren. Die Werft trennt [Welt](src/three/yard/world.js), [Bauteile](src/three/yard/modules.js), [Figur und Instrumente](src/three/yard/crew.js) sowie [Bildaufbereitung](src/three/yard/pipeline.js). Die Bucht verwendet die einfachere direkte Ausgabe.
 - `setup(scene)` setzt Licht. `landscape(scene)` baut die Werkbank. `coast(map, renderer)` liefert Szene und Sonne. `character()` erzeugt eine Figur mit `root` und `pose`. `hardware` instanziiert Instrumente und gibt eine Funktion zur Aktualisierung zurück.
-- `module3(id)` liefert jedes Mal ein eigenes Objekt. +Y zeigt nach oben, +Z nach vorn. Die gemeinsame Animation sucht die Radachse unter `axle` und den Rotorkopf unter `rotor`. Alternative Montage, Nachbarverbindungen, Bodenkontakt, Kameralinse, Materialladen und Effektkette sind optionale Funktionen oder Werte im Adapter. Das sind Konventionen des Three.js-Clients.
+- `module3(id)` liefert jedes Mal ein eigenes Objekt. +Y zeigt nach oben, +Z nach vorn. Die gemeinsame Animation sucht die Radachse unter `axle` und den Rotorkopf unter `rotor`. Die Welle heißt `spindle`, das Lenkgelenk `knuckle` und das Klappenscharnier `hinge`. Alternative Montage, Nachbarverbindungen, Bodenkontakt, Kameralinse, Materialladen und Effektkette sind optionale Funktionen oder Werte im Adapter. Das sind Konventionen des Three.js-Clients.
 - Namen und CSS in [theme.js](src/web/theme.js) und [skins.css](src/web/skins.css) ergänzen. Präsentationsdaten gehören weder in den Katalog noch in gespeicherte Baupläne.
 
 ## Prüfen

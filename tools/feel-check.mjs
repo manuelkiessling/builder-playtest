@@ -17,6 +17,9 @@ try {
     viewport: { width: 1366, height: 768 },
   });
   page.setDefaultTimeout(45000);
+  await page.addInitScript(() =>
+    localStorage.setItem("werkfeld.resolution", "270"),
+  );
   const errors = [];
   page.on("pageerror", (err) => {
     errors.push(err.message);
@@ -146,28 +149,30 @@ try {
   await page.goto(url.href);
   await click("#cockpit");
   await page.keyboard.down("d");
+  await page.keyboard.down("w");
   await page.waitForFunction(() =>
     document.querySelector("#motion").textContent.includes("R "),
   );
   await page.keyboard.up("d");
+  await page.keyboard.up("w");
   await shot("wheel");
   await press("Escape");
   await click('[data-pulse="d"]');
   const before = await text(".result");
   assert.match(before, /R \d+/);
-  await page.getByText("Räder · 2", { exact: true }).click();
+  await page.getByText("Lenkmodule · 2", { exact: true }).click();
   await click('[title="Wirkung umkehren"]');
   await click('[data-pulse="d"]');
   const after = await text(".result");
   assert.match(after, /L \d+.*Zuvor.*R \d+/);
   console.log(after);
   await shot("pulse");
-  await page.getByLabel("Stärke").fill("50");
+  await page.getByLabel("Stärke").fill("-50");
   await click('[data-pulse="d"]');
   const half = await text(".result");
   const degrees = (s) => Number(s.match(/L (\d+)/)?.[1]);
   assert.ok(degrees(half) > 0 && degrees(half) < degrees(after));
-  assert.equal(await page.locator(".port.negative").count(), 1);
+  assert.equal(await page.locator(".port.negative").count(), 2);
   console.log(half);
   await click("#leave");
   await page.waitForSelector("#world canvas");

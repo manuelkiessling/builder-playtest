@@ -55,14 +55,36 @@ export function machineView(root, blocks, mode, initial, skin) {
         disposables.push(jet.geometry, jet.material);
       }
     }
-    return { o, light, jet, contact, rotor: o.getObjectByName("rotor") };
+    return {
+      o,
+      light,
+      jet,
+      contact,
+      spindle: o.getObjectByName("spindle"),
+      knuckle: o.getObjectByName("knuckle"),
+      hinge: o.getObjectByName("hinge"),
+      rotor: o.getObjectByName("rotor"),
+    };
   });
   function present(motion, supply, dt, ground = 0) {
     const s = motion;
     nodes.forEach(({ o, light, jet, contact, rotor }, i) => {
-      const { output, kind } = supply.modules[i];
+      const { output, kind, angle = 0, spin, omega } = supply.modules[i];
+      if (kind === "wheel") {
+        o.rotation.set(0, (blocks[i].dir * Math.PI) / 2 + angle, 0);
+        if (spin !== undefined)
+          o.getObjectByName("axle").rotation.x += spin * dt;
+      }
+      const drive = nodes[i];
+      if (drive.spindle)
+        drive.spindle.rotation.x +=
+          (omega ?? 0) * dt * (blocks[i].dir >= 2 ? -1 : 1);
+      if (drive.knuckle) drive.knuckle.rotation.y = angle;
+      if (drive.hinge) drive.hinge.rotation.x = -angle;
+
       if (
         kind === "wheel" &&
+        spin === undefined &&
         blocks[i].pos[1] === 0 &&
         s.y <= (field ? 0 : 0.01)
       ) {
@@ -86,8 +108,9 @@ export function machineView(root, blocks, mode, initial, skin) {
         else jet.scale.y = output * (0.8 + 0.2 * Math.sin(s.t * 50));
       }
     });
-    root.position.set(s.x, ground + s.y, s.z);
-    root.rotation.y = s.angle;
+    const [dx, dy, dz] = s.offset ?? [0, 0, 0];
+    root.position.set(s.x + dx, ground + s.y + dy, s.z + dz);
+    root.rotation.set(-(s.pitch ?? 0), s.angle, s.roll ?? 0, "YXZ");
   }
   function snap(index, invalidate) {
     const o = nodes[index].o,

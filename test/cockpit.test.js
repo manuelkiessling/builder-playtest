@@ -11,26 +11,26 @@ function fixture(type) {
   const blocks = loan();
   identify(blocks);
   const c = instrument(type, 0);
-  const wheel = blocks[4];
-  c.outputs.push({ to: wheel.uid, gain: 1, source: "axis" });
+  const motor = blocks.find((b) => b.id === 7);
+  c.outputs.push({ to: motor.uid, gain: 1, source: "axis" });
   const ctl = controller([c], blocks);
-  return { c, ctl, advance: (dt = 0.1) => ctl.advance(dt).get(wheel) };
+  return { c, ctl, advance: (dt = 0.1) => ctl.advance(dt).get(motor) };
 }
-test("throttle and steering add before clamping and reset safely", () => {
+test("throttle and steering have independent targets and reset safely", () => {
   const b = loan(),
     board = layout(b),
     ctl = controller(board, b);
   ctl.key("w", true);
   ctl.key("a", true);
   ctl.advance(0.25);
-  assert.equal(ctl.signals.get(b[4]), 1);
+  assert.equal(ctl.signals.get(b[7]), 1);
   assert.equal(ctl.signals.get(b[5]), 0);
   ctl.key("w", false);
   ctl.advance(0.25);
-  assert.equal(ctl.signals.get(b[5]), -1);
+  assert.equal(ctl.signals.get(b[9]), -1);
   ctl.reset();
   ctl.advance(0.1);
-  assert.equal(ctl.signals.get(b[4]), 0);
+  assert.equal(ctl.signals.get(b[7]), 0);
 });
 test("continuous, stepped and self-centering keyboard inputs", () => {
   const { c, ctl, advance } = fixture("lever");
@@ -88,12 +88,12 @@ test("wiring survives saving and moving, and never jumps to a replacement", () =
   const b = loan();
   seatOf(b).board = layout(b);
   const restored = JSON.parse(JSON.stringify(b));
-  const wheel = restored.splice(4, 1)[0];
-  restored.push({ ...wheel, pos: [-3, 0, 0] });
+  const motor = restored.splice(7, 1)[0];
+  restored.push({ ...motor, pos: [-3, 0, 0] });
   let c = controller(layout(restored), restored);
   c.key("w", true);
   assert.equal(c.advance(0.3).get(restored.at(-1)), 1);
-  restored[restored.length - 1] = { id: 2, pos: [-3, 0, 0], dir: 0 };
+  restored[restored.length - 1] = { id: 7, pos: [-3, 0, 0], dir: 0 };
   c = controller(layout(restored), restored);
   c.key("w", true);
   assert.equal(c.advance(0.3).get(restored.at(-1)), 0);

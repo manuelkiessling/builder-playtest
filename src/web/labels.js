@@ -5,8 +5,8 @@ export const partLabels = [
   { name: "Träger", info: "Verlängert die Konstruktion und leitet Strom." },
   { name: "Akku", info: "Versorgt alle verbundenen Module mit 8 kW." },
   {
-    name: "Antriebsrad",
-    info: "Schiebt am Boden in Pfeilrichtung. Paarweise montieren für Geradeauslauf.",
+    name: "Rad",
+    info: "Rollt passiv. Seitlich an Motor, Welle oder Lenkmodul stecken. Pfeil zeigt die Rollrichtung.",
   },
   { name: "Schubdüse", info: "Wirkt in Pfeilrichtung, auch in der Luft." },
   { name: "Strahler", info: "Beleuchtet die Umgebung in Pfeilrichtung." },
@@ -17,6 +17,30 @@ export const partLabels = [
   {
     name: "Steuersitz",
     info: "Gibt dir in der Welt Kontrolle über die angeschlossenen Module. Halte den Platz darüber frei.",
+  },
+  {
+    name: "E-Motor",
+    info: "42 Nm auf beiden Seiten zusammen. Wellen links und rechts quer zum Pfeil ansetzen.",
+  },
+  {
+    name: "Welle",
+    info: "Überträgt Drehmoment seitlich von Nabe zu Nabe. Pfeile parallel ausrichten.",
+  },
+  {
+    name: "Lenkmodul",
+    info: "Schlägt direkt seitlich montierte Räder bis 32° ein. Leitet auch Drehmoment weiter.",
+  },
+  {
+    name: "Tragfläche",
+    info: "Auftrieb bei Fahrt in Pfeilrichtung. Klappe an die Hinterkante setzen.",
+  },
+  {
+    name: "Klappe",
+    info: "Hinter eine Tragfläche mit gleichem Pfeil setzen. ±28° über das Cockpit.",
+  },
+  {
+    name: "Leitwerk",
+    info: "Erzeugt bei seitlicher Anströmung eine Gegenkraft. Am Heck stabilisiert es den Kurs.",
   },
 ];
 export const goalLabels = [
@@ -81,5 +105,6 @@ export const keyName = (k) => (k === " " ? "␣" : k.toUpperCase());
 export const names = {
   lever: "Fahrt",
   wheel: "Lenkung",
+  stick: "Flugsteuerung",
   part: (b) => parts[b.id].name,
 };

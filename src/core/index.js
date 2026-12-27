@@ -7,3 +7,5 @@ export * from "./simulation.js";
 export * from "./field.js";
 export * from "./bench.js";
 export * from "./fixtures.js";
+export * from "./mechanics.js";
+export { bodyAxes, transform } from "./dynamics.js";

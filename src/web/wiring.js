@@ -1,3 +1,4 @@
+import { issues, telemetry } from "./mechanics.js";
 import { press } from "./pointer.js";
 import {
   active,
@@ -10,7 +11,9 @@ import { keyLabel, parts, sources } from "./labels.js";
 const percent = (n) => Math.round(n * 100) + " %";
 const radians = 180 / Math.PI;
 const plural = {
-  wheel: "Räder",
+  steering: "Lenkmodule",
+  motor: "Motoren",
+  flap: "Klappen",
   jet: "Düsen",
   rotor: "Rotoren",
   lamp: "Strahler",
@@ -44,6 +47,7 @@ export const panel = `
     <div class="probe"></div>
     <button class="jack" title="Kabel vom gewählten Instrument auf ein Modul ziehen"></button>
   </div>
+  <div id="mechanics"></div>
   <div class="strip"><span id="guide"></span><span id="count"></span></div>
 </div>`;
 
@@ -58,6 +62,7 @@ export function wiring(
     svg = $(".loom"),
     jack = $(".jack"),
     seat = seatOf(blocks);
+  const measures = telemetry(blocks);
   const ports = [],
     groups = new Map();
   let selected = new Set(),
@@ -223,6 +228,21 @@ export function wiring(
         : list.length === 1
           ? list[0].label + " · " + list[0].position
           : list.length + " Module markiert";
+    if (list.length && list.every((p) => p.kind === list[0].kind)) {
+      const spec = parts[list[0].b.id];
+      const unit = spec.torque
+        ? "±" + spec.torque + " Nm beim Anfahren"
+        : spec.steer
+          ? "±" + spec.steer + "° Lenkeinschlag"
+          : spec.flap
+            ? "±" + spec.flap + "° Klappenwinkel"
+            : spec.force
+              ? spec.force + " N Schub"
+              : "";
+      if (unit)
+        description.textContent +=
+          " · " + unit + (list.length > 1 ? " pro Modul" : "");
+    }
     box.append(description);
     if (!list.length && control.outputs.length)
       action(box, "Alle verbundenen markieren", () =>
@@ -357,7 +377,7 @@ export function wiring(
     const report = $(".probe"),
       guide = $("#guide");
     guide.textContent = testing
-      ? "Tasten oder Instrumente bedienen · Esc zurück"
+      ? "Kraftpfeile am Modell · Esc zurück"
       : !control
         ? "Wähle ein Instrument"
         : drag?.cable
@@ -386,7 +406,10 @@ export function wiring(
           : "Modul antippen · Mehrfach für Gruppen";
     if (!frame) return;
     const { supply, motion, speed, turn } = frame;
-    const problems = ports.filter((p) => supply.modules[p.i].blocked);
+    $("#mechanics").textContent = testing ? measures(motion) : "";
+    const problems = ports.filter(
+      (p) => supply.modules[p.i].blocked || supply.modules[p.i].issue,
+    );
     $("#watts").textContent =
       supply.load.toFixed(1) +
       " / " +
@@ -403,7 +426,7 @@ export function wiring(
         motion.y.toFixed(1) +
         " m"
       : problems.length
-        ? problems.length + " blockiert"
+        ? problems.length + " prüfen"
         : "";
     let text = "";
     if (p) {
@@ -414,7 +437,7 @@ export function wiring(
       );
       const details = {
         blocked: "Ausgang blockiert",
-        airborne: "Kein Bodenkontakt",
+        ...issues,
         reverse: "Kein Rückwärtslauf",
         cancelled: "Signale heben sich auf",
         clamped: "Signal begrenzt",
@@ -426,6 +449,16 @@ export function wiring(
         signals.join(" · ") || "Frei",
         details[reason],
         testing ? "→ " + signed(output) : "",
+        testing && p.kind === "motor"
+          ? Math.round(supply.modules[p.i].torque ?? 0) + " Nm"
+          : "",
+        testing && (p.kind === "steering" || p.kind === "flap")
+          ? Math.round(
+              (supply.modules[p.i].angle ?? 0) *
+                radians *
+                (p.kind === "steering" ? -1 : 1),
+            ) + "°"
+          : "",
       ]
         .filter(Boolean)
         .join("   /   ");
@@ -444,7 +477,7 @@ export function wiring(
     let paths = "";
     for (const p of ports) {
       if (!p.point) continue;
-      const { x, y, tip, anchor } = p.point;
+      const { x, y, anchor } = p.point;
       if (anchor.x !== x || anchor.y !== y)
         paths +=
           '<path d="M' +
@@ -465,17 +498,18 @@ export function wiring(
         : routes.some((o) => o.gain < 0)
           ? "±"
           : "+";
-      const label = state?.blocked
-        ? "!"
-        : testing
-          ? Math.round(flow * 100) + "%"
-          : wire
-            ? sign
-            : incoming(p).length
-              ? "•"
-              : "○";
+      const label =
+        state?.blocked || state?.issue
+          ? "!"
+          : testing
+            ? Math.round(flow * 100) + "%"
+            : wire
+              ? sign
+              : incoming(p).length
+                ? "•"
+                : "○";
       if (p.el.textContent !== label) p.el.textContent = label;
-      p.el.classList.toggle("bad", !!state?.blocked);
+      p.el.classList.toggle("bad", !!(state?.blocked || state?.issue));
       p.el.classList.toggle("negative", wire && sign === "−");
       p.el.classList.toggle("powered", !!flow);
       if (wire) {
@@ -511,24 +545,21 @@ export function wiring(
           -45 * frame.motion.t +
           '"/>';
       }
-      if (
-        testing &&
-        flow &&
-        parts[p.b.id].force &&
-        !(parts[p.b.id].ground && (p.b.pos[1] || frame.motion.y > 0.01))
-      ) {
-        const dx = tip.x - anchor.x,
-          dy = tip.y - anchor.y,
-          scale = (22 + Math.abs(flow) * 28) / Math.max(Math.hypot(dx, dy), 1);
+    }
+    if (testing) {
+      for (const { x, y, dx, dy, stalled } of view.forces(frame)) {
+        const color = stalled ? "#ff8b57" : "#f3ffb3";
         paths +=
-          '<path class="vector" d="M' +
+          '<path class="vector" style="stroke:' +
+          color +
+          '" d="M' +
           x +
           "," +
           y +
           " l" +
-          dx * scale +
+          dx +
           "," +
-          dy * scale +
+          dy +
           '" marker-end="url(#forceHead)"/>';
       }
     }

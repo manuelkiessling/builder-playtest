@@ -1,0 +1,90 @@
+#plan .labs {
+  display: flex;
+  gap: 0.32rem;
+  margin-top: 0.7rem;
+}
+#plan .labs a {
+  color: inherit;
+  text-decoration: none;
+  padding: 0.48rem 0.6rem;
+  border: 1px solid #87999a80;
+  border-radius: 0.38rem;
+  font-weight: 720;
+  font-size: 0.85rem;
+  flex: 1;
+  text-align: center;
+}
+#plan .labs a[aria-current],
+#plan .labs a:hover {
+  background: #ed7628;
+  color: #161616;
+}
+#plan .labs a:hover {
+  outline: 1px solid currentColor;
+}
+#plan {
+  max-height: calc(100dvh - 23rem);
+  overflow: auto;
+}
+#plan .diagnostics p {
+  font-size: 0.87rem;
+  margin: 0.5rem 0 0;
+}
+#shelf {
+  width: 5.1rem;
+  gap: 0.3rem;
+  background: #1b3444;
+  color: #fff;
+}
+#shelf svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+nav button[hidden] {
+  display: none !important;
+}
+.builder #mechanics {
+  text-align: center;
+  color: #96f7e3;
+  background: #061620dc;
+  pointer-events: none;
+  padding: 6px 11px;
+  font-size: 12px;
+  border-radius: 5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.builder #mechanics:empty {
+  display: none;
+}
+@media (max-width: 1050px) {
+  footer nav button {
+    width: 5.2rem;
+  }
+  footer nav img {
+    max-width: 100%;
+  }
+}
+@media (max-width: 720px) and (orientation: portrait) {
+  footer nav button,
+  footer nav #shelf {
+    width: 11.2vw;
+    font-size: clamp(7px, 1.9vw, 10px) !important;
+  }
+  #plan {
+    max-height: 30dvh;
+  }
+  .builder #mechanics {
+    font-size: 10px;
+    padding: 4px;
+  }
+}
+@media (max-height: 535px) {
+  #plan {
+    max-height: 48dvh;
+  }
+  footer nav button,
+  footer nav #shelf {
+    width: 7.7vw;
+  }
+}

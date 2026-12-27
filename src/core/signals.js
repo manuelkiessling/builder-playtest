@@ -1,4 +1,4 @@
-import { dirs, parts, stats } from "./model.js";
+import { dirs, parts } from "./model.js";
 
 export const seatOf = (blocks) => blocks.find((b) => parts[b.id].seat);
 export const active = (b) => !!parts[b.id].load;
@@ -12,22 +12,14 @@ export function suggest(blocks, b) {
     [x, y, z] = dirs[b.dir];
   if (parts[b.id].light) return { f: 1 };
   if (y) return { [y > 0 ? " " : "q"]: 1 };
-  const [cx, , cz] = stats(blocks).center;
-  const torque = (b.pos[2] - cz) * x - (b.pos[0] - cx) * z;
   const forward = fx * x + fz * z;
   const left = fz * x - fx * z;
+  const part = parts[b.id];
+  if (part.torque) return forward ? { w: forward, s: -forward } : {};
+  if (part.steer) return { d: 1, a: -1 };
+  if (part.flap) return {};
   const map = {};
-  if (parts[b.id].ground) {
-    if (forward) {
-      map.w = forward;
-      map.s = -forward;
-    }
-    const turn = Math.abs(torque) > 0.1 ? Math.sign(torque) : left;
-    if (turn) {
-      map.a = turn;
-      map.d = -turn;
-    }
-  } else if (forward) map[forward > 0 ? "w" : "s"] = 1;
+  if (forward) map[forward > 0 ? "w" : "s"] = 1;
   else map[left > 0 ? "a" : "d"] = 1;
   return map;
 }
@@ -44,8 +36,12 @@ export function loan() {
   return [
     { id: 1, pos: [0, 0, 0], dir: 0 },
     { id: 6, pos: [0, 1, 0], dir: 0 },
-    ...[-1, 1].map((x) => ({ id: 0, pos: [x, 0, 0], dir: 0 })),
-    ...[-2, 2].map((x) => ({ id: 2, pos: [x, 0, 0], dir: 0 })),
-    { id: 4, pos: [0, 0, 1], dir: 0 },
+    ...[-1, 1].map((x) => ({ id: 8, pos: [x, 0, -1], dir: 0 })),
+    ...[-2, 2].map((x) => ({ id: 2, pos: [x, 0, -1], dir: 0 })),
+    { id: 4, pos: [0, 0, 2], dir: 0 },
+    { id: 7, pos: [0, 0, -1], dir: 0 },
+    { id: 0, pos: [0, 0, 1], dir: 0 },
+    ...[-1, 1].map((x) => ({ id: 9, pos: [x, 0, 1], dir: 0 })),
+    ...[-2, 2].map((x) => ({ id: 2, pos: [x, 0, 1], dir: 0 })),
   ];
 }
