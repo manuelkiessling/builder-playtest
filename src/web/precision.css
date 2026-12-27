@@ -102,31 +102,121 @@ body:has(.builder) #precision {
   }
 }
 
-#precision .kitList{display:grid;gap:.32rem}
-#precision .kitList button,#precision .mountRow button:first-child{width:100%;display:flex;justify-content:space-between;text-align:left;gap:.25rem}
-#precision .kitList button{padding:.68rem;background:#204f53;border:1px solid #6be6ca55}
-#precision .kitList span,#precision .mountRow span{font-size:.69rem;color:#c3d6dc;font-weight:550;white-space:nowrap}
-#precision .kitList button:hover{background:#a44c22}
-#precision .mountRow{display:flex;width:100%;gap:.16rem}
-#precision .mountRow button[data-branch]{width:2rem;color:#7fe4cf;font-size:1.16rem;padding:0}
-#precision .path{display:flex;align-items:center;color:#8ee4d4;gap:.35rem;margin-bottom:.75rem}
-#precision .neighbors{margin:.5rem 0}
-#precision #reanchor{margin-top:.7rem}
-#precision .partList{display:grid;width:100%;max-width:100%;grid-template-columns:1fr}
-#precision .partList .mountRow button{font-size:.78rem}
-#precision .param em{display:block;color:#ffbe87}
-#plan #archives{font-size:.78rem;margin-top:.62rem;padding:.3rem;box-shadow:none;background:transparent;color:inherit;text-decoration:underline}
-
-@media(max-width:720px) and (orientation:portrait){
- body:has(#precision) #plan {width:47vw;top:6.4rem;left:.6rem;max-height:28dvh;padding:.65rem}
- body:has(#precision) #plan p{font-size:.92rem}
- body:has(#precision) #plan button{font-size:1.05rem}
- body:has(#precision) #plan .labs{grid-template-columns:repeat(2,1fr)}
- #precision{top:6.4rem;right:.6rem;width:48vw;max-height:28dvh}
- body:has(#precision) #tools{top:36dvh}
- #precision .partList button,#precision button{font-size:.91rem;min-height:2.5rem}
+#precision .kitList {
+  display: grid;
+  gap: 0.32rem;
+}
+#precision .kitList button,
+#precision .mountRow button:first-child {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  text-align: left;
+  gap: 0.25rem;
+}
+#precision .kitList button {
+  padding: 0.68rem;
+  background: #204f53;
+  border: 1px solid #6be6ca55;
+}
+#precision .kitList span,
+#precision .mountRow span {
+  font-size: 0.69rem;
+  color: #c3d6dc;
+  font-weight: 550;
+  white-space: nowrap;
+}
+#precision .kitList button:hover {
+  background: #a44c22;
+}
+#precision .mountRow {
+  display: flex;
+  width: 100%;
+  gap: 0.16rem;
+}
+#precision .mountRow button[data-branch] {
+  width: 2rem;
+  color: #7fe4cf;
+  font-size: 1.16rem;
+  padding: 0;
+}
+#precision .path {
+  display: flex;
+  align-items: center;
+  color: #8ee4d4;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+#precision .neighbors {
+  margin: 0.5rem 0;
+}
+#precision #reanchor {
+  margin-top: 0.7rem;
+}
+#precision .partList {
+  display: grid;
+  width: 100%;
+  max-width: 100%;
+  grid-template-columns: 1fr;
+}
+#precision .partList .mountRow button {
+  font-size: 0.78rem;
+}
+#precision .param em {
+  display: block;
+  color: #ffbe87;
+}
+#plan #archives {
+  font-size: 0.78rem;
+  margin-top: 0.62rem;
+  padding: 0.3rem;
+  box-shadow: none;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
 }
 
-#precision #adjust{width:100%;margin-top:.45rem;background:#25615e}
-#precision .kitList button:disabled{opacity:.6}
-#precision .path{overflow-wrap:anywhere}
+@media (max-width: 720px) and (orientation: portrait) {
+  body:has(#precision) #plan {
+    width: 47vw;
+    top: 6.4rem;
+    left: 0.6rem;
+    max-height: 28dvh;
+    padding: 0.65rem;
+  }
+  body:has(#precision) #plan p {
+    font-size: 0.92rem;
+  }
+  body:has(#precision) #plan button {
+    font-size: 1.05rem;
+  }
+  body:has(#precision) #plan .labs {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  #precision {
+    top: 6.4rem;
+    right: 0.6rem;
+    width: 48vw;
+    max-height: 28dvh;
+  }
+  body:has(#precision) #tools {
+    top: 36dvh;
+  }
+  #precision .partList button,
+  #precision button {
+    font-size: 0.91rem;
+    min-height: 2.5rem;
+  }
+}
+
+#precision #adjust {
+  width: 100%;
+  margin-top: 0.45rem;
+  background: #25615e;
+}
+#precision .kitList button:disabled {
+  opacity: 0.6;
+}
+#precision .path {
+  overflow-wrap: anywhere;
+}

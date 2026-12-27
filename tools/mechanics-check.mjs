@@ -41,7 +41,9 @@ try {
   await loc("#shelf").waitFor();
   await shot("drive");
   assert.match(await loc("#plan").innerText(), /2 driven · 2 steered/);
-  await key("t");await key("t");await key("1");
+  await key("t");
+  await key("t");
+  await key("1");
   assert.match(await loc("#context").innerText(), /Motor/);
   await key("Escape");
   await key("t");
@@ -122,7 +124,10 @@ try {
       JSON.parse(localStorage.getItem(k)),
     ),
   );
-  assert.ok(saved[0].blocks.find(b=>b.id===6).board && saved[1].blocks.find(b=>b.id===6).board);
+  assert.ok(
+    saved[0].blocks.find((b) => b.id === 6).board &&
+      saved[1].blocks.find((b) => b.id === 6).board,
+  );
   assert.equal(saved[2], null);
   assert.deepEqual(errors, []);
   console.log(

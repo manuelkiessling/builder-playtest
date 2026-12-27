@@ -98,19 +98,24 @@ export function connectTargets(control, blocks, ids, source = "axis") {
 }
 
 // A controlled comparison independent of the display rate and the live run.
-export function pulse(blocks, board, keys, { preload = [], seconds = 0, takeoff = false } = {}) {
+export function pulse(
+  blocks,
+  board,
+  keys,
+  { preload = [], seconds = 0, takeoff = false } = {},
+) {
   const bench = testBench(blocks, board);
   for (const key of preload) bench.input.key(key, true);
   let airborneAt;
- for(let tick=0;tick<seconds*60;tick++){
- const f=bench.advance(1/60);
- if(takeoff&&f.motion.y>.05)airborneAt??=tick;
- if(takeoff&&tick-airborneAt>=60)break;
- }
+  for (let tick = 0; tick < seconds * 60; tick++) {
+    const f = bench.advance(1 / 60);
+    if (takeoff && f.motion.y > 0.05) airborneAt ??= tick;
+    if (takeoff && tick - airborneAt >= 60) break;
+  }
   for (const key of keys) bench.input.key(key, true);
   let frame;
   for (let tick = 0; tick < 60; tick++) frame = bench.advance(1 / 60);
-  return takeoff?{...frame,airborneAt}:frame;
+  return takeoff ? { ...frame, airborneAt } : frame;
 }
 
 // Express placement in the seat frame, independent of the viewing camera.

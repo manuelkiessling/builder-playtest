@@ -15,7 +15,7 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1366, height: 768 },
   });
-  page.setDefaultTimeout(process.env.SKIN==="yard"?155000:55000);
+  page.setDefaultTimeout(process.env.SKIN === "yard" ? 155000 : 55000);
   const errors = [];
   page.on("pageerror", (err) => {
     errors.push(err.message);
@@ -74,12 +74,16 @@ try {
   await loc("#precision .precisionBar button").last().click();
   await page.waitForTimeout(600);
   await shot("close");
- assert.equal(await loc("#precision").getAttribute("data-level"),"Branch");
- await key("f");
- await loc('#precision[data-level="Part"]').waitFor();await loc("#tune-damping").waitFor();
- await page.waitForTimeout(380);await shot("detail");
- await key("Escape");await loc('#precision[data-level="Branch"]').waitFor();
- await key("Escape");await loc('#precision[data-level="Build"]').waitFor();
+  assert.equal(await loc("#precision").getAttribute("data-level"), "Branch");
+  await key("f");
+  await loc('#precision[data-level="Part"]').waitFor();
+  await loc("#tune-damping").waitFor();
+  await page.waitForTimeout(380);
+  await shot("detail");
+  await key("Escape");
+  await loc('#precision[data-level="Branch"]').waitFor();
+  await key("Escape");
+  await loc('#precision[data-level="Build"]').waitFor();
   await key("Control+z");
   await key("c");
   await key("Tab");
@@ -106,8 +110,9 @@ try {
     await loc('a[href*="labor=blank"]').click();
     await loc("#precision").waitFor();
     await loc("[data-kit=steering]").hover();
- await page.waitForTimeout(500);await shot("kits");
- await loc("[data-pick='1']").click();
+    await page.waitForTimeout(500);
+    await shot("kits");
+    await loc("[data-pick='1']").click();
     await key("t");
     await key("2");
     await loc("[data-face='1']").click();
@@ -127,27 +132,50 @@ try {
     await loc("[data-pick='2']").click();
     await page.getByText("Mirror branch", { exact: true }).click();
     await key("Escape");
-    await key("x");assert.equal(await loc("[data-pick]").count(), 7);
+    await key("x");
+    assert.equal(await loc("[data-pick]").count(), 7);
     await page.reload();
-    await loc("#cutaway").click();await loc("[data-pick='7']").waitFor();
- await loc("#reset").click();await loc("dialog[open]").getByRole("button",{name:"Start over",exact:true}).click();
- for(const k of ["steering","drive","station"])await loc("[data-kit="+k+"]").click();
- assert.match(await loc("#plan").innerText(),/2 driven · 2 steered/);
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage["technik-1-blank"]).blocks.length),24);
- await page.waitForTimeout(400);await shot("assembled");
+    await loc("#cutaway").click();
+    await loc("[data-pick='7']").waitFor();
+    await loc("#reset").click();
+    await loc("dialog[open]")
+      .getByRole("button", { name: "Start over", exact: true })
+      .click();
+    for (const k of ["steering", "drive", "station"])
+      await loc("[data-kit=" + k + "]").click();
+    assert.match(await loc("#plan").innerText(), /2 driven · 2 steered/);
+    assert.equal(
+      await page.evaluate(
+        () => JSON.parse(localStorage["technik-1-blank"]).blocks.length,
+      ),
+      24,
+    );
+    await page.waitForTimeout(400);
+    await shot("assembled");
 
- await loc("[data-pick='2']").click();
- await loc('#precision[data-level="Branch"]').waitFor();
- assert.equal(await loc("[data-kit]").count(),0);
- await key("Escape");
- await loc("#cutaway").click();
- await loc("[data-pick='7']").click();
- for(let n=0;n<3&&!await loc("[data-part=\"8\"]").isVisible();n++)await key("t");await key("2");
- await loc("[data-face='1']").click();
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage["technik-1-blank"]).blocks.length),25);
- await key("Control+z");
- assert.equal(await page.evaluate(()=>JSON.parse(localStorage["technik-1-blank"]).blocks.length),24);
- 
+    await loc("[data-pick='2']").click();
+    await loc('#precision[data-level="Branch"]').waitFor();
+    assert.equal(await loc("[data-kit]").count(), 0);
+    await key("Escape");
+    await loc("#cutaway").click();
+    await loc("[data-pick='7']").click();
+    for (let n = 0; n < 3 && !(await loc('[data-part="8"]').isVisible()); n++)
+      await key("t");
+    await key("2");
+    await loc("[data-face='1']").click();
+    assert.equal(
+      await page.evaluate(
+        () => JSON.parse(localStorage["technik-1-blank"]).blocks.length,
+      ),
+      25,
+    );
+    await key("Control+z");
+    assert.equal(
+      await page.evaluate(
+        () => JSON.parse(localStorage["technik-1-blank"]).blocks.length,
+      ),
+      24,
+    );
   }
   assert.deepEqual(errors, []);
 } finally {
