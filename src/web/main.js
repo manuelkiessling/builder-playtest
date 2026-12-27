@@ -377,7 +377,7 @@ function update() {
       ? example.label +
         " · Tab to test" +
         (seatOf(blocks)?.board ? "" : " · " + example.hint)
-      : g.hint) +
+      : g.hint+(g.metric&&!won.includes(goal)?(seatOf(blocks)?" Test with Tab or enter the world.":" Add a pilot seat to test your build."):"")) +
     '</p><div class="details">' +
     (missing.length
       ? "<hr><small>Suggested parts</small><p>" +

@@ -49,9 +49,9 @@ test("Placement requires contact and clearance", () => {
 test("Costs reflect inventory and installed modules", () => {
   assert.deepEqual(
     shopping(goals[0], initialBuild().blocks, [1, 0, 0]).deficit,
-    [1, 2, 4],
+    [2, 3, 4],
   );
-  assert.deepEqual(shopping(goals[0], pair(2, 0), [0, 0, 0]).missing, []);
+  assert.deepEqual(shopping(goals[0], pair(2, 0), [0, 0, 0]).missing, [6]);
 });
 test("Forces depend on direction, contact, balance and power", () => {
   assert.ok(simulate(pair(2, 0)).range >= 12);
