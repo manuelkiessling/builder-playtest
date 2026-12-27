@@ -1,35 +1,18 @@
+import { trial } from "./trial.js";
+import { pulsePanel } from "./pulse.js";
+import { skin } from "./theme.js";
+import { panel, wiring } from "./wiring.js";
+import "./wiring.css";
 import {
-  outputs,
-  dirs,
   seatOf,
-  active,
   instrument,
-  controller,
+  testBench,
   layout,
   propose,
 } from "../core/index.js";
-import { parts, types, keyboard, keyLabel, sources, names } from "./labels.js";
+import { types, keyboard, keyLabel, names } from "./labels.js";
 import { face, tile, paint, attach } from "./instruments.js";
 
-function describe(b, i, seat) {
-  const [x, y, z] = b.pos.map((v, i) => v - seat.pos[i]);
-  const [fx, , fz] = dirs[seat.dir],
-    left = x * fz - z * fx,
-    front = x * fx + z * fz;
-  return (
-    parts[b.id].name +
-    " " +
-    (i + 1) +
-    " · " +
-    [
-      left > 0 ? "links" : left < 0 ? "rechts" : "",
-      front > 0 ? "vorn" : front < 0 ? "hinten" : "",
-      y > 0 ? "oben" : y < 0 ? "unten" : "",
-    ]
-      .filter(Boolean)
-      .join(" ")
-  );
-}
 const options = (items, selected) =>
   items
     .map(
@@ -43,7 +26,11 @@ const options = (items, selected) =>
         "</option>",
     )
     .join("");
-export function configure(blocks, done, { borrowed = false, start } = {}) {
+export function configure(
+  blocks,
+  done,
+  { borrowed = false, start, preview, lab = false, study = false } = {},
+) {
   const seat = seatOf(blocks);
   let board = layout(blocks, names),
     chosen = board[0]?.slot ?? 0,
@@ -52,25 +39,32 @@ export function configure(blocks, done, { borrowed = false, start } = {}) {
     move = false,
     previous = performance.now(),
     frame,
-    undo = [];
-  const modules = blocks.filter(active);
-  const targets = modules.map((b) => [
-    b.uid,
-    describe(b, blocks.indexOf(b), seat),
-  ]);
+    undo = [],
+    redo = [],
+    snapshot,
+    view,
+    patch;
   const d = document.createElement("dialog");
   d.className = "builder";
-  d.innerHTML =
-    '<div class="cabHead"><div><small>' +
-    (borrowed ? "Leihaufbau" : "Steuersitz") +
-    ' / Werkfeld</small><h2>Cockpit bauen</h2></div><button id="leave">Abbrechen</button><button id="commitMap">Speichern</button></div><div class="cabMain"><div class="cabLeft"><div class="deck"><div class="deckTitle"><span>INSTRUMENTE</span><button id="runBoard">▶ Ausprobieren</button></div><div class="slots"></div><div id="tip"></div></div><div id="palette"><small>Instrument hinzufügen</small><div class="library"></div></div><div id="cabBar"><button id="backBoard">↶ Zurück</button><button id="recommend">Vorschlag laden</button></div></div><div class="inspector"></div></div>';
+  d.innerHTML = `
+  <div class="cabHead"><div><small>${lab ? "Rotorlabor" : borrowed ? "Leihaufbau" : "Steuersitz"} / Werkfeld</small><h2>Cockpit bauen</h2></div>
+  <button id="backBoard" title="Rückgängig · Strg Z">↶ Zurück</button><button id="redoBoard" title="Wiederholen · Strg Umschalt Z">↷</button>
+  <button id="runBoard"></button>
+  <button id="leave">Abbrechen</button><button id="commitMap">Speichern</button></div>
+  <div class="cabMain"><div class="cabLeft">${panel}
+  <div class="bottomRack"><div class="deck"><div class="deckTitle"><span>INSTRUMENTE</span><span id="tip"></span></div><div class="slots"></div></div>
+  <div id="palette"><small>Instrument hinzufügen</small><div class="library"></div>
+  <div id="cabBar"><button id="recommend">Vorschlag laden</button></div></div></div></div>
+  <div class="inspector"></div></div>`;
   const $ = (s) => d.querySelector(s);
   document.body.append(d);
   const rows = () =>
     Math.max(2, ...board.map((c) => 1 + Math.floor(c.slot / 4)));
   const current = () => board.find((c) => c.slot === chosen);
   function checkpoint() {
-    undo.push(structuredClone(board));
+    undo.push({ board: structuredClone(board), chosen });
+    redo = [];
+    $("#redoBoard").disabled = true;
     if (undo.length > 40) undo.shift();
     $("#backBoard").disabled = false;
   }
@@ -108,17 +102,45 @@ export function configure(blocks, done, { borrowed = false, start } = {}) {
       e.dataTransfer.setData("application/x-instrument", type);
     $(".library").append(button);
   }
+  const observe = study
+    ? trial(
+        d,
+        blocks,
+        () => board,
+        () => {
+          testing = false;
+          render();
+        },
+      )
+    : null;
+  const comparison = pulsePanel(blocks, () => board);
   function render() {
-    ctrl = controller(board, blocks);
+    ctrl = testBench(blocks, board);
+    snapshot = ctrl.snapshot();
+    if (!view) {
+      view = preview($(".stage"), $(".orbit"), skin, blocks, snapshot);
+      if (lab) view.reset(true);
+      patch = wiring(d, blocks, view, {
+        getBoard: () => board,
+        onRouting: observe,
+        current,
+        checkpoint,
+        choose(slot) {
+          chosen = slot;
+          render();
+        },
+      });
+    }
+    $("#redoBoard").disabled = !redo.length;
     d.classList.toggle("testing", testing);
-    $("#palette").hidden = $("#cabBar").hidden = testing;
+
     $("#backBoard").disabled = !undo.length;
-    $("#runBoard").textContent = testing ? "■ Bearbeiten" : "▶ Ausprobieren";
+    $("#runBoard").textContent = testing ? "■ Bearbeiten" : "▶ Testen";
     $("#tip").textContent = testing
-      ? "Tasten drücken oder Instrumente bewegen · Esc zum Bearbeiten"
+      ? "Tasten oder Maus · Esc zurück"
       : move
         ? "Zielplatz wählen. Belegte Plätze werden getauscht."
-        : "Platz wählen oder Instrumente per Ziehen tauschen.";
+        : "Plätze durch Ziehen tauschen";
     const slots = $(".slots");
     slots.replaceChildren();
     const n = rows() * 4 + (board.length === rows() * 4 && !testing ? 4 : 0);
@@ -130,8 +152,8 @@ export function configure(blocks, done, { borrowed = false, start } = {}) {
         el.innerHTML = testing ? "" : "+";
       }
       el.dataset.slot = i;
+      el.classList.toggle("chosen", i === chosen);
       if (!testing) {
-        el.classList.toggle("chosen", i === chosen);
         el.setAttribute("role", "button");
         el.tabIndex = 0;
         el.onclick = () => {
@@ -142,7 +164,7 @@ export function configure(blocks, done, { borrowed = false, start } = {}) {
           }
         };
         el.onkeydown = (e) => {
-          if (e.key === "Enter" || e.key === " ") {
+          if (e.key === "Enter") {
             e.preventDefault();
             el.click();
           }
@@ -175,24 +197,12 @@ export function configure(blocks, done, { borrowed = false, start } = {}) {
       slots.append(el);
     }
     inspect();
+    patch.sync(testing, ctrl);
+    patch.update(snapshot, ctrl, 0);
   }
   function inspect() {
     let right = $(".inspector"),
       c = current();
-    if (testing) {
-      right.innerHTML =
-        '<small>Live-Test · Ausgänge</small><h3>Modulleistung</h3><div id="watts"></div>' +
-        modules
-          .map(
-            (b, i) =>
-              '<div class="meter"><div>' +
-              targets[i][1] +
-              ' <b></b></div><div class="rail"><span></span></div></div>',
-          )
-          .join("") +
-        "<p>Die Vorschau zeigt die Befehle nach Stromverteilung und Blockaden. Der Aufbau bleibt stehen.</p>";
-      return;
-    }
     if (!c) {
       right.innerHTML =
         "<small>Freier Platz " +
@@ -243,16 +253,19 @@ export function configure(blocks, done, { borrowed = false, start } = {}) {
           options(modes, c.mode) +
           "</select>"
         : "") +
-      '<div class="sep"></div><small>02 · Ausgänge</small><div id="links"></div><button id="newLink">+ Modul verbinden</button><p class="note"></p>';
+      '<div class="sep"></div><small>02 · Verkabelung</small><div id="links"></div>';
+    comparison(right, c);
     $("#titleInput").value = c.name;
     $("#titleInput").onfocus = checkpoint;
     $("#titleInput").oninput = (e) => {
       c.name = e.target.value;
-      $(".chosen .podName").textContent = c.name;
+      $('[data-slot="' + chosen + '"] .podName').textContent = c.name;
+      patch.rename();
     };
     $("#titleInput").onchange = () => {
       c.name = c.name.trim() || t.label;
-      $(".chosen .podName").textContent = c.name;
+      $('[data-slot="' + chosen + '"] .podName').textContent = c.name;
+      patch.rename();
     };
     $("#relocate").onclick = () => {
       move = !move;
@@ -327,93 +340,22 @@ export function configure(blocks, done, { borrowed = false, start } = {}) {
         c.mode = e.target.value;
         render();
       };
-    $("#newLink").disabled = !modules.length;
-    $("#newLink").onclick = () => {
-      checkpoint();
-      const to = (
-        modules.find((b) => !c.outputs.some((o) => o.to === b.uid)) ||
-        modules[0]
-      ).uid;
-      c.outputs.push({ to, source: "axis", gain: 1 });
-      inspect();
-      $("#newLink").scrollIntoView({ block: "nearest" });
-    };
-    $(".note").textContent = !modules.length
-      ? "Montiere zuerst ein aktives Modul an der Werkbank."
-      : !c.outputs.length
-        ? "Noch kein Modul verbunden."
-        : "Die Beiträge aller Instrumente werden addiert. Ein negativer Wert kehrt die Wirkung um. Nur Räder laufen rückwärts.";
-    c.outputs.forEach((o, i) => {
-      let box = document.createElement("div");
-      box.className = "route";
-      box.innerHTML =
-        '<div><select aria-label="Modul">' +
-        options(targets, o.to) +
-        '</select><button title="Verbindung löschen">×</button></div><div><select aria-label="Ausgang">' +
-        options(Object.entries(sources(c.type)), o.source) +
-        '</select><button title="Wirkung umkehren">±</button></div><div><input aria-label="Stärke" type="range" min="-100" max="100" step="5" value="' +
-        Math.round(o.gain * 100) +
-        '"><b></b></div>';
-      const [target, source] = box.querySelectorAll("select");
-      target.onchange = () => {
-        checkpoint();
-        o.to = target.value;
-      };
-      source.onchange = () => {
-        checkpoint();
-        o.source = source.value;
-      };
-      const [drop, invert] = box.querySelectorAll("button");
-      drop.onclick = () => {
-        checkpoint();
-        c.outputs.splice(i, 1);
-        inspect();
-      };
-      const slider = box.querySelector("input");
-      const show = () =>
-        (box.querySelector("b").textContent = Math.round(o.gain * 100) + " %");
-      slider.onpointerdown = checkpoint;
-      slider.oninput = () => {
-        o.gain = slider.value / 100;
-        show();
-      };
-      invert.onclick = () => {
-        checkpoint();
-        o.gain = -o.gain;
-        slider.value = o.gain * 100;
-        show();
-      };
-      show();
-      $("#links").append(box);
-    });
   }
   function loop(t) {
+    const dt = Math.max(0, Math.min(0.09, (t - previous) / 1000));
     if (testing) {
-      const signals = ctrl.advance(Math.min(0.1, (t - previous) / 1000));
-      const { rate, load, power, modules: status } = outputs(blocks, signals);
-      $("#watts").textContent =
-        load.toFixed(1) +
-        " / " +
-        power +
-        " kW · " +
-        Math.round(rate * 100) +
-        " % Versorgung";
+      snapshot = ctrl.advance(dt);
       for (const c of board)
         paint($('[data-slot="' + c.slot + '"]'), c, ctrl.input.value(c));
-      d.querySelectorAll(".meter").forEach((el, i) => {
-        const b = modules[i],
-          { output: n, blocked } = status[blocks.indexOf(b)];
-        el.querySelector("b").textContent = blocked
-          ? "Blockiert"
-          : Math.round(n * 100) + " %";
-        const line = el.querySelector("span");
-        line.style.width = (blocked ? 0 : Math.abs(n) * 50) + "%";
-        line.style.left = 50 + Math.min(0, n * 50) + "%";
-      });
     }
+    patch.update(snapshot, ctrl, dt);
+    observe?.(snapshot, testing);
     previous = t;
     frame = requestAnimationFrame(loop);
   }
+  $("#zero").onclick = () => {
+    snapshot = ctrl.reset();
+  };
   $("#runBoard").onclick = () => {
     testing = !testing;
     move = false;
@@ -425,14 +367,15 @@ export function configure(blocks, done, { borrowed = false, start } = {}) {
     chosen = 0;
     render();
   };
-  $("#backBoard").onclick = () => {
-    if (undo.length) {
-      board = undo.pop();
-      chosen = board[0]?.slot ?? 0;
-      move = false;
-      render();
-    }
-  };
+  function restore(from, to) {
+    if (!from.length) return;
+    to.push({ board: structuredClone(board), chosen });
+    ({ board, chosen } = from.pop());
+    testing = move = false;
+    render();
+  }
+  $("#backBoard").onclick = () => restore(undo, redo);
+  $("#redoBoard").onclick = () => restore(redo, undo);
   $("#leave").onclick = () => d.close();
   let committed = false;
   function commit() {
@@ -441,6 +384,10 @@ export function configure(blocks, done, { borrowed = false, start } = {}) {
     d.close();
   }
   $("#commitMap").onclick = commit;
+  if (study) {
+    $("#commitMap").remove();
+    $("#leave").textContent = "Beenden";
+  }
   if (start) {
     const b = document.createElement("button");
     b.textContent = "Speichern & fahren ↗";
@@ -449,18 +396,43 @@ export function configure(blocks, done, { borrowed = false, start } = {}) {
       commit();
       start();
     };
-    $("#cabBar").append(b);
+    $(".cabHead").append(b);
   }
-  const reset = () => ctrl.reset();
-  d.onkeydown = (e) => {
+  const reset = () => {
+    snapshot = ctrl.reset();
+  };
+  function keyDown(e) {
+    if (
+      !d.open ||
+      !d.matches(":modal") ||
+      document.querySelector(".trialResult[open]") ||
+      $(".cabMain").inert
+    )
+      return;
+    if (
+      e.target.matches('input:not([type="range"])') &&
+      !e.ctrlKey &&
+      !e.metaKey
+    ) {
+      if (e.key === "Escape" || e.key === "Enter") {
+        e.preventDefault();
+        e.target.blur();
+      }
+      return;
+    }
+    if (
+      e.target.matches("select,input") &&
+      (e.key.startsWith("Arrow") || e.key === " ")
+    )
+      return;
     if (e.ctrlKey || e.metaKey) {
-      if (e.key === "Enter") {
+      if (!study && e.key === "Enter") {
         e.preventDefault();
         commit();
       }
-      if (!testing && e.key === "z" && e.target.tagName !== "INPUT") {
+      if (e.key.toLowerCase() === "z" && e.target.tagName !== "INPUT") {
         e.preventDefault();
-        $("#backBoard").click();
+        $(e.shiftKey ? "#redoBoard" : "#backBoard").click();
       }
       return;
     }
@@ -469,20 +441,43 @@ export function configure(blocks, done, { borrowed = false, start } = {}) {
       $("#runBoard").click();
       return;
     }
-    if (testing && keyboard.includes(e.key.toLowerCase())) {
+    if (!testing && e.key === "Delete") {
       e.preventDefault();
-      if (!e.repeat) ctrl.key(e.key.toLowerCase(), true);
+      patch.unlink();
+      return;
     }
-  };
-  d.onkeyup = (e) => ctrl.key(e.key.toLowerCase(), false);
+    const k = e.key.toLowerCase();
+    if (
+      !testing &&
+      !e.repeat &&
+      keyboard.includes(k) &&
+      board.some((c) => c.keys.includes(k))
+    ) {
+      if (!current()?.keys.includes(k))
+        chosen = board.find((c) => c.keys.includes(k)).slot;
+      testing = true;
+      move = false;
+      render();
+    }
+    if (testing && keyboard.includes(k)) {
+      e.preventDefault();
+      if (!e.repeat) ctrl.input.key(e.key.toLowerCase(), true);
+    }
+  }
+  const keyUp = (e) => ctrl.input.key(e.key.toLowerCase(), false);
+  window.addEventListener("keydown", keyDown);
+  window.addEventListener("keyup", keyUp);
   d.onclose = () => {
+    window.removeEventListener("keydown", keyDown);
+    window.removeEventListener("keyup", keyUp);
+    view.dispose();
     window.removeEventListener("blur", reset);
     cancelAnimationFrame(frame);
     d.remove();
     done(committed);
   };
   window.addEventListener("blur", reset);
-  render();
   d.showModal();
+  render();
   frame = requestAnimationFrame(loop);
 }

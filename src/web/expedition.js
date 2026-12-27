@@ -11,6 +11,7 @@ export function expedition({
   blocks,
   renderer,
   resolution,
+  preview,
   exit,
   reward,
   save,
@@ -142,7 +143,7 @@ export function expedition({
         controls();
         paused = false;
       },
-      { borrowed: loan },
+      { borrowed: loan, preview },
     );
   }
   function look() {

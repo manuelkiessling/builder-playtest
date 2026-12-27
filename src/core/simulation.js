@@ -53,3 +53,30 @@ export function quickTest(blocks, goal) {
     },
   };
 }
+
+// Shared between a seated pilot in the world and the isolated flat test floor.
+// Terrain, collision response, missions and avatars stay in the field.
+export const groundWheels = (blocks) =>
+  blocks.filter((b) => parts[b.id].ground && !b.pos[1]);
+export function advanceDrive(blocks, wheels, s, dt, signals, seated) {
+  step(blocks, s, dt, signals);
+  if (s.y > 48) {
+    s.y = 48;
+    s.vy = Math.min(0, s.vy);
+  }
+  if (s.y === 0) {
+    for (const w of wheels) {
+      const a = s.angle + (w.dir * Math.PI) / 2,
+        c = Math.cos(a),
+        n = Math.sin(a);
+      const slip =
+        (s.vx * c - s.vz * n) * Math.min(1, (dt * 6) / wheels.length);
+      s.vx -= slip * c;
+      s.vz += slip * n;
+    }
+    if (!seated || (wheels.length && wheels.every((b) => !signals.get(b)))) {
+      s.vx *= Math.exp(-dt * 3);
+      s.vz *= Math.exp(-dt * 3);
+    }
+  }
+}

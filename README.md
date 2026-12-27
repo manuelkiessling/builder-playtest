@@ -30,13 +30,18 @@ Für eine erste eigene Fahrt setze ein Rad an jedes Ende des Startträgers und e
 
 ## Cockpit bauen
 
+[17 Rotoren in der Bucht](https://manuelkiessling.github.io/builder-playtest/?skin=bay&labor=rotoren) · [17 Rotoren in der Werft](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=rotoren) · [Freiwilliger Spieltest](https://manuelkiessling.github.io/builder-playtest/?skin=bay&labor=rotoren&studie=1) · [Recherche und Messprotokoll](SPIELGEFUEHL.md)
+
+Das **Rotorlabor** findest du auch unter **In die Welt**. Es hat einen eigenen lokalen Speicherstand. Im Spieltest startest du immer mit einem frischen Labor und kannst das Ergebnis auf Wunsch als JSON herunterladen.
+
 Öffne **Cockpit bauen** an der Werkbank oder drücke im Gelände Tab. Ohne eigenen Sitz bearbeitest du den Leihaufbau. Der Cockpitbau ist kostenlos. Auf dem Desktop stehen Maus und Tastatur im Mittelpunkt.
 
 1. Ziehe ein Instrument auf einen freien Platz. Du kannst es benennen, tauschen und wieder entfernen. Jede Reihe mit bis zu vier Instrumenten wird im Spiel zu einem umschaltbaren Pult. Die Tastatur wirkt über alle Pulte hinweg.
 2. Klicke unter **Eingaben** auf eine Taste und drücke die gewünschte Belegung. Entf löscht sie. C, E und Tab bleiben für Sicht, Interaktion und Cockpit reserviert. Mehrere Instrumente dürfen auf dieselbe Taste reagieren.
-3. Pro Instrument kannst du beliebig viele **Ausgänge** verbinden. Wähle das Modul, die auszuwertende Stellung und die Stärke. Negative Werte kehren die Wirkung um. Alle Beiträge werden vor der Begrenzung addiert. Räder erlauben −100 bis +100 Prozent, andere Verbraucher 0 bis 100 Prozent. Auch die Energieanforderung folgt der Stärke.
-4. **Ausprobieren** zeigt die Wirkung in Echtzeit. Esc wechselt zurück zur Bearbeitung. Strg+Z macht eine Änderung rückgängig. **Speichern & fahren** übernimmt das Pult und lädt die Küstenstraße.
-5. Steige mit E ein. Auf breiten Desktop-Bildschirmen startest du in der Ich-Perspektive. Ziehe die 3D-Instrumente direkt mit der Maus oder verwende die zugewiesenen Tasten. C wechselt die Sicht. In der Außenansicht und auf kleinen Displays erscheint eine kompakte Leiste.
+3. Wähle ein Instrument und klicke direkt auf ein Modul oder ziehe das Kabel vom benannten Anschluss unten auf das Ziel. Mit Umschalt und Klick oder Auswahlrahmen markierst du mehrere Module. Für eine ganze Seite wählst du zum Beispiel **Links · 8** und **8 verbinden**. Links und rechts gelten vom Sitz aus. Rechtsklick trennt das gewählte Instrument vom Modul. Strg+Z macht eine Änderung rückgängig, Strg+Umschalt+Z wiederholt sie.
+4. Stelle das Signal und die Stärke ein. Negative Werte kehren die Wirkung um. Alle Beiträge werden vor der Begrenzung addiert. Räder erlauben −100 bis +100 Prozent, andere Verbraucher 0 bis 100 Prozent. Auch die Energieanforderung folgt der Stärke.
+5. Drücke eine belegte Taste für den **Live-Test**, etwa R im Labor, oder klicke **Testen** und bediene die Instrumente mit der Maus. Bewege den Zeiger auf einen Anschluss, um die Quellen zu verfolgen. Esc wechselt zur Bearbeitung. Für einen direkten Vergleich drücke im Abschnitt **Vergleich aus dem Stand** dieselbe Testtaste vor und nach einer Änderung. **Speichern & fahren** übernimmt das Pult und lädt die Küstenstraße.
+6. Steige mit E ein. Auf breiten Desktop-Bildschirmen startest du in der Ich-Perspektive. Ziehe die 3D-Instrumente direkt mit der Maus oder verwende die zugewiesenen Tasten. C wechselt die Sicht. In der Außenansicht und auf kleinen Displays erscheint eine kompakte Leiste.
 
 ### Drei Experimente
 
@@ -78,6 +83,8 @@ Node.js 22.12+ oder 24 verwenden. Mit npm ci installieren und npm run dev starte
 
 
 ### Browserprüfungen
+
+Mit `npm run check:feel` prüft Playwright den Cockpitbau einschließlich Gruppenverdrahtung, Live-Test und lokaler Spieltest-Auswertung. `BUILT=1 npm run check:feel` prüft die gebaute Fassung. [Versuchsaufbau und Vergleich mit dem alten Editor](SPIELGEFUEHL.md)
 
 Nach `npm ci`, `npx playwright install chromium webkit` und `npm run build` prüfen `npm run check:display` und `npm run check:mobile` die gebaute Anwendung. Die erste Prüfung startet Chromium mit einem 4K-Fenster und prüft das Treffen eines 3D-Moduls sowie die Puffergröße in der Spielwelt. Die zweite startet WebKit mit dem iPhone-13-Pro-Max-Profil und prüft die Asset-Auswahl, beide Ausrichtungen, Skinwechsel, Einstieg und den Wiederanlauf. Das Profil simuliert kein iOS-Speicherlimit. Die Bildgalerie verwendet eigene feste Kameraauflösungen für reproduzierbare Vergleiche.
 

@@ -1,3 +1,4 @@
+import { benchView } from "./benchView.js";
 import * as T from "three";
 import { renderSize } from "./resolution.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -10,6 +11,7 @@ export function workshopView(
   skin,
   { resolution = 960, canvas: surface } = {},
 ) {
+  let borrowed = false;
   let dirty = true,
     hover = -1,
     targets = [];
@@ -49,6 +51,7 @@ export function workshopView(
     ghosts = group(scene);
   let focusZoom = 0;
   function resize() {
+    if (borrowed) return;
     let ratio = innerWidth / innerHeight,
       w = Math.min(24, Math.max(14.5, ratio * 13.4)),
       h = w / ratio;
@@ -307,6 +310,7 @@ export function workshopView(
   }
   controls.addEventListener("change", () => (dirty = true));
   function draw() {
+    if (borrowed) return;
     controls.update();
     if (!dirty) return;
     dirty = false;
@@ -328,6 +332,28 @@ export function workshopView(
     draw,
     resetRig,
     reskin,
+    preview(host, orbit, activeSkin, blocks, initial) {
+      borrowed = true;
+      const view = benchView(
+        renderer,
+        host,
+        orbit,
+        activeSkin,
+        blocks,
+        initial,
+        resolution,
+      );
+      return {
+        ...view,
+        dispose() {
+          view.dispose();
+          borrowed = false;
+          resize();
+          renderer.shadowMap.needsUpdate = true;
+          dirty = true;
+        },
+      };
+    },
     setResolution(value) {
       resolution = value;
       resize();

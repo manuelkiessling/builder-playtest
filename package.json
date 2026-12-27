@@ -8,7 +8,8 @@
     "build": "vite build --base=./ --outDir docs",
     "visual": "node tools/visual-check.mjs",
     "check:display": "node tools/display-check.mjs",
-    "check:mobile": "node tools/mobile-check.mjs"
+    "check:mobile": "node tools/mobile-check.mjs",
+    "check:feel": "node tools/feel-check.mjs"
   },
   "keywords": [],
   "author": "",

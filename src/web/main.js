@@ -7,6 +7,7 @@ import {
   salvage,
   seatOf,
   loan,
+  rotorLab,
   active,
   createWorkshop,
   quickTest,
@@ -412,10 +413,14 @@ function update() {
     let wiring = document.createElement("button");
     wiring.textContent = "Cockpit";
     wiring.onclick = () =>
-      configure(blocks, () => {
-        saveBoard(blocks);
-        update();
-      });
+      configure(
+        blocks,
+        () => {
+          saveBoard(blocks);
+          update();
+        },
+        { preview: display.preview },
+      );
     $("#context").prepend(wiring);
   }
   rebuild();
@@ -462,7 +467,7 @@ floating.id = "floating";
 floating.hidden = true;
 document.body.append(floating);
 onpointermove = (e) => {
-  if (!sim && selected >= 0) {
+  if (!sim && selected >= 0 && !document.querySelector(".builder[open]")) {
     display.showTarget(e);
     floating.hidden = !dragging || !!display.target;
     if (!floating.hidden) {
@@ -576,6 +581,7 @@ function finish() {
 }
 let field = null;
 const savedDemo = load("loanBoard");
+const lab = load("rotorLab") ?? rotorLab();
 const demo = savedDemo?.length === loan().length ? savedDemo : loan();
 function saveDemo() {
   persist("loanBoard", demo);
@@ -592,12 +598,28 @@ $("#cockpit").onclick = () => {
       } else saveDemo();
     },
     {
+      preview: display.preview,
       borrowed: !own,
       start: !launchIssue(blocks) ? () => enter(blocks, !own) : null,
     },
   );
 };
 
+function openLab(study = false) {
+  configure(
+    study ? rotorLab() : lab,
+    (committed) => {
+      if (!study && committed) persist("rotorLab", lab);
+    },
+    {
+      borrowed: true,
+      lab: true,
+      study,
+      preview: display.preview,
+      start: study ? null : () => enter(lab, true),
+    },
+  );
+}
 function enter(blocks, borrowed) {
   if (!borrowed) saveBoard(blocks);
   cancel();
@@ -606,9 +628,15 @@ function enter(blocks, borrowed) {
   field = expedition({
     blocks,
     renderer,
+    preview: display.preview,
     resolution,
     loan: borrowed,
-    save: borrowed ? saveDemo : () => saveBoard(blocks),
+    save:
+      blocks === lab
+        ? () => persist("rotorLab", lab)
+        : borrowed
+          ? saveDemo
+          : () => saveBoard(blocks),
     reward(i) {
       shop.reward(i);
       save();
@@ -646,15 +674,22 @@ function launch() {
       [
         "Cockpit bauen",
         () =>
-          configure(b, () => {
-            saveBoard(b);
-            update();
-            launch();
-          }),
+          configure(
+            b,
+            () => {
+              saveBoard(b);
+              update();
+              launch();
+            },
+            { preview: display.preview },
+          ),
       ],
     );
   }
-  choices.push(["Leihaufbau ausprobieren", () => enter(demo, true)]);
+  choices.push(
+    ["Leihaufbau ausprobieren", () => enter(demo, true)],
+    ["Rotorlabor · 17 Rotoren", openLab],
+  );
   modal(
     "Küstenstraße",
     "<p>" +
@@ -733,3 +768,6 @@ function loop(t) {
 update();
 if (retry) notify("Werft nach Startabbruch mit 270p geladen.");
 requestAnimationFrame(loop);
+
+if (new URL(location.href).searchParams.get("labor") === "rotoren")
+  openLab(new URL(location.href).searchParams.get("studie") === "1");

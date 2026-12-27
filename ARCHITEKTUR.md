@@ -21,6 +21,13 @@ Der Browser stellt die Abhängigkeiten zusammen. Ein anderer 3D-Client kann dire
 4. `quickTest` und `createField` nutzen dasselbe Kraftmodell. Die Welt ergänzt Laufen, Einsteigen, Stationsfortschritt und Kollisionen. Zeit kommt vom aufrufenden Client. Die Simulation begrenzt einen Schritt auf 90 ms und integriert in vier Teilschritten.
 5. Die Ansichten lesen Zustandsbilder. Die Maschine erhält Position und Drehung, die Teile erhalten Leistung und Bewegung. Lokale Achsen, Kupplungen, Rotorphasen, Licht und Effekte liegen im Renderer. Beim Wechsel wird die Ansicht ersetzt. Die laufende Simulation und der Controller bleiben bestehen. Die Darstellungswahl liegt separat vom Spielstand im Browser.
 
+## Prüfstand und Verkabelung
+
+- [bench.js](src/core/bench.js) arbeitet mit dem Entwurf eines Pults. Eine Mehrfachauswahl ist eine Menge stabiler Modul-IDs. `connectTargets` ergänzt fehlende Leitungen für das gewählte Signal. Der Spielstand enthält gewöhnliche Verbindungen und keine Kamera- oder Auswahlzustände. `relativeToSeat` bestimmt die räumliche Seite unabhängig von der Ansicht.
+- `testBench` verbindet den normalen Controller mit `advanceDrive` aus [simulation.js](src/core/simulation.js). Dieselbe Funktion bewegt die Maschine in der Welt. Das Testen beginnt auf einer freien Ebene und verändert weder die Weltposition noch den Fortschritt. Der separate `pulse` führt 60 Schritte mit je 1/60 s aus. `trace` erklärt im aktuellen Schritt die Beiträge der Instrumente und die Begrenzung eines Ausgangs. Die [Tests](test/bench.test.js) vergleichen die Zustände des Prüfstands und der Spielwelt einschließlich aller vier Sitzrichtungen.
+- [benchView.js](src/three/benchView.js) nutzt die Module und Animationen von `machineView`, projiziert Anschlüsse und Kraftrichtungen und liefert beim Anklicken einen Modulindex. Die Ansicht leiht den vorhandenen WebGL-Renderer bis zum Schließen des Editors aus. Die Welt pausiert währenddessen.
+- [wiring.js](src/web/wiring.js) übernimmt Zeigergesten, Beschriftungen, Kabel und Auswahl. [editor.js](src/web/editor.js) verwaltet die Entwurfshistorie. Erst Speichern schreibt den Entwurf auf den Sitz. [trial.js](src/web/trial.js) ist ein optionaler Beobachter für das [Rotorlabor](src/core/fixtures.js). Die Übungsaufgabe wird über URL-Parameter aktiviert und kennt keinen externen Datendienst.
+
 ## Minimaler Client ohne Grafik
 
 Vom Repository-Stamm mit Node.js als ES-Modul ausführbar.

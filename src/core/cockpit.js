@@ -232,5 +232,8 @@ export function controller(board, blocks) {
     return { x, y };
   }
   const input = { key, grab, set, release, value, reset };
-  return { input, key, advance, reset, signals };
+  function contribution(control, route) {
+    return read(values.get(control), route.source) * route.gain;
+  }
+  return { input, key, advance, reset, signals, contribution };
 }

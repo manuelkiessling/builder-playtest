@@ -1,6 +1,10 @@
-import { step } from "./model.js";
-import { parts } from "./catalog.js";
-import { motion, outputs, frameTime } from "./simulation.js";
+import {
+  motion,
+  outputs,
+  frameTime,
+  advanceDrive,
+  groundWheels,
+} from "./simulation.js";
 import { seatOf } from "./signals.js";
 import { layout, controller } from "./cockpit.js";
 import { launchIssue } from "./workshop.js";
@@ -22,7 +26,7 @@ export function createField(blocks, map, names) {
   const s = motion(-heading);
   const actor = { x: 0, y: 0, z: 0, yaw: 0, seated: false, walking: false };
   const size = Math.max(2, ...blocks.map((b) => Math.hypot(...b.pos)));
-  const wheels = blocks.filter((b) => parts[b.id].ground && !b.pos[1]);
+  const wheels = groundWheels(blocks);
   const visited = new Set();
   let hit = 0,
     board,
@@ -158,29 +162,7 @@ export function createField(blocks, map, names) {
   }
   function drive(dt, signals) {
     const old = { x: s.x, z: s.z, angle: s.angle };
-    step(blocks, s, dt, signals);
-    if (s.y > 48) {
-      s.y = 48;
-      s.vy = Math.min(0, s.vy);
-    }
-    if (s.y === 0) {
-      for (const w of wheels) {
-        const a = s.angle + (w.dir * Math.PI) / 2,
-          c = Math.cos(a),
-          n = Math.sin(a);
-        const slip =
-          (s.vx * c - s.vz * n) * Math.min(1, (dt * 6) / wheels.length);
-        s.vx -= slip * c;
-        s.vz += slip * n;
-      }
-      if (
-        !actor.seated ||
-        (wheels.length && wheels.every((b) => !signals.get(b)))
-      ) {
-        s.vx *= Math.exp(-dt * 3);
-        s.vz *= Math.exp(-dt * 3);
-      }
-    }
+    advanceDrive(blocks, wheels, s, dt, signals, actor.seated);
     if (
       blocks.some((b) => {
         const p = point(b.pos);

@@ -5,3 +5,5 @@ export * from "./cockpit.js";
 export * from "./workshop.js";
 export * from "./simulation.js";
 export * from "./field.js";
+export * from "./bench.js";
+export * from "./fixtures.js";
