@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { Group } from "three";
-import { createField, loan, quickTest, outputs } from "../src/core/index.js";
+import { createField, loan, motion, step, outputs } from "../src/core/index.js";
 import { coastMap } from "../src/world/coast.js";
 import { machineView, skins } from "../src/three/index.js";
 
@@ -84,12 +84,13 @@ test("both sets of animated assets consume the same test frames and release thei
     { id: 5, pos: [1, 1, 0], dir: 4 },
     { id: 3, pos: [-1, 1, 0], dir: 0 },
   ];
-  const trial = quickTest(blocks, 1);
-  const frame = trial.advance(0.08);
+  const s = motion();
+  for (let i = 0; i < 4; i++) step(blocks, s, 0.02);
+  const frame = { ...s, ...outputs(blocks, undefined, s) };
   const before = structuredClone(frame);
   const rigs = Object.values(skins).map((skin) => {
     const root = new Group();
-    const machine = machineView(root, blocks, "test", outputs(blocks), skin);
+    const machine = machineView(root, blocks, "bench", outputs(blocks), skin);
     machine.present(frame, frame, 0.08);
     assert.equal(
       root.position.y,

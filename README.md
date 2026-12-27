@@ -26,15 +26,23 @@ Wähle ein Ziel oder den freien Modus. Tippe auf die Fundstellen der Insel. Aus 
 
 Ziehe ein montiertes Teil direkt auf einen freien Anschluss. R und Umschalt+R drehen in beide Richtungen. Während des Ziehens geht das auch mit dem Mausrad. Mit G nimmst du ein Bauteil zum Versetzen auf, mit Q ein gleich ausgerichtetes Exemplar aus dem Vorrat. Umschalt beim Setzen hält das Modul für weitere Exemplare bereit. Esc bricht ab. Strg beziehungsweise ⌘ mit Z macht einen Schritt rückgängig, mit Umschalt und Z wiederholt ihn.
 
-Auf freier Fläche dreht Ziehen die Kamera, mit Alt auch über einem Teil. Das Mausrad zoomt, mittlere und rechte Maustaste verschieben die Ansicht. F fokussiert ein Teil, C setzt die Ansicht zurück. Mit T wechselst du zwischen Basics, Engineering und Chassis. Mit 1–7 wählst du ein Modul in der aktuellen Gruppe, die Leertaste startet den Schnelltest. Tab öffnet den Cockpitbau, Enter die Auswahl für die Spielwelt. Die Hilfe erreichst du mit ?.
+Auf freier Fläche dreht Ziehen die Kamera, mit Alt auch über einem Teil. Das Mausrad zoomt, mittlere und rechte Maustaste verschieben die Ansicht. F fokussiert ein Teil, C setzt die Ansicht zurück. Mit T wechselst du zwischen Basics, Engineering und Chassis. Mit 1–7 wählst du ein Modul in der aktuellen Gruppe. Tab öffnet den Cockpitbau, Enter die Auswahl für die Spielwelt. Die Hilfe erreichst du mit ?.
 
 Bei Touch ein Teil antippen, „Versetzen“ wählen und den Zielanschluss antippen. Ein Finger dreht die Ansicht. Zwei Finger verschieben und zoomen sie. Der Aufbau bleibt lokal im jeweiligen Browser gespeichert.
 
-## Vom Prüfstand auf die Küstenstraße
+## Vom Prüfstand aufs Testgelände
 
-**Quick test** fordert vollen Antrieb und Licht bei neutraler Lenkung und Klappenstellung an. Für den Startlauf mit Tragflächen stehen bis zu zehn Sekunden zur Verfügung, sonst fünf Sekunden. **Enter world** nutzt dasselbe Kraftmodell mit den Signalen des Sitzes. Du kannst einen Leihaufbau ausprobieren, ohne deinen Entwurf zu ändern.
+Teste deine Steuerung mit Tab im Cockpit. Ziele werden bei eigenen Aufbauten auf dem Prüfstand und in der Welt erkannt. **Enter world** nutzt dasselbe Kraftmodell mit den Signalen des Sitzes. Du kannst einen Leihaufbau ausprobieren, ohne deinen Entwurf zu ändern.
 
 Für eine erste eigene Fahrt setze ein Rad an jedes äußere Ende der vormontierten Wellen und einen Steuersitz auf den Akku. Lass über dem Sitz Platz. Die Sitzrichtung legt den Blick nach vorn fest. Nähere dich dem Sitz, steige mit E ein und wechsle mit C die Ansicht. Ziehen dreht den Blick. Auf dem Handy entsprechen die Bildschirmtasten den Tastatureingaben.
+
+**Orientierung** · Die Karte links oben zeigt Norden oben und die Blick- oder Fahrtrichtung in Grad. Mit Umschalt + M oder einem Klick öffnest du die Übersicht. Esc schließt sie. Die Steuerung bleibt aktiv. Auf den letzten 80 Metern vor dem Kartenrand erscheint die Entfernung zur Grenze. Beim Fliegen wird die Steig- oder Sinkgeschwindigkeit angezeigt.
+
+- Geradeaus führt die 480 × 32 m lange Piste nach Norden (36). Der Gegenanflug aus Norden nutzt die 18. Die gelben Querlinien führen von der Bahn zu den anderen Prüfstrecken.
+- Rechts vom Start liegt ein Rundkurs mit zwei 224 m langen Geraden, 64 m Kurvenradius und rot-weißen Randmarkierungen.
+- Links geht es zur Kreisfläche mit Radien von 10, 20 und 30 m. Noch weiter westlich liegen 24 Bodenwellen für den direkten Federungsvergleich. Im Süden sind sie 4,5 cm hoch, im Norden 10,5 cm.
+
+Mit Home kehrst du an den Start zurück. `npm run check:range` prüft den Ladevorgang, die Karte und den Startlauf.
 
 ## Cockpit bauen
 

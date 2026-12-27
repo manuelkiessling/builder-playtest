@@ -117,3 +117,17 @@ footer nav [data-part="11"] {
 .builder .capture {
   min-width: 3.6em;
 }
+
+.goalReached {
+  position: fixed;
+  z-index: 100;
+  top: 17%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 20px;
+  pointer-events: none;
+  background: #112020ed;
+  color: #b1ffca;
+  border-left: 3px solid #6ddb94;
+  font-weight: 650;
+}

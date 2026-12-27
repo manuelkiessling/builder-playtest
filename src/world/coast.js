@@ -1,50 +1,114 @@
-// Authored map data. Coordinates and collision volumes do not depend on
-// tessellation, materials, render distances or the order of draw calls.
-export const height = (x, z) =>
-  Math.sin(x * 0.05) * 1.3 * Math.sin(z * 0.04) + 1.4 * Math.sin(z * 0.046);
-export const bounds = { xmin: -74, xmax: 108, zmin: -60, zmax: 176 };
-export const stations = [
-  { x: 0, z: 49, resource: 0 },
-  { x: 49, z: 108, resource: 1 },
-  { x: -48, z: 124, resource: 2 },
-].map((s) => ({ ...s, terminalX: s.x + 6.6 }));
-export const sheds = [
-  [-14, 5],
-  [14, 56],
-  [24, 55],
-  [57, 119],
-  [-61, 136],
+// All dimensions in metres. +Z is north, +X is west.
+// Both renderers, the navigation chart and ground contacts use this layout.
+export const bounds = { xmin: -512, xmax: 512, zmin: -384, zmax: 768 };
+const runway = { x: 0, start: -60, end: 420, width: 32 };
+const circuit = { x: -144, start: 0, end: 224, radius: 64, width: 14 };
+const lane = {
+  x: 136,
+  start: 16,
+  end: 208,
+  width: 12,
+  spacing: 8,
+  length: 2,
+  amplitude: (z) => (z < 100 ? 0.045 : 0.105),
+};
+const pad = { x: 72, z: 88, radius: 36 };
+const roads = [
+  [-80, 144, -6, 6],
+  [-80, 144, 218, 230],
+  [66, 78, 0, 224],
+  [130, 142, 0, 224],
+  [84, 142, 82, 94],
+  [-80, -50, 142, 158],
+  [16, 54, -34, 32],
 ];
-export function road(x, z) {
+const stations = [
+  { x: 72, z: 44, terminalX: 82, resource: 0 },
+  { x: 72, z: 182, terminalX: 82, resource: 1 },
+  { x: -80, z: 150, terminalX: -69, resource: 2 },
+];
+const sheds = [
+  [48, -22],
+  [48, 20],
+  [96, 50],
+  [96, 192],
+  [-54, 166],
+  [-54, 134],
+];
+const timber = { x: 91, z: 40 };
+const layout = { runway, circuit, pad, lane, roads, timber };
+
+function trackDistance(x, z) {
+  const north = Math.max(circuit.start - z, 0, z - circuit.end);
+  return Math.abs(Math.hypot(x - circuit.x, north) - circuit.radius);
+}
+function road(x, z, margin = 0) {
+  if (
+    Math.abs(x - runway.x) <= runway.width / 2 + margin &&
+    z >= runway.start - margin &&
+    z <= runway.end + margin
+  )
+    return true;
+  if (trackDistance(x, z) <= circuit.width / 2 + margin) return true;
+  if (Math.hypot(x - pad.x, z - pad.z) <= pad.radius + margin) return true;
+  for (const [left, right, south, north] of roads)
+    if (
+      x >= left - margin &&
+      x <= right + margin &&
+      z >= south - margin &&
+      z <= north + margin
+    )
+      return true;
+  return false;
+}
+const smooth = (t) => {
+  t = Math.min(1, Math.max(0, t));
+  return t * t * (3 - 2 * t);
+};
+export function height(x, z) {
+  const hills = smooth(Math.max(Math.abs(x) - 244, z - 454, -z - 108) / 115);
+  const approach = smooth((Math.abs(x) - 36) / 62);
+  const shore = smooth((-x - 448) / 72);
   return (
-    (Math.abs(x) < 5 && z > -29 && z < 142) ||
-    (Math.abs(x) < 63 && (Math.abs(z - 108) < 5 || Math.abs(z - 124) < 5)) ||
-    (Math.abs(x + 48) < 5 && z > 106 && z < 128) ||
-    (Math.abs(x) < 11 && Math.abs(z) < 10)
+    hills *
+      approach *
+      (8 +
+        Math.sin(x * 0.024) * 5 * Math.sin(z * 0.028) +
+        3 * Math.sin(z * 0.033)) *
+      (1 - shore) -
+    shore * 3
   );
 }
 function forest() {
-  // Freeze the original map's sequence at the start of tree placement.
   let seed = 245899981;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const trees = [];
-  for (let i = 0; i < 810; i++) {
-    const x = rand() * 188 - 67,
-      z = rand() * 254 - 65;
-    if (
-      road(x, z) ||
-      Math.abs(x) < 10 ||
-      Math.abs(z - 108) < 8 ||
-      Math.abs(z - 124) < 8 ||
-      stations.some((s) => Math.hypot(s.x - x, s.z - z) < 18) ||
-      Math.hypot(x, z) < 22
-    )
-      continue;
-    trees.push({ x, z, h: 3 + rand() * 8 });
+  // Wooded islands leave open meadows and unobstructed approaches.
+  for (let i = 0; i < 165; i++) {
+    const cx = rand() * 940 - 444,
+      cz = rand() * 1120 - 370;
+    const spread = 12 + rand() * 43;
+    for (let j = 0; j < 20; j++) {
+      const angle = rand() * Math.PI * 2,
+        r = spread * Math.sqrt(rand());
+      const x = cx + Math.cos(angle) * r,
+        z = cz + Math.sin(angle) * r;
+      if (
+        Math.abs(x) < 40 ||
+        x < -453 ||
+        road(x, z, 10) ||
+        (x > -110 && x < 160 && z > -40 && z < 244) ||
+        trees.some(
+          (t) => Math.abs(t.x - x) < 4 && Math.hypot(t.x - x, t.z - z) < 4,
+        )
+      )
+        continue;
+      trees.push({ x, z, h: 4 + rand() * 10 });
+    }
   }
   return trees;
 }
-export const trees = forest();
+const trees = forest();
 function obstacles() {
   const result = [];
   function block(x, z, r, h) {
@@ -54,30 +118,43 @@ function obstacles() {
   for (const [x, z] of sheds)
     for (let a = -3; a <= 3; a += 2)
       for (let b = -3; b <= 3; b += 2) block(x + a, z + b, 1.47, 4.8);
-  for (let i = 42; i <= 46; i += 2)
-    for (let x = 10; x < 14; x += 1.2) block(x, i, 1.08, 3);
+  for (let i = -2; i <= 2; i += 2)
+    for (let x = -1.5; x <= 1.5; x += 1.5)
+      block(timber.x + x, timber.z + i, 1.08, 3);
   for (const { x, z, terminalX, resource } of stations) {
-    block(terminalX, z, 0.73, 2.4);
+    block(terminalX, z, 0.78, 4);
     if (resource === 1) block(x + 15, z - 5, 1, 24);
-    if (resource === 2) block(x - 18, z + 5, 3, 19);
+    if (resource === 2) block(x + 24, z + 26, 3, 19);
   }
   return result;
 }
-// Small-scale roughness is layered on top of the visual ground elevation.
 function surface(x, z) {
+  if (
+    Math.abs(x - lane.x) < lane.width / 2 &&
+    z >= lane.start &&
+    z < lane.end
+  ) {
+    const t = (z - lane.start) % lane.spacing;
+    if (t < lane.length)
+      return {
+        bump: lane.amplitude(z) * Math.sin((t * Math.PI) / lane.length) ** 2,
+      };
+  }
   if (road(x, z)) return;
   return {
     grip: 0.63,
     bump: 0.04 * Math.sin(x * 2.7 + z) + 0.026 * Math.cos(z * 4.2 - x),
   };
 }
+export { road, stations, sheds, trees };
 export const coastMap = {
-  surface,
+  layout,
   height,
-  bounds,
-  stations,
-  obstacles: obstacles(),
   road,
-  trees,
+  surface,
+  stations,
+  bounds,
   sheds,
+  trees,
+  obstacles: obstacles(),
 };

@@ -4,7 +4,8 @@ import {
   createWorkshop,
   sockets,
   initialBuild,
-  quickTest,
+  step,
+  motion,
   createField,
   loan,
   seatOf,
@@ -33,10 +34,9 @@ test("workshop commands are atomic, inventory and undo survive a change of clien
   assert.equal(shop.snapshot().blocks[4].dir, 1);
   shop.undo();
   assert.deepEqual(shop.snapshot(), built);
-  const trial = quickTest(built.blocks, built.goal);
-  let frame;
-  for (let i = 0; i < 320 && !frame?.done; i++) frame = trial.advance(1 / 60);
-  assert.ok(frame.done && frame.win && frame.range >= 12);
+  const frame = motion();
+  for (let i = 0; i < 320; i++) step(built.blocks, frame, 1 / 60);
+  assert.ok(frame.range >= 12);
   assert.deepEqual(shop.snapshot(), built);
   shop.remove(5);
   shop.remove(4);

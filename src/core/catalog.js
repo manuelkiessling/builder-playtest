@@ -160,8 +160,8 @@ export const parts = [
   },
 ];
 export const goals = [
-  { need: [2, 2, 7, 8, 8], metric: "range", target: 12 },
-  { need: [5, 5], metric: "height", target: 6 },
-  { need: [4, 4, 4], metric: "light", target: 3 },
+  { need: [2, 2, 7, 8, 8, 6], metric: "range", target: 12 },
+  { need: [5, 5, 6], metric: "height", target: 6 },
+  { need: [4, 4, 4, 6], metric: "light", target: 3 },
   { need: [] },
 ];

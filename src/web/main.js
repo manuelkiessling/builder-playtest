@@ -16,7 +16,6 @@ import {
   rotorLab,
   active,
   createWorkshop,
-  quickTest,
   outputs,
   same,
   shopping,
@@ -32,7 +31,6 @@ import { load, persist } from "./storage.js";
 import { watchContext } from "./recovery.js";
 import { skin, bindSwitch, graphics, retry, framePresented } from "./theme.js";
 import {
-  Play,
   Undo2,
   Redo2,
   Copy,
@@ -47,7 +45,6 @@ import {
   Layers,
   Orbit,
   CircleDot,
-  Square,
   Move3d,
   Trash2,
   X,
@@ -147,7 +144,6 @@ function labLinks() {
 }
 const build = construction(shop);
 let state = shop.snapshot(),
-  sim = null,
   ac,
   muted = false,
   timeout;
@@ -160,7 +156,7 @@ function saveBoard(blocks) {
   save();
 }
 function historyStep(action) {
-  if (sim || !shop[action]()) return;
+  if (!shop[action]()) return;
   cancel();
   sound(340);
 }
@@ -238,7 +234,7 @@ function help() {
     ["Alt + Drag", "Orbit even over parts"],
     ["Middle / right mouse button", "Pan view"],
     ["F / C", "Focus part / Reset view"],
-    ["B / Space", "Goal / Quick test"],
+    ["B", "Choose a goal"],
     ["Tab / Enter", "Cockpit / enter world"],
   ];
   modal(
@@ -284,7 +280,6 @@ const badges = raw.map((v, i) => {
   return b;
 });
 function collect(i) {
-  if (sim) return;
   shop.collect(i);
   sound(1020);
   badges[i].animate([{ scale: "1" }, { scale: "1.12" }, { scale: "1" }], 250);
@@ -309,7 +304,7 @@ function change(issue, tone = 560) {
   update();
 }
 function select(id) {
-  if (!sim) return change(build.take(id));
+  return change(build.take(id));
 }
 function cancel() {
   display.restoreZoom();
@@ -339,7 +334,7 @@ function update() {
     s = stats(blocks);
   let need =
     moving >= 0 ? [0, 0, 0] : selected < 0 ? deficit : shortage(selected);
-  $("#labels").hidden = !!sim || (selected >= 0 && !need.some(Boolean));
+  $("#labels").hidden = selected >= 0 && !need.some(Boolean);
   if (selected >= 0 && !need.some(Boolean)) focusPart();
   else display.restoreZoom();
   $("#resources").innerHTML = stock
@@ -363,14 +358,12 @@ function update() {
     .forEach(
       (b, i) =>
         (b.onclick = () => {
-          if (!sim) {
-            home();
-            notify("Collect " + raw[i] + " → " + base[i]);
-            badges[i].animate(
-              [{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }],
-              { duration: 500, iterations: 3 },
-            );
-          }
+          home();
+          notify("Collect " + raw[i] + " → " + base[i]);
+          badges[i].animate(
+            [{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }],
+            { duration: 500, iterations: 3 },
+          );
         }),
     );
   $("#plan").innerHTML =
@@ -384,7 +377,12 @@ function update() {
       ? example.label +
         " · Tab to test" +
         (seatOf(blocks)?.board ? "" : " · " + example.hint)
-      : g.hint) +
+      : g.hint +
+        (g.metric && !won.includes(goal)
+          ? seatOf(blocks)
+            ? " Test with Tab or enter the world."
+            : " Add a pilot seat to test your build."
+          : "")) +
     '</p><div class="details">' +
     (missing.length
       ? "<hr><small>Suggested parts</small><p>" +
@@ -500,10 +498,6 @@ function update() {
     }
     tool("cancel", "cancel", X);
   }
-  $("#test").innerHTML = sim
-    ? icon(Square) + " Stop"
-    : icon(Play) + " Quick test";
-  $("#deploy").hidden = $("#cockpit").hidden = !!sim;
   if (edit >= 0 && parts[id].seat) {
     let wiring = document.createElement("button");
     wiring.textContent = "Cockpit";
@@ -519,8 +513,7 @@ function rebuild() {
   const { blocks } = state;
   display.rebuild({
     blocks,
-    test: !!sim,
-    supply: sim?.snapshot() ?? outputs(blocks),
+    supply: outputs(blocks),
     edit,
     moving,
     selected,
@@ -576,8 +569,7 @@ const input = workshopInput({
   display,
   hand: () => build.hand,
   paint,
-  enabled: () =>
-    field || $("dialog[open]") ? null : sim ? "test" : "workshop",
+  enabled: () => (field || $("dialog[open]") ? null : "workshop"),
   actions: {
     palette: select,
     hotkey(i) {
@@ -626,7 +618,6 @@ const input = workshopInput({
     undo: () => historyStep("undo"),
     redo: () => historyStep("redo"),
     home,
-    test: toggle,
     help,
     goal: choose,
     launch,
@@ -640,7 +631,7 @@ function rotate(i, delta) {
   build.turn(i, delta);
   change(null);
 }
-for (const id of ["undo", "redo", "home", "help", "test", "cockpit"])
+for (const id of ["undo", "redo", "home", "help", "cockpit"])
   input.bind($("#" + id), id);
 input.bind($("#deploy"), "launch");
 parts.forEach((p, i) => {
@@ -668,79 +659,16 @@ shelf.id = "shelf";
 input.bind(shelf, "shelf");
 $("nav").append(shelf);
 let last = 0;
-function toggle() {
-  input.release();
-  if (sim) return finish();
-  cancel();
-  home();
-  sim = quickTest(state.blocks, state.goal);
-  for (let el of [
-    "#plan",
-    "#labels",
-    "#tools",
-    "nav",
-    "#context",
-    "#resources",
-  ])
-    $(el).hidden = true;
-  $("#notice").textContent = "";
-  last = performance.now();
-  sound(240);
-  update();
-}
-function finish() {
-  const s = sim.snapshot(),
-    { win, rate } = s;
-  if (win) shop.recordWin(state.goal);
-  sim = null;
-  display.resetRig();
-  for (let el of [
-    "#plan",
-    "#labels",
-    "#tools",
-    "nav",
-    "#context",
-    "#resources",
-  ])
-    $(el).hidden = false;
-  $("#readout").textContent = "";
-  home();
-  update();
-  const fault = s.modules.find((m) => m.issue);
-  let tip = state.blocks.some((b) => blocked(state.blocks, b))
-    ? "Another part blocks the output. Rotate or move the part highlighted in red."
-    : fault
-      ? issues[fault.issue]
-      : rate < 1
-        ? "Power supply limited to " +
-          Math.round(rate * 100) +
-          "%. Add another battery."
-        : s.offCenter
-          ? "Thrust is off-center. Balance it around the center of mass."
-          : win
-            ? "Try another goal with this build."
-            : seatOf(state.blocks)
-              ? "Press Tab to test the controls. Quick test leaves steering and control surfaces in neutral."
-              : "Check the arrows, weight and ground contact.";
-  modal(
-    win ? "Goal reached!" : "Test complete",
-    "<p>" +
-      s.range.toFixed(1) +
-      " m max distance · " +
-      s.height.toFixed(1) +
-      " m peak altitude" +
-      (s.light > 0
-        ? " · Light output " + Math.round(s.light * 100) + "% of one floodlight"
-        : "") +
-      (s.scrape > 1 ? " · Frame load " + Math.round(s.scrape) + " N" : "") +
-      "</p><p>" +
-      tip +
-      "</p>",
-    [
-      ...(seatOf(state.blocks) ? [["Test in cockpit", openCockpit]] : []),
-      ["Choose a goal", choose],
-    ],
-  );
+function checkGoal(motion) {
+  if (!shop.checkGoal(motion)) return;
+  save();
+  sound(880);
+  const badge = document.createElement("div");
+  badge.className = "goalReached";
+  badge.setAttribute("role", "status");
+  badge.textContent = "Goal reached · " + goals[state.goal].name;
+  ($("dialog.builder[open]") ?? document.body).append(badge);
+  setTimeout(() => badge.remove(), 3200);
 }
 let field = null;
 const savedDemo = load("loanBoard");
@@ -763,6 +691,7 @@ function openCockpit() {
     },
     {
       preview: display.preview,
+      onMotion: own ? checkGoal : undefined,
       borrowed: !own,
       start: !launchIssue(blocks) ? () => enter(blocks, !own) : null,
     },
@@ -796,6 +725,7 @@ function enter(blocks, borrowed) {
     preview: display.preview,
     resolution,
     loan: borrowed,
+    onMotion: borrowed ? undefined : checkGoal,
     save:
       blocks === lab
         ? () => persist("rotorLab", lab)
@@ -847,7 +777,7 @@ function launch() {
               update();
               launch();
             },
-            { preview: display.preview },
+            { preview: display.preview, onMotion: checkGoal },
           ),
       ],
     );
@@ -857,10 +787,10 @@ function launch() {
     ["Rotor lab · 17 rotors", openLab],
   );
   modal(
-    "Coast road",
+    "Coastal test grounds",
     "<p>" +
       status +
-      "</p><p><b>E</b> get in or out · <b>C</b> change view · Drag to look around. On touchscreens, use the on-screen controls. Connect controls to parts in the cockpit editor.</p><p>Follow the arrow and collect supplies on foot at yellow markers. Using a loaner keeps your build intact.</p>",
+      "</p><p><b>E</b> get in or out · <b>C</b> change view · Drag to look around. On touchscreens, use the on-screen controls. Connect controls to parts in the cockpit editor.</p><p>Press Shift + M for the map. The runway is straight ahead. Turn right for the circuit or left for the skid pad and suspension lane. Follow the arrow to collect supplies on foot at yellow markers. Using a loaner keeps your build intact.</p>",
     choices,
   );
 }
@@ -872,24 +802,9 @@ function loop(t) {
     last = t;
     return;
   }
-  if (sim) {
-    const dt = Math.max(0, (t - last) / 1000);
-    last = t;
-    const s = sim.advance(dt);
-    display.present(s, dt);
-    $("#readout").textContent =
-      s.range.toFixed(1) +
-      " m max distance · " +
-      s.height.toFixed(1) +
-      " m peak altitude · " +
-      Math.round(s.rate * 100) +
-      "% power";
-
-    if (s.done) finish();
-  }
   const positions = display.draw();
   if (!positions) return;
-  if (!sim) input.refresh();
+  input.refresh();
   framePresented();
   badges.forEach((b, i) => {
     let [x, y] = positions[i];

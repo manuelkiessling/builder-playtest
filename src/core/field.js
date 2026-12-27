@@ -17,6 +17,18 @@ export function createField(blocks, map, names) {
   const issue = launchIssue(blocks);
   if (issue) throw new Error(issue);
   const { stations, height, bounds, obstacles } = map;
+  // Broad phase. Long flights should not multiply the number of obstacle
+  // checks for every part on every physics substep.
+  const cells = new Map(),
+    cell = (v) => Math.floor(v / 32);
+  for (const o of obstacles) {
+    for (let i = cell(o.x - o.r - 1); i <= cell(o.x + o.r + 1); i++)
+      for (let j = cell(o.z - o.r - 1); j <= cell(o.z + o.r + 1); j++) {
+        const key = i + ":" + j;
+        if (!cells.has(key)) cells.set(key, []);
+        cells.get(key).push(o);
+      }
+  }
   const seat = seatOf(blocks),
     heading = (seat.dir * Math.PI) / 2;
   let s = motion(-heading);
@@ -48,12 +60,14 @@ export function createField(blocks, map, names) {
       x < bounds.xmax &&
       z > bounds.zmin &&
       z < bounds.zmax &&
-      !obstacles.some(
-        (o) =>
-          o.top > y &&
-          Math.abs(o.x - x) < o.r + r &&
-          Math.hypot(o.x - x, o.z - z) < o.r + r,
-      )
+      !cells
+        .get(cell(x) + ":" + cell(z))
+        ?.some(
+          (o) =>
+            o.top > y &&
+            Math.abs(o.x - x) < o.r + r &&
+            Math.hypot(o.x - x, o.z - z) < o.r + r,
+        )
     );
   }
   function footFree(x, z) {
@@ -164,10 +178,16 @@ export function createField(blocks, map, names) {
     if (actor.walking) actor.yaw = Math.atan2(move.x, move.z);
   }
   function drive(dt, signals) {
-    const old = { x: s.x, z: s.z, angle: s.angle };
+    const old = { x: s.x, z: s.z, angle: s.angle, y: s.y };
     advanceDrive(blocks, rig, s, dt, signals, actor.seated, map.surface);
     const axes = supportedAxes(s),
       floor = height(s.x, s.z);
+    // Height in the motion record is measured above local terrain.
+    // Flying over a slope must not impart an artificial climb.
+    if (old.y > 0.001 && s.y > 0) {
+      s.y = Math.max(0, s.y + height(old.x, old.z) - floor);
+      if (!s.y) s.vy = Math.max(0, s.vy);
+    }
     if (
       blocks.some((b) => {
         const p = point(b.pos, axes);

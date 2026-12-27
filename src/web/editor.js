@@ -1,7 +1,7 @@
 import { commands } from "./commands.js";
 import { trial } from "./trial.js";
 import { pulsePanel } from "./pulse.js";
-import { skin } from "./theme.js";
+import { skin, framePresented } from "./theme.js";
 import { panel, wiring } from "./wiring.js";
 import "./wiring.css";
 import {
@@ -30,7 +30,14 @@ const options = (items, selected) =>
 export function configure(
   blocks,
   done,
-  { borrowed = false, start, preview, lab = false, study = false } = {},
+  {
+    borrowed = false,
+    onMotion,
+    start,
+    preview,
+    lab = false,
+    study = false,
+  } = {},
 ) {
   const seat = seatOf(blocks);
   let board = layout(blocks, names),
@@ -358,10 +365,12 @@ export function configure(
     const dt = Math.max(0, Math.min(0.09, (t - previous) / 1000));
     if (testing) {
       snapshot = ctrl.advance(dt);
+      onMotion?.(snapshot.motion);
       for (const c of board)
         paint($('[data-slot="' + c.slot + '"]'), c, ctrl.input.value(c));
     }
     patch.update(snapshot, ctrl, dt);
+    framePresented();
     observe?.(snapshot, testing);
     previous = t;
     frame = requestAnimationFrame(loop);

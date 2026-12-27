@@ -1,3 +1,4 @@
+import { markGround } from "./testGround.js";
 import { terrain } from "./terrain.js";
 import * as T from "three";
 import { V, group, tube, box, batch } from "./art.js";
@@ -8,7 +9,8 @@ const asphalt = 0x536064,
   white = 0xfff6d8,
   amber = 0xffaf24,
   rust = 0xcd5331;
-export function coast({ height, road, trees, sheds, stations }) {
+export function coast(map) {
+  const { height, road, trees, sheds, stations, layout, bounds } = map;
   const scene = new T.Scene(),
     g = group(scene);
   let seed = 341;
@@ -29,36 +31,28 @@ export function coast({ height, road, trees, sheds, stations }) {
   });
   sun.shadow.normalBias = 0.035;
   scene.add(sun, sun.target);
-  box(g, 0x409fb6, 0, -3.3, 40, 600, 0.3, 600);
-  terrain(scene, height, road, asphalt, 0xd4b986, 0x86aa62, rand);
-  function paint(x, z, w, d, c) {
-    let line = box(g, c, x, height(x, z) + 0.025, z, w, 0.012, d);
-    line.rotation.x = (height(x, z - 1) - height(x, z + 1)) * 0.5;
-    line.rotation.z = (height(x + 1, z) - height(x - 1, z)) * 0.5;
-  }
-  for (let z = 9; z < 140; z += 6) {
-    paint(0, z, 0.15, 2.7, white);
-    for (let i of [-1, 1]) {
-      paint(i * 4.65, z, 0.1, 5.97, white);
-      if (z % 12 === 9 && z < 100) {
-        let post = group(g, i * 5.7, height(i * 5.7, z), z);
-        box(post, white, 0, 0.49, 0, 0.16, 1, 0.16);
-        box(post, navy, 0, 0.83, 0, 0.18, 0.23, 0.18);
-        box(post, amber, 0, 0.84, -0.1, 0.12, 0.1, 0.02);
-      }
-    }
-  }
-  for (let i = 0; i < 76; i++) {
-    let a = i * 2.4,
-      r = 148 + rand() * 65,
-      h = 18 + rand() * 47;
+  box(g, 0x409fb6, 0, -3.3, 168, 2400, 0.3, 2400);
+  terrain(scene, map, asphalt, 0xd4b986, 0x86aa62, rand);
+  markGround(scene, layout, white, amber, rust, navy);
+  for (let i = 0; i < 100; i++) {
+    const a = (2 * Math.PI * i) / 100;
+    const dx = Math.cos(a),
+      dz = Math.sin(a);
+    const r =
+      1 /
+        Math.max(
+          Math.abs(dx) / (bounds.xmax + 90),
+          Math.abs(dz) / ((bounds.zmax - bounds.zmin) / 2 + 90),
+        ) +
+      rand() * 44;
+    const h = 25 + rand() * 65;
     tube(
       g,
       i % 2 ? 0x648384 : 0x587475,
-      Math.sin(a) * r,
-      h * 0.5 - 5,
-      54 + Math.cos(a) * r,
-      24 + rand() * 34,
+      dx * r,
+      h / 2 - 5,
+      (bounds.zmin + bounds.zmax) / 2 + dz * r,
+      42 + rand() * 42,
       h,
       0,
       7,
@@ -97,10 +91,10 @@ export function coast({ height, road, trees, sheds, stations }) {
       0.13,
     ).rotation.z = rand();
   }
-  for (let i = 0; i < 160; i++) {
-    let x = -74 + rand() * 3,
-      z = rand() * 250 - 65;
-    let h = 0.65 + rand() * 1.5;
+  for (let i = 0; i < 270; i++) {
+    const x = bounds.xmin + 16 + rand() * 8,
+      z = bounds.zmin + rand() * (bounds.zmax - bounds.zmin);
+    const h = 0.65 + rand() * 1.5;
     box(g, 0x788486, x, height(x, z) + 0.1, z, h, h, h).rotation.y = rand() * 3;
   }
   function shed(x, z, col) {
@@ -114,15 +108,17 @@ export function coast({ height, road, trees, sheds, stations }) {
     for (let s of [-1, 1]) box(f, 0x9dd4da, s * 3, 2.6, -4.16, 1.8, 1, 0.08);
   }
   const colorsByShed = [0xc45c37, 0xaa6542, 0xc58543, steel, 0x41667a];
-  sheds.forEach(([x, z], i) => shed(x, z, colorsByShed[i]));
+  sheds.forEach(([x, z], i) =>
+    shed(x, z, colorsByShed[i % colorsByShed.length]),
+  );
   for (let n = 0; n < 3; n++)
     for (let j = 0; j < 4 - n; j++) {
       let t = tube(
         g,
         0x87572e,
-        10 + n * 0.58 + j * 1.16,
-        height(10, 44) + 0.57 + n,
-        44,
+        layout.timber.x - 1.74 + n * 0.58 + j * 1.16,
+        0.57 + n,
+        layout.timber.z,
         0.59,
         6,
         0.59,
@@ -154,7 +150,7 @@ export function coast({ height, road, trees, sheds, stations }) {
       for (let j = 0; j < 3; j++) box(t, navy, 0, 13 + j * 4, 0, 5, 0.3, 0.4);
     }
     if (resource === 2) {
-      let t = group(g, x - 18, height(x - 18, z + 5), z + 5);
+      let t = group(g, x + 24, height(x + 24, z + 26), z + 26);
       for (let j = 0; j < 4; j++)
         tube(
           t,

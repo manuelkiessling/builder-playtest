@@ -27,13 +27,14 @@ Ziehe ein bereits montiertes Rad auf einen anderen Anschluss. Drehe es unterwegs
 | Verschieben und zoomen | Mittlere oder rechte Taste ziehen, Mausrad zum Zoomen | Zwei Finger parallel bewegen oder spreizen |
 | Teil fokussieren und zurück | F am Teil, C zur Ausgangsansicht | Teil → Fokus, dann Kamera rechts |
 | Ziel und Material | B öffnet Ziele, Fundstelle anklicken | Bauziel und Fundstelle antippen |
-| Schnelltest | Leertaste startet und stoppt | Schnelltest und Stopp |
 | Cockpit und Welt | Tab öffnet den Editor, Enter die Auswahl für die Spielwelt | Cockpit bauen und In die Welt |
 | Hilfe | ? oder F1 | Fragezeichen |
 
 Q übernimmt Bauart und Ausrichtung. Jedes Exemplar kostet Material und bekommt eigene Anschlüsse. Bereits verlegte Kabel gehören zum Original. Beim Versetzen bleibt die Identität des Originals erhalten. Tragende Teile lassen sich erst lösen, wenn der übrige Aufbau zusammenhängend und am Boden bleibt. Esc, Fokusverlust oder Abbruch einer Ziehgeste hinterlassen keinen halben Umbau.
 
 ## Cockpit und Welt
+
+Umschalt + M oder ein Klick auf die Karte wechselt zwischen Nahansicht und Übersicht. Esc schließt die Übersicht. Die Simulation läuft weiter. Ziele gelten auf dem Prüfstand und in der Welt mit einem eigenen Aufbau.
 
 | Absicht | Maus und Tastatur | Touch |
 | --- | --- | --- |

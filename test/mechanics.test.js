@@ -11,7 +11,6 @@ import {
   seatOf,
   loan,
   wingLab,
-  quickTest,
   testBench,
   pulse,
   createField,
@@ -151,17 +150,15 @@ test("local flow, incidence, drag, loss of lift and matching hinges determine su
   assert.equal(mechanisms(b).nodes[1].issue, "noPanel");
   assert.equal(sample(10, 0, 1).lift, sample(10).lift);
 });
-test("thrust alone and wings alone cannot take off, quick test allows a takeoff run", () => {
+test("thrust alone and wings alone cannot take off, powered wings with landing gear can", () => {
   const b = wingLab();
   assert.ok(connected(b));
   for (const id of [3, 10]) {
     const missing = b.map((p) => (p.id === id ? { ...p, id: 0 } : p));
     assert.equal(run(missing, 8).height, 0);
   }
-  const test = quickTest(b, 1);
-  let s;
-  for (let i = 0; i < 650 && !s?.done; i++) s = test.advance(1 / 60);
-  assert.ok(s.done && s.win && s.height >= 6 && s.range > 13);
+  const s = run(b, 10);
+  assert.ok(s.height >= 6 && s.range > 13);
 });
 test("opposite ailerons bank the build, rear flaps change pitch and climb at identical entry speed", () => {
   const b = wingLab(),

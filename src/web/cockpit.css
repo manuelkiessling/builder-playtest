@@ -547,16 +547,13 @@ svg.instrument {
 @media (max-height: 520px) and (orientation: landscape) {
   #actions {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: 1fr;
   }
   #actions button {
     min-width: 0;
     width: auto;
     min-height: 25px;
     height: 25px;
-  }
-  #cockpit {
-    grid-column: span 2;
   }
 }
 .builder .library button {
