@@ -1,4 +1,4 @@
-import {specFor} from "./assembly.js";
+import { specFor } from "./assembly.js";
 import { originOffset } from "./dynamics.js";
 import { mechanisms } from "./mechanics.js";
 import { dirs, parts } from "./model.js";
@@ -33,7 +33,7 @@ export function testBench(blocks, board) {
     trace(index, frame) {
       const b = blocks[index],
         module = frame.supply.modules[index],
-        spec=specFor(b);
+        spec = specFor(b);
       const inputs = [];
       for (const control of board) {
         const routes = control.outputs.filter((route) => route.to === b.uid);
@@ -51,7 +51,11 @@ export function testBench(blocks, board) {
         ? "blocked"
         : module.issue
           ? module.issue
-          : spec.ground && ((b.m?!(frame.motion.parts?.[index]?.normal>0):b.pos[1] !== 0) || frame.motion.y > 0.01)
+          : spec.ground &&
+              ((b.m
+                ? !(frame.motion.parts?.[index]?.normal > 0)
+                : b.pos[1] !== 0) ||
+                frame.motion.y > 0.01)
             ? "airborne"
             : !spec.signed && requested < 0
               ? "reverse"

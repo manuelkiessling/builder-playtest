@@ -158,7 +158,14 @@ export const parts = [
     directions: 4,
     defaultDir: 0,
   },
-{kind:"fairing",cost:[1,0,1],mass:1,directions:4,defaultDir:0,shell:true},
+  {
+    kind: "fairing",
+    cost: [1, 0, 1],
+    mass: 1,
+    directions: 4,
+    defaultDir: 0,
+    shell: true,
+  },
 ];
 export const goals = [
   { need: [2, 2, 7, 8, 8, 6], metric: "range", target: 12 },
