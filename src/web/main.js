@@ -1,11 +1,11 @@
-import {focusStack} from "./scope.js";
+import { focusStack } from "./scope.js";
 import { precisionPanel } from "./precision.js";
 import { workshopInput } from "./workshopInput.js";
 import { construction } from "./construction.js";
 import { shortcut } from "./commands.js";
 import "./input.css";
 import "./mechanics.css";
-import { labs, issues, describe,workspaceId } from "./mechanics.js";
+import { labs, issues, describe, workspaceId } from "./mechanics.js";
 import { textureSettings } from "./graphics.js";
 import { resolutionControl } from "./resolution.js";
 import { configure } from "./editor.js";
@@ -24,7 +24,9 @@ import {
   stats,
   blocked,
   shortage as missingFor,
-  guidePoints,kitDraft,importGrid,
+  guidePoints,
+  kitDraft,
+  importGrid,
   launchIssue,
 } from "../core/index.js";
 import { raw, base, parts, goals } from "./labels.js";
@@ -95,77 +97,148 @@ function reskin() {
 }
 bindSwitch($("#skin"), reskin);
 const query = new URL(location.href).searchParams;
-const labId=workspaceId(query.get("labor")),example=labs[labId];
- const template={goal:3,stock:[40,40,40],won:[],blocks:example.build()};
- const saveKey="technik-1-"+labId;
- const shop=createWorkshop(load(saveKey)??template);
- const scope=focusStack();
- let cutaway=false;
- const earlier=[["werkfeld2","My build"],["technik-1-antrieb","Drive"],["technik-1-fahrwerk","Chassis"],["technik-2-flug","Flight"],["technik-1-flug","First flight"]].filter(([key])=>load(key)?.blocks?.length);
- function archives(){
- const items=[];
- for(const [key,name] of earlier){
- const source=load(key),converted=importGrid(source);
- if(converted)items.push(["Import "+name,()=>{
- shop.reset(converted);home();notify("Imported a copy · Check alignment before driving");
- }]);
- items.push(["Download "+name+" JSON",()=>{
- const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(source,null,2)],{type:"application/json"}));a.download=key+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
- }]);
- }
- modal("Earlier builds","<p>Import replaces the current build and can be undone. Original saves are preserved. Check dimensions and wiring after import. Only builds that fit can be imported.</p>",items);
- }
- function home(){
- scope.clear();build.idle();update();display.home();
- }
- function inspect(i){
- if(build.hand.selected>=0){build.anchor(i);update();return;}
- if(i>=0&&scope.read(state.blocks).keys&&!scope.read(state.blocks).keys.has(state.blocks[i].m.key))return zoom(i,"branch");
- build.inspect(i);update();
- }
- function zoom(i,level){
- if(i<0||!state.blocks[i]||build.hand.selected>=0)return;
- scope.open(state.blocks,i,level);build.inspect(i);update();display.frameScope(scope.read(state.blocks));
- }
- function back(){
- scope.back();build.idle();update();display.frameScope(scope.read(state.blocks));
- }
- function assemble(i,name){
- const error=shop.assemble(i,name);
- if(error)return change(error);
- scope.clear();build.idle();change(null,680);display.frameScope(scope.read(state.blocks));
- }
- function showKit(i,name){
- if(!name)return display.kitPreview();
- const d=kitDraft(state,i,name); if(!d.error)display.kitPreview(d.blocks.slice(d.start));
- }
-function toggle(){
- cutaway=!cutaway;
- if(cutaway&&parts[state.blocks[build.hand.edit]?.id]?.shell){scope.clear();build.idle();display.home();}
- update();
- }
- const panel=precisionPanel({assemble,showKit,home,back,hover:(i,p)=>{display.hover(i??undefined);display.showTarget(p);},
-      toggle,
-      place,
-      preview: (i, patch, pair) => {
-        const draft = shop.tune(i, patch, pair, true);
-        rebuild(Array.isArray(draft) ? draft : state.blocks);
-        return Array.isArray(draft) ? null : problems[draft];
+const labId = workspaceId(query.get("labor")),
+  example = labs[labId];
+const template = {
+  goal: 3,
+  stock: [40, 40, 40],
+  won: [],
+  blocks: example.build(),
+};
+const saveKey = "technik-1-" + labId;
+const shop = createWorkshop(load(saveKey) ?? template);
+const scope = focusStack();
+let cutaway = false;
+const earlier = [
+  ["werkfeld2", "My build"],
+  ["technik-1-antrieb", "Drive"],
+  ["technik-1-fahrwerk", "Chassis"],
+  ["technik-2-flug", "Flight"],
+  ["technik-1-flug", "First flight"],
+].filter(([key]) => load(key)?.blocks?.length);
+function archives() {
+  const items = [];
+  for (const [key, name] of earlier) {
+    const source = load(key),
+      converted = importGrid(source);
+    if (converted)
+      items.push([
+        "Import " + name,
+        () => {
+          shop.reset(converted);
+          home();
+          notify("Imported a copy · Check alignment before driving");
+        },
+      ]);
+    items.push([
+      "Download " + name + " JSON",
+      () => {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(
+          new Blob([JSON.stringify(source, null, 2)], {
+            type: "application/json",
+          }),
+        );
+        a.download = key + ".json";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
       },
-      focus:zoom,select:inspect,
-      tune: (i, p, pair) => change(shop.tune(i, p, pair)),
-      mirror: (i) => change(shop.mirror(i)),
-    });
+    ]);
+  }
+  modal(
+    "Earlier builds",
+    "<p>Import replaces the current build and can be undone. Original saves are preserved. Check dimensions and wiring after import. Only builds that fit can be imported.</p>",
+    items,
+  );
+}
+function home() {
+  scope.clear();
+  build.idle();
+  update();
+  display.home();
+}
+function inspect(i) {
+  if (build.hand.selected >= 0) {
+    build.anchor(i);
+    update();
+    return;
+  }
+  if (
+    i >= 0 &&
+    scope.read(state.blocks).keys &&
+    !scope.read(state.blocks).keys.has(state.blocks[i].m.key)
+  )
+    return zoom(i, "branch");
+  build.inspect(i);
+  update();
+}
+function zoom(i, level) {
+  if (i < 0 || !state.blocks[i] || build.hand.selected >= 0) return;
+  scope.open(state.blocks, i, level);
+  build.inspect(i);
+  update();
+  display.frameScope(scope.read(state.blocks));
+}
+function back() {
+  scope.back();
+  build.idle();
+  update();
+  display.frameScope(scope.read(state.blocks));
+}
+function assemble(i, name) {
+  const error = shop.assemble(i, name);
+  if (error) return change(error);
+  scope.clear();
+  build.idle();
+  change(null, 680);
+  display.frameScope(scope.read(state.blocks));
+}
+function showKit(i, name) {
+  if (!name) return display.kitPreview();
+  const d = kitDraft(state, i, name);
+  if (!d.error) display.kitPreview(d.blocks.slice(d.start));
+}
+function toggle() {
+  cutaway = !cutaway;
+  if (cutaway && parts[state.blocks[build.hand.edit]?.id]?.shell) {
+    scope.clear();
+    build.idle();
+    display.home();
+  }
+  update();
+}
+const panel = precisionPanel({
+  assemble,
+  showKit,
+  home,
+  back,
+  hover: (i, p) => {
+    display.hover(i ?? undefined);
+    display.showTarget(p);
+  },
+  toggle,
+  place,
+  preview: (i, patch, pair) => {
+    const draft = shop.tune(i, patch, pair, true);
+    rebuild(Array.isArray(draft) ? draft : state.blocks);
+    return Array.isArray(draft) ? null : problems[draft];
+  },
+  focus: zoom,
+  select: inspect,
+  tune: (i, p, pair) => change(shop.tune(i, p, pair)),
+  mirror: (i) => change(shop.mirror(i)),
+});
 const trays = [
   { name: "Basics", start: 0, count: 7 },
   { name: "Engineering", start: 7, count: 6 },
   { name: "Chassis", start: 13, count: 5 },
 ];
-let page=labId==="road"?2:labId==="air"?1:0;
- function labLinks() {
+let page = labId === "road" ? 2 : labId === "air" ? 1 : 0;
+function labLinks() {
   return (
     '<div class="labs">' +
-    Object.entries(labs).map(([k,v])=>[k,v.label])
+    Object.entries(labs)
+      .map(([k, v]) => [k, v.label])
       .map(([key, title]) => {
         const url = new URL(location.href);
         url.searchParams.delete("studie");
@@ -184,7 +257,7 @@ let page=labId==="road"?2:labId==="air"?1:0;
       })
       .join("") +
     "</div>" +
-(earlier.length?'<button id="archives">Earlier builds</button>':"")
+    (earlier.length ? '<button id="archives">Earlier builds</button>' : "")
   );
 }
 const build = construction(shop);
@@ -202,7 +275,10 @@ function saveBoard(blocks) {
 }
 function historyStep(action) {
   if (!shop[action]()) return;
-  scope.clear();build.idle();update();display.frameScope(scope.read(state.blocks));
+  scope.clear();
+  build.idle();
+  update();
+  display.frameScope(scope.read(state.blocks));
   sound(340);
 }
 function sound(hz = 560) {
@@ -311,7 +387,8 @@ $("#reset").onclick = () =>
     [
       "Start over",
       () => {
-        shop.reset(template);cutaway=false;
+        shop.reset(template);
+        cutaway = false;
         home();
       },
     ],
@@ -335,7 +412,8 @@ function shortage(id) {
   return missingFor(state.stock, id);
 }
 const problems = {
-  interface:"These ports do not match. Rotate the part or choose a different support.",
+  interface:
+    "These ports do not match. Rotate the part or choose a different support.",
   collision: "Parts overlap. Move the mount or change the dimensions.",
   overhang: "The mounting faces no longer overlap.",
   invalid: "Outside the adjustment range.",
@@ -356,23 +434,29 @@ function change(issue, tone = 560) {
 function select(id) {
   return change(build.take(id));
 }
-function cancel(){
- if(build.hand.selected<0&&scope.read(state.blocks).branch!=null)return back();
- if(build.hand.selected>=0&&build.hand.anchor>=0){
- const a=build.hand.anchor;build.inspect(a);update();return;
- }
+function cancel() {
+  if (build.hand.selected < 0 && scope.read(state.blocks).branch != null)
+    return back();
+  if (build.hand.selected >= 0 && build.hand.anchor >= 0) {
+    const a = build.hand.anchor;
+    build.inspect(a);
+    update();
+    return;
+  }
   build.idle();
   update();
 }
-function place(pos, repeat=false){
- const issue = build.drop(pos, repeat);
+function place(pos, repeat = false) {
+  const issue = build.drop(pos, repeat);
   if (issue) return change(issue);
 
-  const fresh=shop.snapshot().blocks;
- const next=fresh[build.hand.edit];
- if(next&&scope.read(fresh).branch!=null)scope.open(fresh,build.hand.edit,"part");
- change(null,360);
- if(next&&scope.read(fresh).branch!=null)display.frameScope(scope.read(fresh));
+  const fresh = shop.snapshot().blocks;
+  const next = fresh[build.hand.edit];
+  if (next && scope.read(fresh).branch != null)
+    scope.open(fresh, build.hand.edit, "part");
+  change(null, 360);
+  if (next && scope.read(fresh).branch != null)
+    display.frameScope(scope.read(fresh));
   setTimeout(() => sound(780), 75);
   const snapped = state.blocks.findIndex((b) => same(pos, b.pos));
   if (snapped >= 0) display.snap(snapped);
@@ -433,7 +517,7 @@ function update() {
     "</button><p>" +
     (goal === 3
       ? example.label +
-        (seatOf(blocks)?" · Tab to test":"") +
+        (seatOf(blocks) ? " · Tab to test" : "") +
         (seatOf(blocks)?.board ? "" : " · " + example.hint)
       : g.hint +
         (g.metric && !won.includes(goal)
@@ -480,7 +564,8 @@ function update() {
     "beforeend",
     '<div class="diagnostics">' + describe(blocks) + "</div>" + labLinks(),
   );
-  input.bind($("#plan button"), "goal");if($("#archives"))$("#archives").onclick=archives;
+  input.bind($("#plan button"), "goal");
+  if ($("#archives")) $("#archives").onclick = archives;
   badges.forEach((b, i) => b.classList.toggle("needed", need[i] > 0));
   $("#shelf").innerHTML =
     "<span>T</span>" + icon(Layers) + trays[(page + 1) % trays.length].name;
@@ -562,15 +647,25 @@ function update() {
     input.bind(wiring, "cockpit");
     $("#context").prepend(wiring);
   }
-  panel(blocks, edit, cutaway, build.hand,scope.read(blocks),state);
+  panel(blocks, edit, cutaway, build.hand, scope.read(blocks), state);
   rebuild();
   input.refresh();
 }
 
 function rebuild(blocks = state.blocks) {
   const { edit, selected, moving, dir } = build.hand;
-  const view=scope.read(blocks),hand=build.hand;
-  const positions=selected<0?[]:blocks.flatMap((p,i)=>(hand.anchor>=0&&hand.anchor!==i)||(view.keys&&!view.keys.has(p.m.key))||(cutaway&&parts[p.id].shell)?[]:guidePoints(blocks,hand,i));
+  const view = scope.read(blocks),
+    hand = build.hand;
+  const positions =
+    selected < 0
+      ? []
+      : blocks.flatMap((p, i) =>
+          (hand.anchor >= 0 && hand.anchor !== i) ||
+          (view.keys && !view.keys.has(p.m.key)) ||
+          (cutaway && parts[p.id].shell)
+            ? []
+            : guidePoints(blocks, hand, i),
+        );
   display.rebuild({
     blocks,
     supply: outputs(blocks),
@@ -578,7 +673,9 @@ function rebuild(blocks = state.blocks) {
     moving,
     selected,
     dir,
-    positions,scope:view,anchor:hand.anchor,
+    positions,
+    scope: view,
+    anchor: hand.anchor,
     cutaway,
     params: build.hand.params,
   });
@@ -667,9 +764,8 @@ const input = workshopInput({
       if (build.hand.selected >= 0) return cancel();
       if (i >= 0) change(build.remove(i), 240);
     },
-    focus:zoom,
+    focus: zoom,
     restore(before) {
-
       build.restore(before);
       update();
     },
@@ -692,7 +788,6 @@ for (const id of ["undo", "redo", "home", "help", "cockpit"])
   input.bind($("#" + id), id);
 input.bind($("#deploy"), "launch");
 parts.forEach((p, i) => {
-
   const b = document.createElement("button");
   b.innerHTML =
     "<span>" +
@@ -773,7 +868,9 @@ function openLab(study = false) {
 }
 function enter(blocks, borrowed) {
   if (!borrowed) saveBoard(blocks);
-  scope.clear();build.idle();update();
+  scope.clear();
+  build.idle();
+  update();
   input.release();
   display.enable(false);
   last = performance.now();
