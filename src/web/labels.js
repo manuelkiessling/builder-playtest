@@ -59,7 +59,7 @@ export function sources(type) {
     };
   let choices = { axis: type === "stick" ? "Forward / back" : "Position" };
   if (type !== "dial")
-    Object.assign(choices, { pos: "Only " + l[0], neg: "Only " + l[1] });
+    Object.assign(choices, { pos: l[0] + " only", neg: l[1] + " only" });
   if (type === "stick")
     Object.assign(choices, {
       side: "Right / left",

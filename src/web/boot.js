@@ -23,7 +23,7 @@ async function start() {
     status.textContent = "Loading materials …";
     document.body.append(status);
     await skin.prepare(
-      (p) => (status.textContent = "Shipyard · " + Math.floor(100 * p) + " %"),
+      (p) => (status.textContent = "Shipyard · " + Math.floor(100 * p) + "%"),
       graphics.textures,
     );
     status.remove();

@@ -8,7 +8,7 @@ import {
 } from "../core/index.js";
 import { keyLabel, parts, sources } from "./labels.js";
 
-const percent = (n) => Math.round(n * 100) + " %";
+const percent = (n) => Math.round(n * 100) + "%";
 const radians = 180 / Math.PI;
 const plural = {
   gearbox:"Gearboxes",brake:"Disc brakes", steering: "Steering hubs",
@@ -249,7 +249,7 @@ export function wiring(
         select(ports.filter(linked)),
       );
     const missing = list.filter((p) => !linked(p)).length;
-    if (missing) action(box, missing + " verbinden", connect, "newLink");
+    if (missing) action(box, "Connect " + missing, connect, "newLink");
     if (routes.length) {
       const individual = list.length === 1;
       const sets = individual ? routes.map((r) => [r]) : [routes];
@@ -361,7 +361,7 @@ export function wiring(
     onRouting?.();
     const wired = ports.filter(linked);
     $("#count").textContent =
-      wired.length + " / " + ports.length + " verbunden";
+      wired.length + " / " + ports.length + " connected";
     jack.hidden = !control;
     jack.textContent = control ? "◉  " + control.name : "";
     for (const p of ports) {
@@ -502,7 +502,7 @@ export function wiring(
         state?.blocked || state?.issue
           ? "!"
           : testing
-            ? Math.round(flow * 100) + "%"
+            ? (state?.gear ? "G"+state.gear : Math.round(flow * 100) + "%")
             : wire
               ? sign
               : incoming(p).length

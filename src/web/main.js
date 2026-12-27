@@ -706,7 +706,7 @@ function finish() {
       : rate < 1
         ? "Power supply limited to " +
           Math.round(rate * 100) +
-          " %. Add another battery."
+          "%. Add another battery."
         : s.offCenter
           ? "Thrust is off-center. Balance it around the center of mass."
           : win
@@ -718,11 +718,12 @@ function finish() {
     win ? "Goal reached!" : "Test complete",
     "<p>" +
       s.range.toFixed(1) +
-      " m from start · " +
+      " m max distance · " +
       s.height.toFixed(1) +
-      " m peak altitude · " +
-      s.light.toFixed(1) +
-      " full-power lights</p><p>" +
+      " m peak altitude" +
+      (s.light>0?" · Light output "+Math.round(s.light*100)+"% of one floodlight":"")+
+      (s.scrape>1?" · Frame load "+Math.round(s.scrape)+" N":"")+
+      "</p><p>" +
       tip +
       "</p>",
     [
@@ -868,11 +869,11 @@ function loop(t) {
     display.present(s, dt);
     $("#readout").textContent =
       s.range.toFixed(1) +
-      " m from start · " +
+      " m max distance · " +
       s.height.toFixed(1) +
       " m peak altitude · " +
       Math.round(s.rate * 100) +
-      " % power";
+      "% power";
 
     if (s.done) finish();
   }

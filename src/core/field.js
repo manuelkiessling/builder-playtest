@@ -1,4 +1,4 @@
-import { bodyAxes, transform, originOffset } from "./dynamics.js";
+import { supportedAxes, transform, originOffset } from "./dynamics.js";
 import { mechanisms } from "./mechanics.js";
 import { motion, outputs, frameTime, advanceDrive } from "./simulation.js";
 import { seatOf } from "./signals.js";
@@ -34,7 +34,7 @@ export function createField(blocks, map, names) {
     supply = outputs(blocks, ctrl.signals, s, rig);
   }
   configure();
-  function point([x, y, z], axes = bodyAxes(s)) {
+  function point([x, y, z], axes = supportedAxes(s)) {
     const p = transform(axes, [x, y + 0.5, z]);
     return {
       x: p[0] + s.x + s.offset[0],
@@ -166,7 +166,7 @@ export function createField(blocks, map, names) {
   function drive(dt, signals) {
     const old = { x: s.x, z: s.z, angle: s.angle };
     advanceDrive(blocks, rig, s, dt, signals, actor.seated,map.surface);
-    const axes = bodyAxes(s),
+    const axes = supportedAxes(s),
       floor = height(s.x, s.z);
     if (
       blocks.some((b) => {

@@ -26,9 +26,12 @@ export function transform(axes, v) {
 }
 // Positions in the motion record measure displacement of the centre of mass.
 // Rotate the whole assembly about it, even when the initial build is asymmetric.
+export function supportedAxes(s){
+  return bodyAxes({...s,pitch:(s.pitch||0)+(s.tiltZ||0),roll:(s.roll||0)+(s.tiltX||0)});
+}
 export function originOffset(s, center) {
   const pivot = [center[0], center[1] + 0.5, center[2]];
-  const rotated = transform(bodyAxes(s), pivot);
+  const rotated=transform(supportedAxes(s),pivot);
   return pivot.map((v, k) => v - rotated[k]);
 }
 export function step(blocks, s, dt, signals, rig = mechanisms(blocks),surface) {

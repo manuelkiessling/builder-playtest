@@ -82,12 +82,12 @@ export function telemetry(blocks) {
     if (motor >= 0 && !compact) {
       const m = s.parts[motor];
       values.push(
-        "Motor 1 · " + Math.round(m?.torque ?? 0) + " N·m",
+        "Motor · " + Math.round(m?.torque ?? 0) + " N·m",
         Math.round(((m?.omega ?? 0) * 30) / Math.PI) + " rpm",
       );
     }
     if (steering >= 0 && !compact)
-      values.push("Steering · " + degrees(-(s.parts[steering]?.angle ?? 0)));
+      values.push("Steering " + degrees(-(s.parts[steering]?.angle ?? 0)));
     if(gear>=0){
       const g=s.parts[gear];
       values.push("Gear "+(g?.gear??1)+" · "+(g?.ratio??parts[blocks[gear].id].ratios[0])+":1");

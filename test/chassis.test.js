@@ -98,3 +98,23 @@ test("the selector shifts without changing the saved build",()=>{
   }
   assert.equal(b[1].board,undefined);
 });
+
+test("reversing on loose ground increases stopping distance without changing brake torque limits",()=>{
+  const b=chassisLab();
+  function brake(grip){
+    const s=run(b,2,{7:-1});
+    const start=s.z;
+    run(b,1,{16:1},s,()=>({grip}));
+    return {travel:start-s.z,speed:s.vz};
+  }
+  const road=brake(1),mud=brake(0.3);
+  assert.ok(Math.abs(road.speed)<0.01 && mud.speed<-1);
+  assert.ok(mud.travel>road.travel);
+});
+test("braking transfers load from the rear wheels to the front",()=>{
+  const b=chassisLab(),s=run(b,2);
+  const rear=s.parts[8].normal,front=s.parts[10].normal;
+  run(b,0.3,{16:1},s);
+  assert.ok(s.parts[8].normal<rear && s.parts[10].normal>front);
+  assert.ok(s.parts[6].brakeTorque<=parts[16].brake+1e-6);
+});

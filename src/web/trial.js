@@ -74,7 +74,7 @@ export function trial(d, blocks, getBoard, stop) {
       (result.totalMs / 1000).toFixed(1) +
       " s · " +
       result.actions +
-      " Inputs · " +
+       " inputs · " +
       result.wrong +
       " incorrect connections";
     for (const [key, label] of [

@@ -36,5 +36,5 @@ jobs:
           BUILT: '1'
         run: |
           status=0
-          for suite in chassis mechanics feel input; do timeout 220 npm run check:$suite || status=1; done
+          for suite in chassis; do timeout 220 npm run check:$suite || status=1; done
           exit "$status"

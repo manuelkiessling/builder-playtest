@@ -15,7 +15,7 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1366, height: 768 },
   });
-  page.setDefaultTimeout(90000);
+  page.setDefaultTimeout(45000);
   const errors = [];
   page.on("pageerror", (err) => {
     errors.push(err.message);
@@ -42,6 +42,7 @@ try {
   assert.equal(await loc("html").getAttribute("lang"),"en");
   assert.equal(await loc("nav [data-part]:visible").count(),4);
   assert.match(await loc("#plan").innerText(),/Chassis/i);
+  console.log("Chassis tray OK");
   await shot("chassis");
   await key("Tab");
   await loc(".port").first().waitFor();

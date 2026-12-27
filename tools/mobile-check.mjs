@@ -26,7 +26,7 @@ try {
   page.on("console", (m) => {
     if (
       m.type() === "error" ||
-      (m.type() === "warning" && m.text().includes("Werft"))
+      (m.type() === "warning" && m.text().includes("Shipyard"))
     ) {
       console.error(m.text().slice(0, 400));
       errors.push(m.text());
@@ -98,7 +98,7 @@ try {
   });
   await page.waitForFunction(() => innerWidth > innerHeight);
   await page.locator("#deploy").tap();
-  await page.getByText("Leihaufbau ausprobieren").tap();
+  await page.getByText("Try a loaner").tap();
   await page.waitForSelector("#telemetry:not(:empty)");
   const field = await inspect();
   console.log("field", field);

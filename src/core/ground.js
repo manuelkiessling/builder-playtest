@@ -53,7 +53,7 @@ export function groundStep(blocks,rig,s,data,dt,load,surface){
     if(load<=0 || blocks[i].pos[1]!==0)continue;
     const spring=rig.nodes[n.strut]?.spec;
     const ground=surface?.(s.x+c*x+d*z,s.z+c*z-d*x);
-    pads.push({x,z,n,spring,old:s.parts[i]?.compression||0,
+    pads.push({x,z,n,spring,old:s.parts?.[i]?.compression||0,
       grip:ground?.grip??1,top:(ground?.bump||0)+(data[i].extension||0)});
   }
   s.scrape=0;
@@ -81,7 +81,7 @@ export function groundStep(blocks,rig,s,data,dt,load,surface){
   const im=1/rig.mass,ii=1/rig.inertia[1];
   let vx=c*s.vx-d*s.vz,vz=d*s.vx+c*s.vz;
   const {w,inv}=drive;
-  for(let k=0;k<16;k++){
+  for(let k=0;k<32;k++){
     for(const q of contacts){
       const {p,j,radius,fx,fz,arm,side,cap}=q;
       const wheel=p.ground;
@@ -107,6 +107,10 @@ export function groundStep(blocks,rig,s,data,dt,load,surface){
     drive.solve();
   }
   drive.finish();
-  for(const q of contacts)if(q.p.ground)q.m.traction=q.a/dt;
+  for(const q of contacts){
+    if(q.p.ground)q.m.traction=q.a/dt;
+    const [x,y,z]=q.m.force??[0,0,0];
+    q.m.force=Object.freeze([x+(q.a*q.fx+q.b*q.fz)/dt,y,z+(q.a*q.fz-q.b*q.fx)/dt]);
+  }
   s.vx=c*vx+d*vz;s.vz=c*vz-d*vx;
 }

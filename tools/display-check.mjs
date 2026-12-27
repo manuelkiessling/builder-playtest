@@ -21,7 +21,7 @@ try {
   page.on("console", (m) => {
     if (
       m.type() === "error" ||
-      (m.type() === "warning" && m.text().includes("Werft"))
+      (m.type() === "warning" && m.text().includes("Shipyard"))
     )
       errors.push(m.text());
   });
@@ -63,7 +63,7 @@ try {
   );
   assert.deepEqual((await inspect()).buffer, [854, 480]);
   await page.locator("#deploy").click();
-  await page.getByText("Leihaufbau ausprobieren").click();
+  await page.getByText("Try a loaner").click();
   await page.waitForSelector("#telemetry:not(:empty)");
   console.log("Field", await inspect());
   await page.keyboard.press("e");
