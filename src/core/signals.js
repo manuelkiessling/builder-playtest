@@ -15,7 +15,8 @@ export function suggest(blocks, b) {
   const forward = fx * x + fz * z;
   const left = fz * x - fx * z;
   const part = parts[b.id];
-  if (part.torque) return forward ? { w: forward, s: -forward } : {};
+  if (part.ratios || part.brake) return {};
+  if (part.torque) return {w: forward || left,s: -(forward || left)};
   if (part.steer) return { d: 1, a: -1 };
   if (part.flap) return {};
   const map = {};

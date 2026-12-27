@@ -5,7 +5,7 @@ import { instrument } from "./cockpit.js";
 export function rotorLab() {
   const blocks = [];
   const lift = instrument("dial", 0);
-  lift.name = "Hub";
+  lift.name = "Lift";
   for (let z = -2; z <= 2; z++)
     for (let x = -2; x <= 2; x++) {
       if ((x && z) || (!x && z === 2))
@@ -40,6 +40,18 @@ export function wingLab() {
     put(3, side, -1);
     put(10, side, -3);
     put(11, side, -4);
+  }
+  put(2,-2,1); put(2,2,1); put(2,0,-4);
+  return blocks;
+}
+
+export function chassisLab(){
+  const blocks=[];
+  const put=(id,x,z,dir=0,y=0)=>blocks.push({id,pos:[x,y,z],dir});
+  put(1,0,0);put(6,0,0,0,1);put(7,0,-3,1);put(13,0,-2,3);put(14,0,-1);put(0,0,1);
+  for(const side of [-1,1]){
+    put(16,side,-1);put(9,side,1);
+    for(const z of [-1,1]){put(2,side*2,z);put(15,side*2,z,0,1)}
   }
   return blocks;
 }

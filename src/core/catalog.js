@@ -14,7 +14,7 @@ export const parts = [
     cost: [1, 1, 2],
     mass: 1,
     axle: "hub",
-    radius: 0.5,
+    radius: 0.5, inertia: 0.135, grip: 1.28, rolling: 0.018,
     ground: true,
     directions: 4,
     defaultDir: 0,
@@ -116,6 +116,10 @@ export const parts = [
     directions: 4,
     defaultDir: 0,
   },
+  { kind:"gearbox", ratios:[2.8,1.65,1,0.68], axle:"gear", cost:[3,2,1], mass:1.55, load:0.12, directions:4, defaultDir:0 },
+  { kind:"differential", differential:true, axle:"split", cost:[3,1,1], mass:1.4, directions:4, defaultDir:0 },
+  { kind:"suspension", spring:560, damping:39, travel:0.22, cost:[2,0,1], mass:0.8, directions:1, defaultDir:0 },
+  { kind:"brake", brake:54, axle:"through", cost:[2,1,1], mass:0.65, load:0.25, directions:4, defaultDir:0 },
 ];
 export const goals = [
   { need: [2, 2, 7, 8, 8], metric: "range", target: 12 },
