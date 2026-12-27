@@ -103,6 +103,8 @@ export function startDrive(rig,s,data,dt){
     }
   }
   function finish(){
+    // Close the internal constraints after the final tire impulse.
+    if(rows.length>1)for(let k=0;k<48;k++)solve();
     s.speeds=w;
     for(const n of rig.nodes){
       if(!n.ports)continue;

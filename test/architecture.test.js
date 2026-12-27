@@ -91,7 +91,7 @@ test("both sets of animated assets consume the same test frames and release thei
     const root = new Group();
     const machine = machineView(root, blocks, "test", outputs(blocks), skin);
     machine.present(frame, frame, 0.08);
-    assert.equal(root.position.y, frame.y + frame.offset[1]);
+    assert.equal(root.position.y, frame.y + frame.offset[1]+(frame.ride||0));
     assert.ok(
       machine.node(blocks.length - 2).getObjectByName("rotor").rotation.y > 0,
     );

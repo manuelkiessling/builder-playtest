@@ -131,7 +131,7 @@ function labLinks() {
         );
       })
       .join("") +
-    "</div>"+(legacyFlight?'<a class="previousFlight" href="?skin='+skin.id+'&labor=flug&stand=1">Open previous flight build</a>':"")
+    "</div>"+(legacyFlight?'<a class="previousFlight" href="?skin='+(query.get('skin')==='yard'?'yard':'bay')+'&labor=flug&stand=1">Open previous flight build</a>':"")
   );
 }
 const build = construction(shop);

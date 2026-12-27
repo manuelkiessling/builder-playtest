@@ -41,7 +41,7 @@ async function check(browser, touch) {
   const at = (...args) =>
     touch ? page.touchscreen.tap(...args) : page.mouse.click(...args);
   await page.addInitScript(
-    (s) => (localStorage.werkfeld2 = JSON.stringify(s)),
+    (s) => {localStorage.werkfeld2 = JSON.stringify(s);localStorage.setItem("werkfeld.resolution","270")},
     saved,
   );
   await page.goto(url.href);

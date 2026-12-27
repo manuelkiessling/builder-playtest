@@ -165,7 +165,7 @@ export function createField(blocks, map, names) {
   }
   function drive(dt, signals) {
     const old = { x: s.x, z: s.z, angle: s.angle };
-    advanceDrive(blocks, rig, s, dt, signals, actor.seated);
+    advanceDrive(blocks, rig, s, dt, signals, actor.seated,map.surface);
     const axes = bodyAxes(s),
       floor = height(s.x, s.z);
     if (

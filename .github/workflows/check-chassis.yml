@@ -28,14 +28,13 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
-        id: tests
-        continue-on-error: true
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium > /dev/null
+        if: always()
       - name: Browser checks
+        if: always()
         env:
           BUILT: '1'
         run: |
           status=0
-          for suite in mechanics feel input; do npm run check:$suite || status=1; done
+          for suite in chassis mechanics feel input; do timeout 220 npm run check:$suite || status=1; done
           exit "$status"
-      - run: test '${{ steps.tests.outcome }}' = success

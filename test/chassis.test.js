@@ -1,0 +1,100 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {step,mechanisms,motion,layout,chassisLab,wingLab,stoppingTest,parts,loan,connected,testBench} from "../src/core/index.js";
+
+function run(b,seconds=1,settings={7:1,3:1},s=motion(),surface){
+  const rig=mechanisms(b);
+  const input=new Map(b.map(p=>[p,settings[p.id]||0]));
+  for(let i=0;i<240*seconds;i++)step(b,s,1/240,input,rig,surface);
+  return s;
+}
+test("landing gear changes contact, without a motor or drive signal",()=>{
+  const b=wingLab();
+  const bare=run(b.filter(p=>p.id!==2),5);
+  assert.ok(bare.scrape>150 && bare.range<0.001);
+  assert.ok(connected(b));
+  const rolling=run(b,1);
+  assert.equal(rolling.scrape,0);
+  assert.ok(rolling.parts.filter(p=>p.spin>0).length===3);
+  assert.ok(run(b,8).height>6);
+});
+test("frame friction has a breakaway threshold, then brings the build to rest",()=>{
+  const b=[{id:1,pos:[0,0,1],dir:0},{id:3,pos:[0,0,0],dir:0}];
+  assert.ok(run(b,1,{3:0.25}).range<1e-6);
+  const s=run(b);
+  assert.ok(s.vz>3);
+  assert.ok(Math.abs(run(b,3,{},s).vz)<1e-5);
+});
+test("short gearing increases launch torque, tall gearing raises top speed",()=>{
+  const b=chassisLab();
+  assert.ok(connected(b));
+  const low=run(b),high=run(b,1,{7:1,13:1});
+  assert.ok(low.vz>high.vz*1.5);
+  assert.equal(high.parts[3].gear,4);
+  assert.ok(run(b,7,{7:1,13:1}).vz>run(b,7).vz);
+  const g=low.parts[3];
+  assert.ok(Math.abs(g.rpmPorts[0]*g.ratio-g.rpmPorts[1])<0.05);
+  assert.ok(Math.abs(g.portTorque[0]+g.portTorque[1]*g.ratio)<1e-6);
+});
+test("differential keeps mean speed and equal torque during a turn",()=>{
+  const b=chassisLab(),s=run(b,1,{7:1,9:1});
+  const diff=s.parts[4],[a,c,input]=diff.rpmPorts;
+  assert.ok(Math.abs(a-c)>10);
+  assert.ok(Math.abs((a+c)/2-input)<0.001);
+  assert.equal(diff.portTorque[0],diff.portTorque[1]);
+  assert.ok(diff.portTorque[0]>0);
+  b[3].dir=0;
+  assert.equal(mechanisms(b).nodes[2].issue,"noHub");
+  assert.ok(run(b).range<0.001);
+});
+test("unloaded output spins up and limits torque on the other side",()=>{
+  const b=chassisLab();
+  b.splice(14,2);
+  const s=run(b,2),[a,c]=s.parts[4].rpmPorts;
+  assert.ok(Math.abs(a-c)>100);
+  assert.ok(s.parts[4].portTorque[0]<1);
+  assert.ok(s.range<0.2);
+});
+test("spring loads support the build, damp a bump and settle at a new compression",()=>{
+  const b=chassisLab(),s=run(b,1,{});
+  const load=s.parts.reduce((v,p,i)=>v+(b[i].id===2?p.normal:0),0);
+  assert.ok(Math.abs(load-mechanisms(b).weight)<1e-5);
+  const bump=(x,z)=>({bump:x<0&&z<0?0.065:0});
+  const rest=s.parts[9];
+  assert.ok(Math.abs(rest.normal-rest.compression*parts[15].spring)<0.02);
+  const initial=run(b,1/240,{},s,bump).parts[9];
+  const settled=run(b,1,{},s,bump).parts[9];
+  assert.ok(initial.normal>settled.normal && settled.normal>rest.normal);
+  assert.ok(settled.compression>initial.compression && initial.compression>rest.compression);
+  assert.ok(settled.compression<=parts[15].travel);
+});
+test("brake gain changes stopping distance through the cockpit routes",()=>{
+  const b=chassisLab(),board=layout(b);
+  const brake=board.find(c=>c.keys[0]===" ");
+  assert.equal(brake.outputs.length,2);
+  const [full,half,off]=[1,0.5,0].map(gain=>{
+    brake.outputs.forEach(o=>o.gain=gain);
+    return stoppingTest(b,board,"w"," ");
+  });
+  assert.equal(full.entry,half.entry);
+  assert.ok(full.stopped&&half.stopped&&!off.stopped);
+  assert.ok(full.distance<half.distance && half.distance<off.distance);
+});
+test("a disconnected brake cannot decelerate the vehicle",()=>{
+  const b=loan();
+  b.push({id:16,pos:[0,1,-1],dir:0});
+  const coast=()=>run(b,2);
+  const braking=run(b,1,{16:1},coast());
+  assert.equal(braking.vz,run(b,1,{},coast()).vz);
+  assert.equal(braking.parts.at(-1).brakeTorque,0);
+});
+test("the selector shifts without changing the saved build",()=>{
+  const b=chassisLab(),board=layout(b),sim=testBench(b,board);
+  for(const [key,gear] of [["g",2],["g",3],["h",2],["h",1]]){
+    sim.input.key(key,true);
+    const frame=sim.advance(1/60);
+    assert.equal(frame.motion.parts[3].gear,gear);
+    sim.input.key(key,false);
+  }
+  assert.equal(b[1].board,undefined);
+});
