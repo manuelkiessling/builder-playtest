@@ -8,6 +8,7 @@ const common = {
 };
 const bindings = {
   workshop: {
+    cutaway: ["Toggle fairings", "x"],
     shelf: ["Switch parts tray", "t"],
     repeat: ["Repeat", "shift+p"],
     ...common,

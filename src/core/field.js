@@ -35,6 +35,28 @@ export function createField(blocks, map, names) {
   const actor = { x: 0, y: 0, z: 0, yaw: 0, seated: false, walking: false };
   const size = Math.max(2, ...blocks.map((b) => Math.hypot(...b.pos)));
   const rig = mechanisms(blocks);
+  // Sample the oriented footprint once per build. Keep each sample within
+  // the broad phase's one metre margin, including long tips and thin covers.
+  const hull = rig.metric
+    ? rig.nodes.flatMap(({ size: [w, h, d], i }) => {
+        const samples = [],
+          nx = Math.ceil(w / 0.6),
+          nz = Math.ceil(d / 0.6);
+        const [x, y, z] = blocks[i].pos;
+        for (let a = 0; a < nx; a++)
+          for (let b = 0; b < nz; b++) {
+            samples.push({
+              pos: [
+                x + w * ((a + 0.5) / nx - 0.5),
+                y + 0.5 - h / 2,
+                z + d * ((b + 0.5) / nz - 0.5),
+              ],
+              radius: Math.hypot(w / nx, d / nz) / 2,
+            });
+          }
+        return samples;
+      })
+    : blocks;
   const visited = new Set();
   let hit = 0,
     board,
@@ -73,10 +95,12 @@ export function createField(blocks, map, names) {
   function footFree(x, z) {
     return (
       free(x, z, height(x, z), 0.32) &&
-      !blocks.some((b) => {
+      !hull.some((b) => {
         if (b.pos[1] + s.y >= 1.8) return false;
         const p = point(b.pos);
-        return Math.hypot(x - p.x, z - p.z) < 0.92;
+        return (
+          Math.hypot(x - p.x, z - p.z) < (rig.metric ? b.radius + 0.32 : 0.92)
+        );
       })
     );
   }
@@ -189,9 +213,9 @@ export function createField(blocks, map, names) {
       if (!s.y) s.vy = Math.max(0, s.vy);
     }
     if (
-      blocks.some((b) => {
+      hull.some((b) => {
         const p = point(b.pos, axes);
-        return !free(p.x, p.z, floor + p.y, 0.58);
+        return !free(p.x, p.z, floor + p.y, b.radius ?? 0.58);
       })
     ) {
       Object.assign(s, old);

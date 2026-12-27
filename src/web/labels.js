@@ -61,6 +61,7 @@ export const partLabels = [
     "Disc brake",
     "Fit in line with a shaft or beside a wheel. Applies up to 54 N·m of braking torque.",
   ],
+  ["Fairing", "A passive shell with adjustable taper, surface and mass."],
 ].map(([name, info]) => ({ name, info }));
 export const goalLabels = [
   { name: "Cover ground", hint: "Move 12 m from the start.", unit: "m" },

@@ -1,3 +1,4 @@
+import { precisionMesh } from "./precision.js";
 import { benchView } from "./benchView.js";
 import * as T from "three";
 import { renderSize } from "./resolution.js";
@@ -43,7 +44,10 @@ export function workshopView(
   controls.maxPolarAngle = 1.42;
   controls.minPolarAngle = 0.12;
   controls.minZoom = 0.65;
-  controls.maxZoom = 6;
+  controls.maxZoom = 18;
+  let metric = false,
+    wide = false;
+  const owned = [];
   controls.enableDamping = true;
   controls.dampingFactor = 0.16;
   controls.mouseButtons.MIDDLE = T.MOUSE.PAN;
@@ -85,7 +89,11 @@ export function workshopView(
     controls.reset();
     camera.position.set(13, 17, 22);
     controls.target.set(0, 0.15, 0);
-    camera.zoom = 1;
+    camera.zoom = metric ? (wide ? 1.21 : 2.64) : 1;
+    if (metric) {
+      camera.position.set(17, 9, 21);
+      controls.target.set(0, 0.64, 0);
+    }
     camera.updateProjectionMatrix();
     controls.update();
   }
@@ -104,7 +112,13 @@ export function workshopView(
     const size = Math.floor(144 * Math.min(1.7, devicePixelRatio));
     renderer.setSize(size, size, false);
     const images = parts.map((p, id) => {
-      const obj = skin.module3(id);
+      const obj = p.shell
+        ? precisionMesh(
+            { id, m: { width: 1, height: 0.45, depth: 1, rake: 0.17 } },
+            skin,
+            owned,
+          )
+        : skin.module3(id);
       preview.add(obj);
       renderer.render(preview, pc);
       preview.remove(obj);
@@ -188,7 +202,16 @@ export function workshopView(
     const offset = camera.position.clone().sub(controls.target);
     controls.target.copy(node.position);
     camera.position.copy(controls.target).add(offset);
-    camera.zoom = Math.min(5, Math.min(camera.right, camera.top) / 2.8);
+    camera.zoom = metric
+      ? Math.min(
+          14,
+          Math.max(
+            3,
+            Math.min(camera.right, camera.top) /
+              (Math.max(...node.scale.toArray()) * 1.5),
+          ),
+        )
+      : Math.min(5, Math.min(camera.right, camera.top) / 2.8);
     camera.updateProjectionMatrix();
     controls.update();
     dirty = true;
@@ -201,7 +224,23 @@ export function workshopView(
   });
   let previewObj;
   let machine;
-  function rebuild({ blocks, supply, edit, moving, selected, dir, positions }) {
+  function rebuild({
+    blocks,
+    supply,
+    edit,
+    moving,
+    selected,
+    dir,
+    positions,
+    cutaway,
+    params,
+  }) {
+    if (!machine && blocks[0]?.m) {
+      metric = true;
+      wide = blocks.some((b) => Math.abs(b.pos[0]) > 2);
+      home();
+    }
+    for (const item of owned.splice(0)) item.dispose();
     dirty = true;
     renderer.shadowMap.needsUpdate = true;
     hoverPart();
@@ -230,8 +269,12 @@ export function workshopView(
           o.add(line);
         }
       }
-      if (i === moving) o.visible = false;
-      if (parts[id].directions > 1) {
+      if (i === moving || (cutaway && parts[id].shell && i !== edit))
+        o.visible = false;
+      if (
+        parts[id].directions > 1 &&
+        (!metric || (i === edit && !parts[id].shell))
+      ) {
         const a = arrow.clone();
         a.position.set(0, 0.12, 0.17);
         if (parts[id].ratios) {
@@ -249,9 +292,16 @@ export function workshopView(
         const t = group(ghosts, ...p);
         t.position.y += skin.mountHeight ?? 0.54;
         t.add(dot.clone(), border.clone());
+        if (metric) t.scale.setScalar(0.36);
         targets.push({ p, t });
       }
-      previewObj = skin.module3(selected);
+      previewObj = metric
+        ? precisionMesh(
+            { id: selected, dir, m: blocks[moving]?.m ?? params ?? {} },
+            skin,
+            owned,
+          )
+        : skin.module3(selected);
       previewObj.traverse((m) => {
         if (m.isMesh) {
           m.material = translucent;
@@ -301,10 +351,12 @@ export function workshopView(
     return [((p.x + 1) * innerWidth) / 2, ((1 - p.y) * innerHeight) / 2];
   }
   function nearest(e) {
-    let best = Math.max(
-        26,
-        ((innerWidth * camera.zoom) / (camera.right - camera.left)) * 0.48,
-      ),
+    let best = metric
+        ? 22
+        : Math.max(
+            26,
+            ((innerWidth * camera.zoom) / (camera.right - camera.left)) * 0.48,
+          ),
       j = -1;
     targets.forEach(({ t }, i) => {
       let [x, y] = screen(t.position),

@@ -145,6 +145,9 @@ export function step(
       apply(i, axial * x, m.lift, axial * z);
     }
   }
+  if (rig.metric)
+    for (let k = 0; k < 3; k++)
+      force[k] -= 0.5 * 1.225 * rig.drag[k] * local[k] * Math.abs(local[k]);
   const world = transform(axes, force);
   s.yawRate = limit(
     (wy + (dt * moment[1]) / inertia[1]) *
@@ -171,8 +174,8 @@ export function step(
   }
   const beforeX = s.vx,
     beforeZ = s.vz;
-  s.vx += dt * (world[0] / mass - s.vx * 0.14);
-  s.vz += dt * (world[2] / mass - s.vz * 0.14);
+  s.vx += dt * (world[0] / mass - s.vx * (rig.metric ? 0 : 0.14));
+  s.vz += dt * (world[2] / mass - s.vz * (rig.metric ? 0 : 0.14));
   groundStep(
     blocks,
     rig,
@@ -193,7 +196,7 @@ export function step(
     (1 - blend) * (s.az || 0) +
     (blend * (axes[2][0] * dx + axes[2][2] * dz)) / dt;
   s.angle += s.yawRate * dt;
-  s.vy += dt * (world[1] / mass - gravity - s.vy * 0.45);
+  s.vy += dt * (world[1] / mass - gravity - s.vy * (rig.metric ? 0 : 0.45));
   s.x += s.vx * dt;
   s.y += s.vy * dt;
   s.z += s.vz * dt;
