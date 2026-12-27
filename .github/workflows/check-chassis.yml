@@ -3,7 +3,7 @@ on:
   push:
     branches: [chassis-lab]
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
   check:
@@ -26,8 +26,17 @@ jobs:
           path: ${{ runner.temp }}/revision
           retention-days: 1
       - run: npm ci
+      - run: npx --yes prettier@3.6.2 --write src/core/catalog.js src/core/structure.js src/core/signals.js src/core/cockpit.js src/core/fixtures.js src/core/transmission.js src/core/mechanics.js src/core/ground.js src/core/dynamics.js src/web/labels.js src/web/commands.js src/web/expedition.js src/web/main.js src/web/wiring.js tools/feel-check.mjs tools/input-check.mjs index.html src/web/editor.js src/web/graphics.js src/web/trial.js src/web/mechanics.js src/web/pulse.js tools/mechanics-check.mjs src/web/instruments.js src/three/hardware.js src/web/theme.js src/web/resolution.js src/web/recovery.js src/web/boot.js src/three/yard/surfaces.js src/three/yard/world.js src/three/probe.js src/web/mechanics.css src/core/bench.js src/three/engineering.js src/three/machine.js src/core/simulation.js src/three/workshopView.js src/core/field.js src/world/coast.js src/web/storage.js test/mechanics.test.js test/architecture.test.js test/chassis.test.js tools/chassis-check.mjs package.json tools/visual-check.mjs tools/display-check.mjs tools/mobile-check.mjs
       - run: npm run build
       - run: npm test
+      - name: Save formatted sources and Pages build on test branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- src tools test package.json index.html docs
+          git diff --cached --stat | tail -10
+          git commit -m "Format changes and generate Pages assets"
+          git push origin HEAD:refs/heads/chassis-lab
       - run: npx playwright install --with-deps chromium > /dev/null
         if: always()
       - name: Browser checks
@@ -36,5 +45,6 @@ jobs:
           BUILT: '1'
         run: |
           status=0
-          for suite in chassis; do timeout 220 npm run check:$suite || status=1; done
+          for suite in chassis mechanics feel input; do timeout 220 npm run check:$suite || status=1; done
+          SKIN=yard timeout 310 npm run check:chassis || status=1
           exit "$status"

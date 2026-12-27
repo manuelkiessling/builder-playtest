@@ -1,3 +1,6 @@
+import {Group} from "three";
+import {skins,machineView} from "../src/three/index.js";
+import {load,persist} from "../src/web/storage.js";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {step,mechanisms,motion,layout,chassisLab,wingLab,stoppingTest,parts,loan,connected,testBench} from "../src/core/index.js";
@@ -117,4 +120,36 @@ test("braking transfers load from the rear wheels to the front",()=>{
   run(b,0.3,{16:1},s);
   assert.ok(s.parts[8].normal<rear && s.parts[10].normal>front);
   assert.ok(s.parts[6].brakeTorque<=parts[16].brake+1e-6);
+});
+
+for(const [name,skin] of Object.entries(skins))test(name+" displays output shaft rotation, travel and brake motion",()=>{
+  const b=chassisLab(),sim=testBench(b,layout(b));
+  const root=new Group();
+  const view=machineView(root,b,"field",sim.snapshot().supply,skin);
+  sim.input.key("w",true);
+  for(let i=0;i<60;i++)sim.advance(1/60);
+  sim.input.key("w",false);
+  sim.input.key(" ",true);
+  const frame=sim.advance(1/60);
+  view.present(frame.motion,frame.supply,1/60);
+  assert.notEqual(view.node(3).getObjectByName("output").rotation.x,0);
+  assert.notEqual(view.node(4).getObjectByName("pinion").rotation.z,0);
+  assert.ok(view.node(6).getObjectByName("padA").position.x<0.1);
+  assert.equal(view.node(8).position.y,0.5-frame.motion.parts[8].extension);
+  assert.equal(view.node(9).getObjectByName("piston").position.y,-frame.motion.parts[8].extension);
+  view.dispose();
+  assert.equal(root.children.length,0);
+});
+test("translate old instrument defaults once, preserving custom names and routes",t=>{
+  const memory=new Map();
+  const original=Object.getOwnPropertyDescriptor(globalThis,"localStorage");
+  Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{getItem:k=>memory.get(k),setItem:(k,v)=>memory.set(k,v)}});
+  t.after(()=>{if(original)Object.defineProperty(globalThis,"localStorage",original);else delete globalThis.localStorage});
+  const old={blocks:[{board:[{name:"Fahrt",type:"lever",keys:["q"],outputs:[{to:"abc"}]},{name:"My servo",type:"wheel"}]}]};
+  memory.set("build",JSON.stringify(old));
+  const value=load("build");
+  assert.deepEqual(value.blocks[0].board[0],{...old.blocks[0].board[0],name:"Throttle"});
+  assert.equal(value.blocks[0].board[1].name,"My servo");
+  persist("build",old);
+  assert.deepEqual(load("build"),old);
 });

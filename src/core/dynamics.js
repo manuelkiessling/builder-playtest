@@ -69,7 +69,10 @@ export function step(blocks, s, dt, signals, rig = mechanisms(blocks),surface) {
   s.light = 0;
   s.lift = 0;
   const data = nodes.map((n) => {
-    const drive = n.blocked ? 0 : demandFor(blocks[n.i], signals) * rate;
+    const request=demandFor(blocks[n.i], signals);
+    // A selector encodes a discrete position. Reduced supply must not
+    // silently downshift a gearbox or move its teeth with no actuator power.
+    const drive=n.blocked?0:n.spec.ratios?(rate>0?request:s.parts?.[n.i]?.drive??0):request*rate;
     const target = n.issue
       ? 0
       : ((n.spec.flap || 0) - (n.spec.steer || 0)) * drive * rad;

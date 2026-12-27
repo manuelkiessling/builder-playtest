@@ -639,7 +639,7 @@ parts.forEach((p, i) => {
   const b = document.createElement("button");
   b.innerHTML =
     "<span>" +
-    (i>=13?i-12:1+i%7) +
+    (i-trays.find(t=>i>=t.start&&i<t.start+t.count).start+1) +
     '</span><img draggable="false" src="' +
     thumbs[i] +
     '">' +

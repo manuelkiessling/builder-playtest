@@ -1,6 +1,6 @@
 # Werkfeld
 
-[Antrieb testen](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=antrieb) · [Flug testen](https://manuelkiessling.github.io/builder-playtest/?skin=bay&labor=flug) · [Bauteile, Montage, Steuerung und Gegenproben](MECHANIK.md)
+[Fahrwerk testen](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=fahrwerk) · [Antrieb testen](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=antrieb) · [Flug testen](https://manuelkiessling.github.io/builder-playtest/?skin=bay&labor=flug) · [Bauteile, Montage, Steuerung und Gegenproben](MECHANIK.md)
 
 [Bedienung für Maus, Tastatur und Touch](BEDIENUNG.md)
 
@@ -16,7 +16,7 @@ Ein Experiment mit frei kombinierbaren Modulen in einer dreidimensionalen Inselw
 
 Über die **p-Anzeige** oben lässt sich die Renderauflösung jederzeit zwischen 270p, 360p, 480p, 720p, 960p und 1080p wechseln. Die Einstellung gilt für beide Skins und wird im Browser gespeichert. Voreingestellt sind 960p am Desktop und 480p auf Mobilgeräten. Bei 16∶9 sind das 1706 × 960 oder 854 × 480 Pixel. Die kurze Bildseite ist auf die vorhandenen Gerätepixel begrenzt. Die Oberfläche bleibt in Bildschirmauflösung.
 
-An der Werkbank öffnet der Eintrag **Texturen …** im selben Menü die Messergebnisse und die Auswahl für die Werft. **Automatisch** prüft vor dem Laden die gemeldete Speichergröße, WebGL-Grenzen und einen kleinen Textur-Upload. Bei fehlender Speicherangabe wählt es auf Mobilgeräten vorsichtshalber kleinere Texturen. **Hoch** und **Speichersparend** überschreiben die Automatik. Die Auswahl lädt die Werkbank neu, damit jeweils nur ein Textursatz im Speicher liegt. Beide Stufen verwenden dieselben Modelle, Lichtquellen, Schatten, Spiegelungen, Bäume und Bildfilter.
+An der Werkbank öffnet der Eintrag **Textures …** im selben Menü die Messergebnisse und die Auswahl für die Werft. **Automatic** prüft vor dem Laden die gemeldete Speichergröße, WebGL-Grenzen und einen kleinen Textur-Upload. Bei fehlender Speicherangabe wählt es auf Mobilgeräten vorsichtshalber kleinere Texturen. **High** und **Low memory** überschreiben die Automatik. Die Auswahl lädt die Werkbank neu, damit jeweils nur ein Textursatz im Speicher liegt. Beide Stufen verwenden dieselben Modelle, Lichtquellen, Schatten, Spiegelungen, Bäume und Bildfilter.
 
 Nach abgebrochenem Werft-Start bietet der Tab einen Neustart mit 270p und kleinen Texturen an. Das überschreibt keine gespeicherte Einstellung. Die [Bucht](https://manuelkiessling.github.io/builder-playtest/?skin=bay) bleibt direkt erreichbar.
 
@@ -26,13 +26,13 @@ Wähle ein Ziel oder den freien Modus. Tippe auf die Fundstellen der Insel. Aus 
 
 Ziehe ein montiertes Teil direkt auf einen freien Anschluss. R und Umschalt+R drehen in beide Richtungen. Während des Ziehens geht das auch mit dem Mausrad. Mit G nimmst du ein Bauteil zum Versetzen auf, mit Q ein gleich ausgerichtetes Exemplar aus dem Vorrat. Umschalt beim Setzen hält das Modul für weitere Exemplare bereit. Esc bricht ab. Strg beziehungsweise ⌘ mit Z macht einen Schritt rückgängig, mit Umschalt und Z wiederholt ihn.
 
-Auf freier Fläche dreht Ziehen die Kamera, mit Alt auch über einem Teil. Das Mausrad zoomt, mittlere und rechte Maustaste verschieben die Ansicht. F fokussiert ein Teil, C setzt die Ansicht zurück. Mit T wechselst du zwischen Basis und Technik. Mit 1–7 wählst du ein Modul in der aktuellen Gruppe, die Leertaste startet den Schnelltest. Tab öffnet den Cockpitbau, Enter die Auswahl für die Spielwelt. Die Hilfe erreichst du mit ?.
+Auf freier Fläche dreht Ziehen die Kamera, mit Alt auch über einem Teil. Das Mausrad zoomt, mittlere und rechte Maustaste verschieben die Ansicht. F fokussiert ein Teil, C setzt die Ansicht zurück. Mit T wechselst du zwischen Basics, Engineering und Chassis. Mit 1–7 wählst du ein Modul in der aktuellen Gruppe, die Leertaste startet den Schnelltest. Tab öffnet den Cockpitbau, Enter die Auswahl für die Spielwelt. Die Hilfe erreichst du mit ?.
 
 Bei Touch ein Teil antippen, „Versetzen“ wählen und den Zielanschluss antippen. Ein Finger dreht die Ansicht. Zwei Finger verschieben und zoomen sie. Der Aufbau bleibt lokal im jeweiligen Browser gespeichert.
 
 ## Vom Prüfstand auf die Küstenstraße
 
-**Schnelltest** fordert vollen Antrieb und Licht bei neutraler Lenkung und Klappenstellung an. Für den Startlauf mit Tragflächen stehen bis zu zehn Sekunden zur Verfügung, sonst fünf Sekunden. **In die Welt** nutzt dasselbe Kraftmodell mit den Signalen des Sitzes. Du kannst einen Leihaufbau ausprobieren, ohne deinen Entwurf zu ändern.
+**Quick test** fordert vollen Antrieb und Licht bei neutraler Lenkung und Klappenstellung an. Für den Startlauf mit Tragflächen stehen bis zu zehn Sekunden zur Verfügung, sonst fünf Sekunden. **Enter world** nutzt dasselbe Kraftmodell mit den Signalen des Sitzes. Du kannst einen Leihaufbau ausprobieren, ohne deinen Entwurf zu ändern.
 
 Für eine erste eigene Fahrt setze ein Rad an jedes äußere Ende der vormontierten Wellen und einen Steuersitz auf den Akku. Lass über dem Sitz Platz. Die Sitzrichtung legt den Blick nach vorn fest. Nähere dich dem Sitz, steige mit E ein und wechsle mit C die Ansicht. Ziehen dreht den Blick. Auf dem Handy entsprechen die Bildschirmtasten den Tastatureingaben.
 
@@ -40,15 +40,15 @@ Für eine erste eigene Fahrt setze ein Rad an jedes äußere Ende der vormontier
 
 [17 Rotoren in der Bucht](https://manuelkiessling.github.io/builder-playtest/?skin=bay&labor=rotoren) · [17 Rotoren in der Werft](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=rotoren) · [Freiwilliger Spieltest](https://manuelkiessling.github.io/builder-playtest/?skin=bay&labor=rotoren&studie=1) · [Recherche und Messprotokoll](SPIELGEFUEHL.md)
 
-Das **Rotorlabor** findest du auch unter **In die Welt**. Es hat einen eigenen lokalen Speicherstand. Im Spieltest startest du immer mit einem frischen Labor und kannst das Ergebnis auf Wunsch als JSON herunterladen.
+Das **Rotor lab** findest du auch unter **Enter world**. Es hat einen eigenen lokalen Speicherstand. Im Spieltest startest du immer mit einem frischen Labor und kannst das Ergebnis auf Wunsch als JSON herunterladen.
 
-Öffne **Cockpit bauen** an der Werkbank oder drücke im Gelände Tab. Ohne eigenen Sitz bearbeitest du den Leihaufbau. Der Cockpitbau ist kostenlos. Auf dem Desktop stehen Maus und Tastatur im Mittelpunkt.
+Öffne **Edit cockpit** an der Werkbank oder drücke im Gelände Tab. Ohne eigenen Sitz bearbeitest du den Leihaufbau. Der Cockpitbau ist kostenlos. Auf dem Desktop stehen Maus und Tastatur im Mittelpunkt.
 
 1. Ziehe ein Instrument auf einen freien Platz. Du kannst es benennen, tauschen und wieder entfernen. Jede Reihe mit bis zu vier Instrumenten wird im Spiel zu einem umschaltbaren Pult. Die Tastatur wirkt über alle Pulte hinweg.
-2. Klicke unter **Eingaben** auf eine Taste und drücke die gewünschte Belegung. Entf löscht sie. C, E und Tab bleiben für Sicht, Interaktion und Cockpit reserviert. Mehrere Instrumente dürfen auf dieselbe Taste reagieren.
-3. Wähle ein Instrument und klicke direkt auf ein Modul oder ziehe das Kabel vom benannten Anschluss unten auf das Ziel. Mit Umschalt und Klick oder Auswahlrahmen markierst du mehrere Module. Für eine ganze Seite wählst du zum Beispiel **Links · 8** und **8 verbinden**. Links und rechts gelten vom Sitz aus. Rechtsklick trennt das gewählte Instrument vom Modul. Strg+Z macht eine Änderung rückgängig, Strg+Umschalt+Z wiederholt sie.
+2. Klicke unter **Inputs** auf eine Taste und drücke die gewünschte Belegung. Entf löscht sie. C, E und Tab bleiben für Sicht, Interaktion und Cockpit reserviert. Mehrere Instrumente dürfen auf dieselbe Taste reagieren.
+3. Wähle ein Instrument und klicke direkt auf ein Modul oder ziehe das Kabel vom benannten Anschluss unten auf das Ziel. Mit Umschalt und Klick oder Auswahlrahmen markierst du mehrere Module. Für eine ganze Seite wählst du zum Beispiel **Left · 8** und **Connect 8**. Links und rechts gelten vom Sitz aus. Rechtsklick trennt das gewählte Instrument vom Modul. Strg+Z macht eine Änderung rückgängig, Strg+Umschalt+Z wiederholt sie.
 4. Stelle das Signal und die Stärke ein. Negative Werte kehren die Wirkung um. Alle Beiträge werden vor der Begrenzung addiert. Motoren, Lenkmodule und Klappen erlauben −100 bis +100 Prozent, andere Verbraucher 0 bis 100 Prozent. Räder sind passiv. Auch die Energieanforderung folgt der Stärke.
-5. Drücke eine belegte Taste für den **Live-Test**, etwa R im Labor, oder klicke **Testen** und bediene die Instrumente mit der Maus. Bewege den Zeiger auf einen Anschluss, um die Quellen zu verfolgen. Esc wechselt zur Bearbeitung. Für einen direkten Vergleich drücke im Abschnitt **Vergleich** dieselbe Testtaste vor und nach einer Änderung. **Speichern & fahren** übernimmt das Pult und lädt die Küstenstraße.
+5. Drücke eine belegte Taste für den **Live test**, etwa R im Labor, oder klicke **Test** und bediene die Instrumente mit der Maus. Bewege den Zeiger auf einen Anschluss, um die Quellen zu verfolgen. Esc wechselt zur Bearbeitung. Für einen direkten Vergleich drücke im Abschnitt **Vergleich** dieselbe Testtaste vor und nach einer Änderung. **Save & launch** übernimmt das Pult und lädt die Küstenstraße.
 6. Steige mit E ein. Auf breiten Desktop-Bildschirmen startest du in der Ich-Perspektive. Ziehe die 3D-Instrumente direkt mit der Maus oder verwende die zugewiesenen Tasten. C wechselt die Sicht. In der Außenansicht und auf kleinen Displays erscheint eine kompakte Leiste.
 
 ### Drei Experimente
@@ -92,7 +92,7 @@ Node.js 22.12+ oder 24 verwenden. Mit npm ci installieren und npm run dev starte
 
 ### Browserprüfungen
 
-`npm run check:mechanics` prüft die beiden Labore, den Gruppenwechsel, den Prüfstand und die Welt. `SKIN=yard` verwendet die Werft.
+`npm run check:chassis` prüft das [Fahrwerk und die Bremsprobe](FAHRWERK.md). `npm run check:mechanics` prüft Antrieb und Flug, den Gruppenwechsel, den Prüfstand und die Welt. `SKIN=yard` verwendet die Werft.
 
 `npm run check:input` prüft die Desktop- und Touch-Abläufe mit Chromium. `BUILT=1` verwendet die Ausgabe in docs, `WEBKIT=1` führt den Touch-Teil mit installiertem Playwright-WebKit aus. Mit `SHOT` lässt sich ein Verzeichnis für Kontrollbilder angeben.
 
