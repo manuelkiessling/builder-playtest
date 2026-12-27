@@ -1,4 +1,4 @@
-#precision{position:fixed;right:2rem;top:6.25rem;width:16rem;max-height:calc(100dvh - 18rem);overflow:auto;scrollbar-width:thin;padding:1rem;background:#102533f5;color:#f7fbff;border:1px solid #a1ccde50;border-radius:1rem;box-shadow:0 12px 40px #0003;font-size:.84rem;line-height:1.35;accent-color:#66e6d3;font-variant-numeric:tabular-nums}
+#precision{position:fixed;right:2rem;top:6.25rem;width:16rem;max-height:calc(100dvh - 23rem);overflow:auto;scrollbar-width:thin;padding:1rem;background:#102533f5;color:#f7fbff;border:1px solid #a1ccde50;border-radius:1rem;box-shadow:0 12px 40px #0003;font-size:.84rem;line-height:1.35;accent-color:#66e6d3;font-variant-numeric:tabular-nums}
 .out #precision,body:has(.builder) #precision{display:none}
 [data-skin=yard] #precision{background:#171d1ff0;border-radius:.32rem;accent-color:#ff9757}
 #precision button{font-size:.77rem;box-shadow:none;padding:.46rem .58rem;color:inherit;background:#ffffff16;border-radius:.38rem}

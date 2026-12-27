@@ -343,7 +343,7 @@ function update() {
     s = stats(blocks);
   let need =
     moving >= 0 ? [0, 0, 0] : selected < 0 ? deficit : shortage(selected);
-  $("#labels").hidden = selected >= 0 && !need.some(Boolean);
+  $("#labels").hidden = (metric||selected>=0)&&!need.some(Boolean);
   if (selected >= 0 && !need.some(Boolean)) focusPart();
   else display.restoreZoom();
   $("#resources").innerHTML = stock
@@ -367,7 +367,7 @@ function update() {
     .forEach(
       (b, i) =>
         (b.onclick = () => {
-          home();
+          home();$("#labels").hidden=false;
           notify("Collect " + raw[i] + " → " + base[i]);
           badges[i].animate(
             [{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }],

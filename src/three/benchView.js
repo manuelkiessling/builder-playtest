@@ -1,3 +1,4 @@
+import {dimensions} from "../core/index.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { machineView } from "./machine.js";
@@ -38,13 +39,14 @@ export function benchView(
   const tracked = new T.Vector3();
   const canvas = renderer.domElement;
   const bounds = new T.Box3().setFromPoints(
-    blocks.map((b) => new T.Vector3(...b.pos)),
+    blocks.flatMap(b=>b.m?[-1,1].map(s=>new T.Vector3(...b.pos.map((v,i)=>v+s*dimensions(b)[i]/2))):[new T.Vector3(...b.pos)]),
   );
   const center = bounds
     .getCenter(new T.Vector3())
     .add(new T.Vector3(0, 0.5, 0));
   const span = bounds.getSize(new T.Vector3());
-  const targets = blocks
+  if(blocks[0]?.m)blocks.forEach((b,i)=>{if(initial.supply.modules[i].kind==="fairing")model.node(i).visible=false;});
+ const targets = blocks
     .map((b, i) => ({ b, i, node: model.node(i) }))
     .filter(({ b }) => active(b));
   const ray = new T.Raycaster(),
@@ -155,7 +157,10 @@ export function benchView(
   function pick(x, y) {
     cursor.set((2 * x) / width - 1, 1 - (2 * y) / height);
     ray.setFromCamera(cursor, camera);
-    let hit = ray.intersectObject(rig, true)[0]?.object;
+    let hit = ray.intersectObject(rig,true).find(({object})=>{
+ for(let p=object;p&&p!==rig;p=p.parent)if(!p.visible)return false;
+ return true;
+ })?.object;
     if (!hit) return;
     while (hit.parent !== rig) hit = hit.parent;
     return targets.find((t) => t.node === hit)?.i;

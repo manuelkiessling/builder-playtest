@@ -23,16 +23,16 @@ function loft(root,s,paint,trim,glass,owned){
  p.setXYZ(i,x*(1-.12*t-.19*Math.pow(2*z,6)),t*(1-s.slope*u*u)-.5,z*(1-2*s.rake*t));
  }
  geo.computeVertexNormals();
- const shell=new T.Mesh(geo,s.glass?glass:paint);
- shell.castShadow=!s.glass;shell.receiveShadow=true;root.add(shell);
- if(s.glass){
+ const shell=new T.Mesh(geo,s.finish===1?glass:s.finish===2?trim:paint);
+ shell.castShadow=s.finish!==1;shell.receiveShadow=true;root.add(shell);
+ if(s.finish===1){
  // Pillars and belt rail follow the tapered section, in local space.
  for(const side of [-1,1]){
  bar(root,trim,side*.479,-.467,0,.03,.066,.87);
  for(const z of [-.47,-.07,.47]){
- const end=new T.Vector3(side*(.425-.085*Math.pow(z*2,6)),.48-s.slope*(z+.5)**2,z*(1-2*s.rake)),
- start=new T.Vector3(side*(.49-.085*Math.pow(z*2,6)),-.48,z),mid=start.clone().lerp(end,.5),axis=end.sub(start);
- const beam=bar(root,trim,...mid.toArray(),.028,axis.length,.024);
+ const end=new T.Vector3(side*(.447-.085*Math.pow(z*2,6)),.48-s.slope*(z+.5)**2,z*(1-2*s.rake)),
+ start=new T.Vector3(side*(.506-.085*Math.pow(z*2,6)),-.48,z),mid=start.clone().lerp(end,.5),axis=end.sub(start);
+ const beam=bar(root,trim,...mid.toArray(),.04,axis.length,.029);
  beam.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize());
  }
  }
@@ -41,9 +41,9 @@ function loft(root,s,paint,trim,glass,owned){
 }
 export function precisionMesh(b,skin,owned){
  const s=specFor(b),root=new T.Group(),yard=!!skin.lens;
- const paint=material(yard?0xb24221:0xf95422,yard?.52:.18,.29);
+ const paint=material(yard?0xac391b:0xf95422,yard?.52:.18,.29);
  const trim=material(0x1b2530,.55),rim=material(yard?0xb9b7ac:0xe2edff,.74,.27),rubber=material(0x11151b,0,.87);
- const glass=material(yard?0x284858:0x358fa6,.26,.13,.61);
+ const glass=material(yard?0x162632:0x358fa6,.26,.13,.71);
  switch(s.kind){
  case "fairing":loft(root,s,paint,trim,glass,owned);break;
  case "lamp":
@@ -81,6 +81,7 @@ export function precisionMesh(b,skin,owned){
  bar(root,trim,0,0,0,1,1,1,.05);
  for(let k=-2;k<=2;k++)bar(root,rim,0,.49,k*.17,.83,.04,.05);
  break;
+ case "suspension":root.add(skin.module3(b.id));disc(root,trim,0,.088,1);break;
  case "beam":bar(root,trim,0,0,0,1,1,1,.07);break;
  default:root.add(skin.module3(b.id));
  }

@@ -4,7 +4,7 @@ import {
   wingLab,
   mechanisms,
   parts,
-  seatOf,
+  seatOf,specFor,
 } from "../core/index.js";
 export const labs = {
  road:{label:"Road · Fine",build:roadLab,hint:"W/S drive · A/D steer · G/H shift · Space brake"},
@@ -109,7 +109,7 @@ export function telemetry(blocks) {
         "Gear " +
           (g?.gear ?? 1) +
           " · " +
-          (g?.ratio ?? parts[blocks[gear].id].ratios[0]) +
+          +((g?.ratio??specFor(blocks[gear]).ratios[0]).toFixed(2)) +
           ":1",
       );
     }

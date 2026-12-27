@@ -16,7 +16,7 @@ export const tuning = {
   gearbox:{finalDrive:[1,5,.1,3.8]},
   suspension:{spring:[8000,80000,1000,32000],damping:[200,6500,100,2400],travel:[.06,.32,.01,.16]},
   brake:{brake:[150,2400,50,1250]},
-  fairing:{width,height,depth,rake:[0,.48,.01,.08],slope:[0,.7,.01,.04],glass:[0,1,1,0],inset:[0,2,.01,0]}
+  fairing:{width,height,depth,rake:[0,.48,.01,.08],slope:[0,.7,.01,.04],finish:[0,2,1,0],inset:[0,2,.01,0]}
 };
 export const parameters=b=>tuning[parts[b.id].kind]??{};
 const specs = new WeakMap();
@@ -28,7 +28,7 @@ export function specFor(b){
  for(const [k,[min,max,,def]] of Object.entries(parameters(b))){
  const v=b.m[k]; param[k]=Number.isFinite(v)?Math.max(min,Math.min(max,v)):def;
  }
- const {width:w,height:h,depth:d,radius:r,span,force,torque,incidence,chord,finalDrive,glass,rake,slope}=param;
+ const {width:w,height:h,depth:d,radius:r,span,force,torque,incidence,chord,finalDrive,finish,rake,slope}=param;
  let value={...base,...param,param};
  function size(a,b,c,mass,drag=.08){Object.assign(value,{size:[a,b,c],mass,drag});}
  switch(base.kind){
@@ -50,7 +50,7 @@ export function specFor(b){
  case 'differential':size(.32,.24,.3,32);break;
  case 'suspension':size(.16,.36,.19,11);value.axle='through';break;
  case 'brake':size(.08,.27,.27,9);break;
- case 'fairing':size(w,h,d,2*(w*h+w*d+h*d)*(glass?7:5.2)*(1-.3*rake-.2*slope),.36-.4*rake-.18*slope);break;
+ case 'fairing':size(w,h,d,2*(w*h+w*d+h*d)*(finish===1?7:finish===2?2.3:4.2)*(1-.3*rake-.2*slope),.36-.4*rake-.18*slope);break;
  }
  specs.set(b,{source:b.m,value});return value;
 }

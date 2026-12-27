@@ -86,8 +86,8 @@ export function machineView(root, blocks, mode, initial, skin) {
       const { extension = 0, rpmPorts, drive: command } = supply.modules[i];
       if (kind === "wheel") o.position.y = drive.baseY - extension;
       if (drive.coil) {
-        drive.coil.scale.y = 1 + extension / 0.68;
-        drive.piston.position.y = -extension;
+        const travel=extension/o.scale.y;drive.coil.scale.y=1+travel/.68;
+ drive.piston.position.y=-travel;
       }
       if (drive.padA) {
         drive.padA.position.x = 0.1 - 0.025 * (command || 0);

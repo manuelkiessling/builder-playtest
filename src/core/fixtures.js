@@ -103,10 +103,16 @@ export function roadLab(){
  }
  }
  const sill=mount(17,frame,4,{width:1.28,height:.53,depth:4.34,rake:.035,inset:.25,slope:0},[0,0,-.05]);
- const deck=mount(17,sill,4,{width:1.78,height:.19,depth:4.31,rake:.05,slope:.4});
+ const deck=mount(17,sill,4,{width:1.82,height:.19,depth:4.36,rake:.027,slope:.22});
  mount(17,sill,4,{width:1.76,height:.51,depth:1.58,inset:.51,rake:.02,slope:0});
- const glass=mount(17,deck,4,{width:1.58,height:.48,depth:2.68,rake:.27,glass:1,slope:0},[0,0,-.16]);
+ mount(17,sill,5,{width:1.78,height:.075,depth:1.58,finish:2,slope:0});
+ const glass=mount(17,deck,4,{width:1.58,height:.48,depth:2.68,rake:.27,finish:1,slope:0},[0,0,-.16]);
  mount(17,glass,4,{width:1.4,height:.06,depth:1.32,rake:.08,slope:.1});
+ for(const end of [0,2]){
+ const cap=mount(17,sill,end,{width:1.74,height:.48,depth:.57,inset:.56,rake:.04,slope:0},[0,.01,0],end);
+ mount(17,cap,end,{width:1.12,height:.14,depth:.05,finish:2,rake:.07,slope:0},[0,.06,0],end);
+ mount(17,cap,5,{width:1.75,height:.08,depth:.56,finish:2,slope:0});
+ }
  for(const sign of [-1,1]){
  mount(4,deck,0,{},[sign*.58,-.045,0]);
  mount(4,deck,2,{},[sign*.58,-.03,0],2);
@@ -134,8 +140,8 @@ export function airLab(){
  const leg=mount(0,body,5,{width:.14,height:.31,depth:.15},[-.225,0,1.58]);
  const hub=mount(9,leg,1,{steer:15},[0,-.15,0]);
  mount(2,hub,1,{radius:.25,width:.11});
- const skin=mount(17,body,4,{width:.94,height:.76,depth:5.54,inset:.61,rake:.1,slope:.48});
- mount(17,skin,4,{width:.89,height:.72,depth:2.63,rake:.3,glass:1,slope:0},[0,0,.55]);
- mount(17,boom,4,{width:.38,height:.36,depth:2.39,inset:.3,rake:.18,slope:.28});
+ const skin=mount(17,body,4,{width:1.04,height:.91,depth:5.96,inset:.69,rake:.085,slope:.18});
+ mount(17,skin,4,{width:.89,height:.65,depth:2.63,rake:.3,finish:1,slope:0},[0,0,.55]);
+ mount(17,boom,4,{width:.4,height:.46,depth:2.39,inset:.3,rake:.18,slope:.28});
  return finish();
 }

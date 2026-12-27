@@ -2,8 +2,8 @@ import {mechanisms,parameters,specFor,dimensions,dirs,resolveMounts} from "../co
 import {parts} from "./labels.js";
 import {issues} from "./mechanics.js";
 import "./precision.css";
-const units={torque:"N·m",brake:"N·m",spring:"N/m",damping:"N·s/m",power:"kW",force:"N",incidence:"°",steer:"°",flap:"°",finalDrive:"×",rake:"",slope:"",glass:""};
-const titles={glass:"Glazing",width:"Width",height:"Height",depth:"Length",steer:"Steering lock",flap:"Deflection",spring:"Spring rate",finalDrive:"Final drive",rake:"Taper",inset:"Recess",slope:"Nose drop",force:"Thrust"};
+const units={torque:"N·m",brake:"N·m",spring:"N/m",damping:"N·s/m",power:"kW",force:"N",incidence:"°",steer:"°",flap:"°",finalDrive:"×",rake:"",slope:"",finish:""};
+const titles={finish:"Finish",width:"Width",height:"Height",depth:"Length",steer:"Steering lock",flap:"Deflection",spring:"Spring rate",finalDrive:"Final drive",rake:"Taper",inset:"Recess",slope:"Nose drop",force:"Thrust"};
 export function precisionPanel({select,tune,mirror,focus,toggle}){
  const el=document.createElement("section");el.id="precision";document.body.append(el);
  let pair=true;
@@ -47,7 +47,7 @@ export function precisionPanel({select,tune,mirror,focus,toggle}){
  const [min,max,step]=range;
  Object.assign(input,{type:"range",id:"tune-"+k,min,max,step,value});
  caption.htmlFor=input.id;
- input.oninput=()=>out.textContent=k==="glass"?(+input.value?"Glass":"Metal"):input.value+" "+unit;
+ input.oninput=()=>out.textContent=k==="finish"?["Paint","Glass","Trim"][+input.value]:input.value+" "+unit;
  input.oninput();input.onchange=()=>{if(tune(index,send(+input.value),pair)){input.value=value;input.oninput();}};
  }
  for(const [k,range] of Object.entries(parameters(b)))control(k,titles[k]??k[0].toUpperCase()+k.slice(1),range,spec.param[k],v=>({[k]:v}));
