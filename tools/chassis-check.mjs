@@ -40,14 +40,14 @@ try {
   await page.goto(url.href);
   await loc("#shelf").waitFor();
   assert.equal(await loc("html").getAttribute("lang"), "en");
-  assert.equal(await loc("nav [data-part]:visible").count(), 4);
-  assert.match(await loc("#plan").innerText(), /Chassis/i);
+  assert.equal(await loc("nav [data-part]:visible").count(), 5);
+  assert.match(await loc("#plan").innerText(), /Road/i);
   console.log("Chassis tray OK");
   await shot("chassis");
   await key("Tab");
   await loc(".port").first().waitFor();
-  assert.equal(await loc(".port").count(), 6);
-  await loc('[data-slot="3"]').click();
+  assert.equal(await loc(".port").count(), 12);
+  await loc('[data-slot="4"]').click();
   await loc(".pulses button").first().click();
   assert.match(await loc(".result").innerText(), /Stopped in/);
   console.log(await loc(".result").innerText());

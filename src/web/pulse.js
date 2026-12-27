@@ -20,21 +20,25 @@ export function pulsePanel(blocks, getBoard) {
       (c) => c.type === "lever" && c.outputs.some((o) => actuators.has(o.to)),
     )?.keys[0];
     const flight = blocks.some((b) => parts[b.id].area);
+    const takeoff = flight && !!blocks[0]?.m && control.type === "stick";
     const seconds =
       throttle &&
       ["wheel", "stick"].includes(control.type) &&
       !keys.includes(throttle)
-        ? flight
-          ? 6
-          : 2
+        ? takeoff
+          ? 24
+          : flight
+            ? 6
+            : 2
         : 0;
     if (seconds) {
       box.querySelector("small").textContent = "03 · Test in motion";
-      box.querySelector("p").textContent =
-        seconds +
-        " s on " +
-        keyLabel(throttle) +
-        " to accelerate, then steer for 1 s with the throttle held.";
+      box.querySelector("p").textContent = takeoff
+        ? "Apply thrust for up to 24 s. Test for 1 s after lift-off."
+        : seconds +
+          " s on " +
+          keyLabel(throttle) +
+          " to accelerate, then steer for 1 s with the throttle held.";
     }
     const wired = (cap) =>
       control.outputs.some((o) =>
@@ -73,9 +77,13 @@ export function pulsePanel(blocks, getBoard) {
           const frame = pulse(blocks, getBoard(), [key], {
             preload: seconds ? [throttle] : [],
             seconds,
+            takeoff,
           });
           const angle = Math.round((frame.turn * 180) / Math.PI);
           summary = [
+            ...(takeoff && seconds && !Number.isFinite(frame.airborneAt)
+              ? ["No lift-off"]
+              : []),
             ...(wired("ratios")
               ? ["Gear " + frame.motion.parts.find((m) => m.gear)?.gear]
               : []),

@@ -2,9 +2,13 @@
 
 [Werkstatt in der Werft](https://manuelkiessling.github.io/builder-playtest/?skin=yard) · [Werkstatt in der Bucht](https://manuelkiessling.github.io/builder-playtest/?skin=bay) · [Rotorlabor](https://manuelkiessling.github.io/builder-playtest/?skin=bay&labor=rotoren)
 
+## Drei Zoomstufen in derselben Werkstatt
+
+„My build“ öffnet den eigenen Aufbau. „Road“ und „Air“ öffnen umbaubare Beispiele. In der Übersicht kannst du eine Baugruppe komplett aus Einzelteilen montieren. Zeige auf eine Gruppe im rechten Bereich, um die Vorschau zu sehen. Nach einem Klick gehört jedes Teil zur Maschine. Mit F am Bauteil oder mit Doppelklick öffnest du die Baugruppe und anschließend das Detail. In der Detailansicht sind auch die direkten Nachbarn sichtbar. Mit Esc gehst du eine Stufe zurück, mit C zur Gesamtansicht. X blendet die Verkleidung aus.
+
 ## Ein Teil, zwei Wege
 
-Ziehe ein bereits montiertes Rad auf einen anderen Anschluss. Drehe es unterwegs mit R oder dem Mausrad. Erst wenn du es loslässt, ändert sich die Maschine. Einmal Rückgängig bringt das Rad einschließlich seiner Ausrichtung an den alten Ort. Für dasselbe Manöver kannst du auch auf das Rad zeigen, G drücken, R drücken und den Zielpunkt anklicken. Auch mit Touch gibt es genau diesen zweiten Weg über das ausgewählte Rad, „Versetzen“, die Drehtaste und den Zielpunkt.
+Ziehe ein bereits montiertes Rad auf einen anderen Anschluss. Drehe es unterwegs mit R oder dem Mausrad. Erst wenn du es loslässt, ändert sich die Maschine. Einmal Rückgängig bringt das Rad einschließlich seiner Ausrichtung an den alten Ort. Für dasselbe Manöver kannst du auch auf das Rad zeigen, G drücken, R drücken und den Zielpunkt anklicken. Auch mit Touch gibt es genau diesen zweiten Weg über das ausgewählte Rad, „Move“, die Drehtaste und den Zielpunkt.
 
 **Die Reihenfolge entscheidet.** Beim Drehen hat das Teil in der Hand Vorrang. Mit leerer Hand gilt das Teil unter dem Mauszeiger, sonst das ausgewählte Teil. Ein heller Rahmen zeigt, worauf du zeigst. Die Auswahl bleibt gelb. Während du platzierst, zeigt das transparente Modell die künftige Pose. Orange weist auf Probleme wie fehlenden Bodenkontakt oder eine verdeckte Öffnung hin. Solche Versuche sind erlaubt. Rot bedeutet, dass Material für die Montage fehlt.
 
@@ -16,16 +20,16 @@ Ziehe ein bereits montiertes Rad auf einen anderen Anschluss. Drehe es unterwegs
 | --- | --- | --- |
 | Zwischen Basics, Engineering und Chassis wechseln | T | Letzte Kachel in der Modulleiste |
 | Etwas Neues montieren | 1–7 und Anschluss anklicken oder aus der Leiste ziehen | Modul, dann Anschluss antippen |
-| Ein Teil versetzen | Direkt ziehen oder G und Ziel anklicken | Teil → Versetzen → Ziel |
+| Ein Teil versetzen | Direkt ziehen oder G und Ziel anklicken | Teil → Move → Ziel |
 | Ausrichtung durchschalten | R, zurück mit ⇧ R. Beim Ziehen Mausrad, sonst ⇧ und Mausrad | Beide gebogenen Pfeile in der Werkzeugleiste |
 | Gleiches Teil aufnehmen | Q am Bauteil oder ⇧ D | Teil → Symbol mit zwei Rechtecken |
-| Mehrere Exemplare setzen | Beim Setzen ⇧ halten oder mit ⇧ P die Serie umschalten | „Serie“ aktivieren, Ziele antippen |
+| Mehrere Exemplare setzen | Beim Setzen ⇧ halten oder mit ⇧ P die Serie umschalten | „Repeat“ aktivieren, Ziele antippen |
 | Ausbauen | Entf oder Rückschritt bei leerer Hand | Teil → Papierkorb |
 | Verwerfen | Esc oder Rechtsklick. Bei direktem Ziehen auch außerhalb der Anschlüsse loslassen | × |
 | Rückgängig und Wiederholen | Strg Z und Strg ⇧ Z, auch Strg Y. Auf dem Mac ⌘ statt Strg | Die zwei Verlaufspfeile rechts |
 | Ansicht drehen | Auf freier Fläche ziehen, mit Alt auch über einem Bauteil | Mit einem Finger ziehen |
 | Verschieben und zoomen | Mittlere oder rechte Taste ziehen, Mausrad zum Zoomen | Zwei Finger parallel bewegen oder spreizen |
-| Teil fokussieren und zurück | F am Teil, C zur Ausgangsansicht | Teil → Fokus, dann Kamera rechts |
+| Baugruppe und Detail öffnen | F oder Doppelklick, Esc zurück, C zur Übersicht | Teil → Branch → Detail, zurück über den Pfeil |
 | Ziel und Material | B öffnet Ziele, Fundstelle anklicken | Bauziel und Fundstelle antippen |
 | Cockpit und Welt | Tab öffnet den Editor, Enter die Auswahl für die Spielwelt | Cockpit bauen und In die Welt |
 | Hilfe | ? oder F1 | Fragezeichen |

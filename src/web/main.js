@@ -1,10 +1,11 @@
+import { focusStack } from "./scope.js";
 import { precisionPanel } from "./precision.js";
 import { workshopInput } from "./workshopInput.js";
 import { construction } from "./construction.js";
 import { shortcut } from "./commands.js";
 import "./input.css";
 import "./mechanics.css";
-import { labs, issues, describe } from "./mechanics.js";
+import { labs, issues, describe, workspaceId } from "./mechanics.js";
 import { textureSettings } from "./graphics.js";
 import { resolutionControl } from "./resolution.js";
 import { configure } from "./editor.js";
@@ -23,7 +24,9 @@ import {
   stats,
   blocked,
   shortage as missingFor,
-  sockets,
+  guidePoints,
+  kitDraft,
+  importGrid,
   launchIssue,
 } from "../core/index.js";
 import { raw, base, parts, goals } from "./labels.js";
@@ -82,7 +85,7 @@ const display = workshopView($("#world"), skin, {
   resolution: Number(resolution.value),
   canvas: graphics.canvas,
 });
-const { canvas, home, focusPart, renderer } = display;
+const { canvas, renderer } = display;
 watchContext(canvas);
 let thumbs = display.reskin(skin);
 function reskin() {
@@ -94,65 +97,148 @@ function reskin() {
 }
 bindSwitch($("#skin"), reskin);
 const query = new URL(location.href).searchParams;
-const labId = query.get("labor");
-const example = Object.hasOwn(labs, labId) ? labs[labId] : null;
-const template = example
-  ? { goal: 3, stock: [40, 40, 40], won: [], blocks: example.build() }
-  : undefined;
-const previousFlight = labId === "flug" && query.get("stand") === "1";
-const saveKey = !example
-  ? "werkfeld2"
-  : labId === "flug" && !previousFlight
-    ? "technik-2-flug"
-    : "technik-1-" + labId;
-const legacyFlight =
-  labId === "flug" && !previousFlight && load("technik-1-flug");
+const labId = workspaceId(query.get("labor")),
+  example = labs[labId];
+const template = {
+  goal: 3,
+  stock: [40, 40, 40],
+  won: [],
+  blocks: example.build(),
+};
+const saveKey = "technik-1-" + labId;
 const shop = createWorkshop(load(saveKey) ?? template);
-const metric = !!template?.blocks[0].m;
+const scope = focusStack();
 let cutaway = false;
-function toggle() {
-  if (metric) {
-    cutaway = !cutaway;
-    if (cutaway && parts[state.blocks[build.hand.edit]?.id]?.shell)
-      build.idle();
-    update();
+const earlier = [
+  ["werkfeld2", "My build"],
+  ["technik-1-antrieb", "Drive"],
+  ["technik-1-fahrwerk", "Chassis"],
+  ["technik-2-flug", "Flight"],
+  ["technik-1-flug", "First flight"],
+].filter(([key]) => load(key)?.blocks?.length);
+function archives() {
+  const items = [];
+  for (const [key, name] of earlier) {
+    const source = load(key),
+      converted = importGrid(source);
+    if (converted)
+      items.push([
+        "Import " + name,
+        () => {
+          shop.reset(converted);
+          home();
+          notify("Imported a copy · Check alignment before driving");
+        },
+      ]);
+    items.push([
+      "Download " + name + " JSON",
+      () => {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(
+          new Blob([JSON.stringify(source, null, 2)], {
+            type: "application/json",
+          }),
+        );
+        a.download = key + ".json";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      },
+    ]);
   }
+  modal(
+    "Earlier builds",
+    "<p>Import replaces the current build and can be undone. Original saves are preserved. Check dimensions and wiring after import. Only builds that fit can be imported.</p>",
+    items,
+  );
 }
-const panel = metric
-  ? precisionPanel({
-      toggle,
-      place,
-      preview: (i, patch, pair) => {
-        const draft = shop.tune(i, patch, pair, true);
-        rebuild(Array.isArray(draft) ? draft : state.blocks);
-        return Array.isArray(draft) ? null : problems[draft];
-      },
-      focus: (i) => display.framePart(i),
-      select: (i) => {
-        build.inspect(i);
-        update();
-      },
-      tune: (i, p, pair) => change(shop.tune(i, p, pair)),
-      mirror: (i) => change(shop.mirror(i)),
-    })
-  : null;
+function home() {
+  scope.clear();
+  build.idle();
+  update();
+  display.home();
+}
+function inspect(i) {
+  if (build.hand.selected >= 0) {
+    build.anchor(i);
+    update();
+    return;
+  }
+  if (
+    i >= 0 &&
+    scope.read(state.blocks).keys &&
+    !scope.read(state.blocks).keys.has(state.blocks[i].m.key)
+  )
+    return zoom(i, "branch");
+  build.inspect(i);
+  update();
+}
+function zoom(i, level) {
+  if (i < 0 || !state.blocks[i] || build.hand.selected >= 0) return;
+  scope.open(state.blocks, i, level);
+  build.inspect(i);
+  update();
+  display.frameScope(scope.read(state.blocks));
+}
+function back() {
+  scope.back();
+  build.idle();
+  update();
+  display.frameScope(scope.read(state.blocks));
+}
+function assemble(i, name) {
+  const error = shop.assemble(i, name);
+  if (error) return change(error);
+  scope.clear();
+  build.idle();
+  change(null, 680);
+  display.frameScope(scope.read(state.blocks));
+}
+function showKit(i, name) {
+  if (!name) return display.kitPreview();
+  const d = kitDraft(state, i, name);
+  if (!d.error) display.kitPreview(d.blocks.slice(d.start));
+}
+function toggle() {
+  cutaway = !cutaway;
+  if (cutaway && parts[state.blocks[build.hand.edit]?.id]?.shell) {
+    scope.clear();
+    build.idle();
+    display.home();
+  }
+  update();
+}
+const panel = precisionPanel({
+  assemble,
+  showKit,
+  home,
+  back,
+  hover: (i, p) => {
+    display.hover(i ?? undefined);
+    display.showTarget(p);
+  },
+  toggle,
+  place,
+  preview: (i, patch, pair) => {
+    const draft = shop.tune(i, patch, pair, true);
+    rebuild(Array.isArray(draft) ? draft : state.blocks);
+    return Array.isArray(draft) ? null : problems[draft];
+  },
+  focus: zoom,
+  select: inspect,
+  tune: (i, p, pair) => change(shop.tune(i, p, pair)),
+  mirror: (i) => change(shop.mirror(i)),
+});
 const trays = [
   { name: "Basics", start: 0, count: 7 },
   { name: "Engineering", start: 7, count: 6 },
-  { name: "Chassis", start: 13, count: metric ? 5 : 4 },
+  { name: "Chassis", start: 13, count: 5 },
 ];
-let page =
-  labId === "fahrwerk" || labId === "road"
-    ? 2
-    : labId === "blank"
-      ? 0
-      : example
-        ? 1
-        : 0;
+let page = labId === "road" ? 2 : labId === "air" ? 1 : 0;
 function labLinks() {
   return (
     '<div class="labs">' +
-    [["", "My build"], ...Object.entries(labs).map(([k, v]) => [k, v.label])]
+    Object.entries(labs)
+      .map(([k, v]) => [k, v.label])
       .map(([key, title]) => {
         const url = new URL(location.href);
         url.searchParams.delete("studie");
@@ -161,7 +247,7 @@ function labLinks() {
         else url.searchParams.delete("labor");
         return (
           "<a " +
-          ((example ? labId : "") === key ? 'aria-current="page" ' : "") +
+          (labId === key ? 'aria-current="page" ' : "") +
           'href="' +
           (url.search || "?") +
           '">' +
@@ -171,11 +257,7 @@ function labLinks() {
       })
       .join("") +
     "</div>" +
-    (legacyFlight
-      ? '<a class="previousFlight" href="?skin=' +
-        (query.get("skin") === "yard" ? "yard" : "bay") +
-        '&labor=flug&stand=1">Open previous flight build</a>'
-      : "")
+    (earlier.length ? '<button id="archives">Earlier builds</button>' : "")
   );
 }
 const build = construction(shop);
@@ -193,7 +275,10 @@ function saveBoard(blocks) {
 }
 function historyStep(action) {
   if (!shop[action]()) return;
-  cancel();
+  scope.clear();
+  build.idle();
+  update();
+  display.frameScope(scope.read(state.blocks));
   sound(340);
 }
 function sound(hz = 560) {
@@ -255,7 +340,7 @@ function choose() {
 const key = (id) => "<kbd>" + shortcut("workshop", id) + "</kbd>";
 function help() {
   const rows = [
-    ...(metric ? [["X", "Cutaway · hide or restore fairings"]] : []),
+    ["X", "Cutaway · hide or restore fairings"],
     ["T", "Cycle through parts trays"],
     ["1 – 7", "Pick up a part"],
     ["Drag", "Move a part · Release to attach"],
@@ -276,9 +361,7 @@ function help() {
   ];
   modal(
     "Controls",
-    (metric
-      ? '<p><b>Precision</b> · Select a mount, pick a part from the tray, then click a dot or a face. Change dimensions and offsets in the inspector. A red warning means the edit cannot fit.</p><p><b>Rolling gear</b> · Insert suspension, brakes and steering hubs in line between a shaft and a wheel. Ports must touch at their centres. Mirror a branch attached to the centre line to build the other side. Tune both sides together or switch off the checkbox.</p><p><b>Flight</b> · Face wings forward and attach a control surface at the rear. Set incidence on the wing. Balance the centre of lift against your payload.</p><p><b>Shells</b> · The chassis tray includes a passive fairing. Use recess to cover mechanical parts, then choose glass, trim or paint.</p><div class="keyList">'
-      : '<p>Collect scrap metal, copper ore and rubber. Add a wheel at each end of the starter frame and a seat above the battery.</p><p><b>Drive</b> · Connect the motor, shafts and wheels side by side with parallel arrows. Fit steering hubs beside the wheels.</p><p><b>Chassis</b> · Follow the gearbox arrow from input to output. Feed the differential from behind. Fit brakes on shafts and suspension above wheels. Wire a selector to the gearbox and a momentary switch to the brakes.</p><p><b>Flight</b> · Point thrusters and wings forward. Place control surfaces behind the wings. Add free-rolling wheels to keep the frame off the runway.</p><p>Click a part to highlight connected mechanisms. Each lab saves separately.</p><div class="keyList">') +
+    '<p><b>Build</b> · Hover a kit to preview it, then click to fit its parts. Select a beam or battery to build on it. T changes trays.</p><p><b>Explore</b> · Double-click a part or press F to work on its branch. F again opens the part. Esc steps back, C fits the whole build. X hides the panels.</p><p><b>Fit</b> · Pick a part from the tray, select its support, then click a lit socket. Inline parts can be inserted along a shaft. Connections snap to their axes. Use the mount rail for structural adjustments.</p><div class="keyList">' +
       rows
         .map(
           ([keys, label]) =>
@@ -305,7 +388,7 @@ $("#reset").onclick = () =>
       "Start over",
       () => {
         shop.reset(template);
-        cancel();
+        cutaway = false;
         home();
       },
     ],
@@ -329,6 +412,8 @@ function shortage(id) {
   return missingFor(state.stock, id);
 }
 const problems = {
+  interface:
+    "These ports do not match. Rotate the part or choose a different support.",
   collision: "Parts overlap. Move the mount or change the dimensions.",
   overhang: "The mounting faces no longer overlap.",
   invalid: "Outside the adjustment range.",
@@ -350,15 +435,28 @@ function select(id) {
   return change(build.take(id));
 }
 function cancel() {
-  display.restoreZoom();
+  if (build.hand.selected < 0 && scope.read(state.blocks).branch != null)
+    return back();
+  if (build.hand.selected >= 0 && build.hand.anchor >= 0) {
+    const a = build.hand.anchor;
+    build.inspect(a);
+    update();
+    return;
+  }
   build.idle();
   update();
 }
 function place(pos, repeat = false) {
   const issue = build.drop(pos, repeat);
   if (issue) return change(issue);
-  if (build.hand.selected < 0) display.restoreZoom();
+
+  const fresh = shop.snapshot().blocks;
+  const next = fresh[build.hand.edit];
+  if (next && scope.read(fresh).branch != null)
+    scope.open(fresh, build.hand.edit, "part");
   change(null, 360);
+  if (next && scope.read(fresh).branch != null)
+    display.frameScope(scope.read(fresh));
   setTimeout(() => sound(780), 75);
   const snapped = state.blocks.findIndex((b) => same(pos, b.pos));
   if (snapped >= 0) display.snap(snapped);
@@ -378,9 +476,8 @@ function update() {
     s = stats(blocks);
   let need =
     moving >= 0 ? [0, 0, 0] : selected < 0 ? deficit : shortage(selected);
-  $("#labels").hidden = (metric || selected >= 0) && !need.some(Boolean);
-  if (selected >= 0 && !need.some(Boolean)) focusPart();
-  else display.restoreZoom();
+  $("#labels").hidden = !need.some(Boolean);
+
   $("#resources").innerHTML = stock
     .map(
       (n, i) =>
@@ -418,9 +515,9 @@ function update() {
     g.name +
     icon(ChevronDown) +
     "</button><p>" +
-    (example && goal === 3
+    (goal === 3
       ? example.label +
-        " · Tab to test" +
+        (seatOf(blocks) ? " · Tab to test" : "") +
         (seatOf(blocks)?.board ? "" : " · " + example.hint)
       : g.hint +
         (g.metric && !won.includes(goal)
@@ -468,6 +565,7 @@ function update() {
     '<div class="diagnostics">' + describe(blocks) + "</div>" + labLinks(),
   );
   input.bind($("#plan button"), "goal");
+  if ($("#archives")) $("#archives").onclick = archives;
   badges.forEach((b, i) => b.classList.toggle("needed", need[i] > 0));
   $("#shelf").innerHTML =
     "<span>T</span>" + icon(Layers) + trays[(page + 1) % trays.length].name;
@@ -549,13 +647,25 @@ function update() {
     input.bind(wiring, "cockpit");
     $("#context").prepend(wiring);
   }
-  panel?.(blocks, edit, cutaway, build.hand);
+  panel(blocks, edit, cutaway, build.hand, scope.read(blocks), state);
   rebuild();
   input.refresh();
 }
 
 function rebuild(blocks = state.blocks) {
   const { edit, selected, moving, dir } = build.hand;
+  const view = scope.read(blocks),
+    hand = build.hand;
+  const positions =
+    selected < 0
+      ? []
+      : blocks.flatMap((p, i) =>
+          (hand.anchor >= 0 && hand.anchor !== i) ||
+          (view.keys && !view.keys.has(p.m.key)) ||
+          (cutaway && parts[p.id].shell)
+            ? []
+            : guidePoints(blocks, hand, i),
+        );
   display.rebuild({
     blocks,
     supply: outputs(blocks),
@@ -563,7 +673,9 @@ function rebuild(blocks = state.blocks) {
     moving,
     selected,
     dir,
-    positions: selected >= 0 ? sockets(blocks, moving, build.hand) : [],
+    positions,
+    scope: view,
+    anchor: hand.anchor,
     cutaway,
     params: build.hand.params,
   });
@@ -599,7 +711,9 @@ function paint(point, hit, carrying) {
       ? "Drag to an attachment point"
       : selected < 0
         ? name
-        : "";
+        : name
+          ? "Mount on " + name
+          : "";
   if (result) display.previewStatus(result);
   cue.hidden = !point || !text || point.pointerType === "touch";
   if (!cue.hidden) {
@@ -634,12 +748,7 @@ const input = workshopInput({
     collect,
     place,
     cancel,
-    inspect(i) {
-      display.restoreZoom();
-      build.inspect(i);
-      if (!metric) notify(parts[state.blocks[i].id].info);
-      update();
-    },
+    inspect,
     move(i) {
       if (i >= 0) change(build.move(i));
     },
@@ -657,11 +766,8 @@ const input = workshopInput({
       if (build.hand.selected >= 0) return cancel();
       if (i >= 0) change(build.remove(i), 240);
     },
-    focus(i) {
-      if (i >= 0) display.framePart(i);
-    },
+    focus: zoom,
     restore(before) {
-      display.restoreZoom();
       build.restore(before);
       update();
     },
@@ -684,7 +790,6 @@ for (const id of ["undo", "redo", "home", "help", "cockpit"])
   input.bind($("#" + id), id);
 input.bind($("#deploy"), "launch");
 parts.forEach((p, i) => {
-  if (!metric && p.shell) return;
   const b = document.createElement("button");
   b.innerHTML =
     "<span>" +
@@ -694,7 +799,7 @@ parts.forEach((p, i) => {
     '">' +
     p.name;
   b.title =
-    (metric ? p.name : p.info) +
+    p.name +
     " · " +
     p.cost
       .map((n, j) => (n ? n + " × " + base[j] : ""))
@@ -723,7 +828,11 @@ function checkGoal(motion) {
 let field = null;
 const savedDemo = load("loanBoard");
 const lab = load("rotorLab") ?? rotorLab();
-const demo = savedDemo?.length === loan().length ? savedDemo : loan();
+const previousDemo = savedDemo?.length === loan().length ? savedDemo : loan();
+const demo = previousDemo[0]?.m
+  ? previousDemo
+  : (importGrid({ blocks: previousDemo }) ?? importGrid({ blocks: loan() }))
+      .blocks;
 function saveDemo() {
   persist("loanBoard", demo);
 }
@@ -765,7 +874,9 @@ function openLab(study = false) {
 }
 function enter(blocks, borrowed) {
   if (!borrowed) saveBoard(blocks);
-  cancel();
+  scope.clear();
+  build.idle();
+  update();
   input.release();
   display.enable(false);
   last = performance.now();
@@ -795,7 +906,6 @@ function enter(blocks, borrowed) {
       display.enable(true);
       if (display.skin !== skin) reskin();
       home();
-      update();
     },
   });
 }

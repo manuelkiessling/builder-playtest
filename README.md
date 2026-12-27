@@ -1,8 +1,8 @@
 # Werkfeld
 
-**Präzisionsmontage** · [Road](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=road) · [Air](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=air) · [Blank](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=blank) · [Montage, Quellen und Messreihen](PRECISION.md)
+**Werkstatt** · [My build](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=blank) · [Road](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=road) · [Air](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=air) · [Montage, Quellen und Messreihen](PRECISION.md)
 
-[Fahrwerk testen](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=fahrwerk) · [Antrieb testen](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=antrieb) · [Flug testen](https://manuelkiessling.github.io/builder-playtest/?skin=bay&labor=flug) · [Bauteile, Montage, Steuerung und Gegenproben](MECHANIK.md)
+Alle drei Speicherplätze benutzen denselben Baukasten. Mit F oder Doppelklick vom gesamten Aufbau zur Baugruppe und weiter zum Detail wechseln. Esc geht einen Schritt zurück. C zeigt die ganze Maschine. X blendet die Verkleidung aus.
 
 [Bedienung für Maus, Tastatur und Touch](BEDIENUNG.md)
 
@@ -36,7 +36,7 @@ Bei Touch ein Teil antippen, „Versetzen“ wählen und den Zielanschluss antip
 
 Teste deine Steuerung mit Tab im Cockpit. Ziele werden bei eigenen Aufbauten auf dem Prüfstand und in der Welt erkannt. **Enter world** nutzt dasselbe Kraftmodell mit den Signalen des Sitzes. Du kannst einen Leihaufbau ausprobieren, ohne deinen Entwurf zu ändern.
 
-Für eine erste eigene Fahrt setze ein Rad an jedes äußere Ende der vormontierten Wellen und einen Steuersitz auf den Akku. Lass über dem Sitz Platz. Die Sitzrichtung legt den Blick nach vorn fest. Nähere dich dem Sitz, steige mit E ein und wechsle mit C die Ansicht. Ziehen dreht den Blick. Auf dem Handy entsprechen die Bildschirmtasten den Tastatureingaben.
+Für die erste Fahrt in **My build** rechts „Steering axle“, „Powered axle“ und „Pilot seat“ anklicken. Die Vorschau zeigt beim Überfahren die Einzelteile. Nach dem Einbau lassen sich alle 24 Teile einzeln prüfen. Lass über dem Sitz Platz. Die Sitzrichtung legt den Blick nach vorn fest. Nähere dich dem Sitz, steige mit E ein und wechsle mit C die Ansicht. Ziehen dreht den Blick. Auf dem Handy entsprechen die Bildschirmtasten den Tastatureingaben.
 
 **Orientierung** · Die Karte links oben zeigt Norden oben und die Blick- oder Fahrtrichtung in Grad. Mit Umschalt + M oder einem Klick öffnest du die Übersicht. Esc schließt sie. Die Steuerung bleibt aktiv. Auf den letzten 80 Metern vor dem Kartenrand erscheint die Entfernung zur Grenze. Beim Fliegen wird die Steig- oder Sinkgeschwindigkeit angezeigt.
 
@@ -63,7 +63,7 @@ Das **Rotor lab** findest du auch unter **Enter world**. Es hat einen eigenen lo
 
 ### Drei Experimente
 
-- **Lenken während der Fahrt** · Im Antriebslabor D im Stand testen, dann W dazu halten. Beide Lenkmodule markieren und die Stärke halbieren. Mit W + D im Vergleich prüfen, wie sich die Kurve verändert.
+- **Lenken während der Fahrt** · In Road D im Stand testen, dann W dazu halten. Beide Lenkmodule markieren und die Stärke halbieren. Mit W + D im Vergleich prüfen, wie sich die Kurve verändert.
 - **Ein Steuerknüppel für zwei Achsen** · Im Fluglabor die Längsachse mit den beiden hinteren Klappen und die Querachse mit den äußeren Klappen verbinden. Die beiden äußeren Klappen erhalten entgegengesetzte Vorzeichen.
 - **Lichtstufen.** Verbinde einen Stufenschalter mit einem oder mehreren Strahlern. „Stellung“ liefert 0, ein Drittel, zwei Drittel oder volle Leistung. „Nur Stufe 2“ aktiviert ausschließlich die zweite Position.
 
