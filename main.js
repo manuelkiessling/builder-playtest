@@ -19,7 +19,15 @@ import {
   X,
   Zap,
 } from "lucide";
-import { V, group, setup, landscape, sites, module3 } from "./art.js";
+import {
+  V,
+  group,
+  setup,
+  landscape,
+  sites,
+  module3,
+  rollWheel,
+} from "./art.js";
 import {
   raw,
   base,
@@ -832,7 +840,15 @@ function loop(t) {
     let power = stats(state.blocks).rate;
     state.blocks.forEach((b, i) => {
       let o = rig.children[i];
-      if (b.id === 2) o.children[0].rotation.y = sim.t * 9 * power;
+      if (b.id === 2 && b.pos[1] === 0 && sim.y <= 0.01) {
+        rollWheel(
+          o,
+          sim.x - rig.position.x,
+          sim.z - rig.position.z,
+          rig.rotation.y,
+          sim.angle,
+        );
+      }
       if (b.id === 5 && !blocked(state.blocks, b))
         o.children[0].rotation.y = sim.t * 20 * power;
       if (b.id === 3 && o.userData.flame)

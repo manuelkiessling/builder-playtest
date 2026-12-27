@@ -55,6 +55,20 @@ const ink = 0x203142,
   orange = 0xff6821,
   mint = 0x41ffe1,
   black = 0x142331;
+const wheelRadius = 0.5;
+export function rollWheel(module, dx, dz, oldYaw, newYaw) {
+  // Project chassis travel onto this wheel's forward axis, including its
+  // extra travel around the turn centre when the chassis changes heading.
+  const yaw = (oldYaw + newYaw) / 2;
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw);
+  const x = c * dx - s * dz + module.position.z * (newYaw - oldYaw);
+  const z = s * dx + c * dz - module.position.x * (newYaw - oldYaw);
+  const forward = V(0, 0, 1).applyQuaternion(module.quaternion);
+  const distance = x * forward.x + z * forward.z;
+  module.getObjectByName("axle").rotation.x += distance / wheelRadius;
+}
+
 export function module3(id) {
   let g = new T.Group();
   if (id < 2) {
@@ -77,7 +91,10 @@ export function module3(id) {
     }
   }
   if (id === 2) {
-    let wheel = group(g);
+    // Keep the cylinder alignment separate from rotation about local X.
+    const axle = group(g);
+    axle.name = "axle";
+    let wheel = group(axle);
     wheel.rotation.z = Math.PI / 2;
     tube(wheel, black, 0, 0, 0, 0.47, 0.59, 0.47, 28);
     for (let i = 0; i < 22; i++) {
@@ -85,9 +102,9 @@ export function module3(id) {
       box(
         wheel,
         ink,
-        0.467 * Math.sin(a),
+        (wheelRadius - 0.033) * Math.sin(a),
         0,
-        0.467 * Math.cos(a),
+        (wheelRadius - 0.033) * Math.cos(a),
         0.106,
         0.62,
         0.066,
