@@ -1,8 +1,7 @@
 import { issues, telemetry } from "./mechanics.js";
 import { press } from "./pointer.js";
 import {
-  active,
-  specFor,
+  active,specFor,
   connectTargets,
   relativeToSeat,
   seatOf,
@@ -232,7 +231,7 @@ export function wiring(
           ? list[0].label + " · " + list[0].position
           : list.length + " parts selected";
     if (list.length && list.every((p) => p.kind === list[0].kind)) {
-      const spec = specFor(list[0].b);
+      const spec=specFor(list[0].b);
       const unit = spec.ratios
         ? "Positions 0–3 select gears 1–4"
         : spec.brake
@@ -246,14 +245,7 @@ export function wiring(
                 : spec.force
                   ? spec.force + " N thrust"
                   : "";
-      if (
-        list.some(
-          (p) =>
-            JSON.stringify(specFor(p.b).param) !== JSON.stringify(spec.param),
-        )
-      )
-        description.textContent += " · Different part settings";
-      else if (unit)
+      if(list.some(p=>JSON.stringify(specFor(p.b).param)!==JSON.stringify(spec.param)))description.textContent+=" · Different part settings";else if (unit)
         description.textContent +=
           " · " + unit + (list.length > 1 ? " per part" : "");
     }

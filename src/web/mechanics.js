@@ -1,31 +1,15 @@
 import {
-  loan,
-  roadLab,
-  airLab,
-  precisionBlank,
+  loan,roadLab,airLab,precisionBlank,
   chassisLab,
   wingLab,
   mechanisms,
   parts,
-  seatOf,
-  specFor,
+  seatOf,specFor,
 } from "../core/index.js";
 export const labs = {
-  road: {
-    label: "Road · Fine",
-    build: roadLab,
-    hint: "W/S drive · A/D steer · G/H shift · Space brake",
-  },
-  air: {
-    label: "Air · Fine",
-    build: airLab,
-    hint: "W thrust · ↓ pitch up · ↑ pitch down · A/D roll",
-  },
-  blank: {
-    label: "Blank · Fine",
-    build: precisionBlank,
-    hint: "Select a face to start building",
-  },
+ road:{label:"Road · Fine",build:roadLab,hint:"W/S drive · A/D steer · G/H shift · Space brake"},
+ air:{label:"Air · Fine",build:airLab,hint:"W thrust · ↓ pitch up · ↑ pitch down · A/D roll"},
+ blank:{label:"Blank · Fine",build:precisionBlank,hint:"Select a face to start building"},
   antrieb: {
     label: "Drive",
     build: loan,
@@ -125,7 +109,7 @@ export function telemetry(blocks) {
         "Gear " +
           (g?.gear ?? 1) +
           " · " +
-          +(g?.ratio ?? specFor(blocks[gear]).ratios[0]).toFixed(2) +
+          +((g?.ratio??specFor(blocks[gear]).ratios[0]).toFixed(2)) +
           ":1",
       );
     }

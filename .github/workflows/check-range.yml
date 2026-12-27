@@ -26,9 +26,10 @@ jobs:
           path: ${{ runner.temp }}/revision
           retention-days: 1
       - run: npm ci
-      - run: npx --yes prettier@3.6.2 --write src/core/catalog.js src/core/index.js src/core/assembly.js src/core/structure.js src/core/mechanics.js src/core/ground.js src/core/dynamics.js src/core/bench.js src/core/fixtures.js src/core/workshop.js src/web/construction.js src/web/labels.js src/web/mechanics.js src/three/precision.js src/three/machine.js src/three/fieldView.js src/three/workshopView.js src/web/precision.js src/web/precision.css src/web/main.js src/web/commands.js package.json tools/precision-check.mjs src/web/wiring.js src/three/benchView.js src/core/field.js test/precision.test.js
+      - run: npx --yes prettier@3.6.2 --write src/core/catalog.js src/core/index.js src/core/assembly.js src/core/structure.js src/core/mechanics.js src/core/ground.js src/core/dynamics.js src/core/bench.js src/core/fixtures.js src/core/workshop.js src/web/construction.js src/web/labels.js src/web/mechanics.js src/three/precision.js src/three/machine.js src/three/fieldView.js src/three/workshopView.js src/web/precision.js src/web/precision.css src/web/main.js src/web/commands.js package.json tools/precision-check.mjs src/web/wiring.js src/three/benchView.js src/core/field.js test/precision.test.js tools/trim-study.mjs
       - run: npm run build
       - run: npm test
+      - run: npm run study:trim
       - name: Save formatted sources and Pages build on test branch
         run: |
           git config user.name "github-actions[bot]"
