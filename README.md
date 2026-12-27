@@ -16,11 +16,27 @@ Ein Finger dreht die Ansicht. Zwei Finger verschieben und zoomen sie. Am PC funk
 
 Für eine erste eigene Fahrt setze ein Rad an jedes Ende des Startträgers und einen Steuersitz auf den Akku. Lass über dem Sitz Platz. Die Sitzrichtung legt den Blick nach vorn fest. Nähere dich dem Sitz, steige mit E ein und wechsle mit C die Ansicht. Ziehen dreht den Blick. Auf dem Handy entsprechen die Bildschirmtasten den Tastatureingaben.
 
-Unter **Signale** kannst du für jeden Verbraucher eine oder mehrere der acht verfügbaren Eingaben auswählen. Grün bedeutet vorwärts bzw. aktiv, Orange rückwärts und Grau getrennt. „Halten“ mischt die aktiven Eingaben. „Schalter“ hält den letzten Befehl, bis du erneut drückst. Beim Aussteigen, Öffnen der Belegung oder Fokusverlust werden alle Ausgänge ausgeschaltet. Auf der Tastatur öffnet Tab die Belegung.
+## Cockpit bauen
 
-Beim ersten Aufbau bekommt jedes Rad W und S anhand seiner Orientierung. Ein Rad rechts vom Schwerpunkt kann bei A vorwärts laufen, während das linke rückwärts läuft. Das Drehmoment aus beiden Kräften dreht den Aufbau. Lösche beide A-Verbindungen und beobachte den Unterschied. Alternativ lege A auf eine seitliche Düse. Wenn du eine Belegung übernimmst, bleibt sie beim Versetzen eines Teils erhalten. Mit „Aus der Anordnung ableiten“ erstellst du einen neuen Vorschlag.
+Öffne **Cockpit bauen** an der Werkbank oder drücke im Gelände Tab. Ohne eigenen Sitz bearbeitest du den Leihaufbau. Der Cockpitbau ist kostenlos. Auf dem Desktop stehen Maus und Tastatur im Mittelpunkt.
 
-Folge dem Pfeil, halte an und steige aus. Gehe zu Fuß zum gelben Terminal und nimm mit E sechs Bausteine auf. Jede Station ist pro Ausflug einmal nutzbar. Zurücksetzen versetzt dich und deinen Aufbau zum Start. Die Rückkehr zur Werkbank beendet den Ausflug. Eigene Belegungen, Aufbau und Bauvorräte bleiben im Browser gespeichert. Standort, Schaltzustand und Änderungen am Leihaufbau verfallen.
+1. Ziehe ein Instrument auf einen freien Platz. Du kannst es benennen, tauschen und wieder entfernen. Jede Reihe mit bis zu vier Instrumenten wird im Spiel zu einem umschaltbaren Pult. Die Tastatur wirkt über alle Pulte hinweg.
+2. Klicke unter **Eingaben** auf eine Taste und drücke die gewünschte Belegung. Entf löscht sie. C, E und Tab bleiben für Sicht, Interaktion und Cockpit reserviert. Mehrere Instrumente dürfen auf dieselbe Taste reagieren.
+3. Pro Instrument kannst du beliebig viele **Ausgänge** verbinden. Wähle das Modul, die auszuwertende Stellung und die Stärke. Negative Werte kehren die Wirkung um. Alle Beiträge werden vor der Begrenzung addiert. Räder erlauben −100 bis +100 Prozent, andere Verbraucher 0 bis 100 Prozent. Auch die Energieanforderung folgt der Stärke.
+4. **Ausprobieren** zeigt die Wirkung in Echtzeit. Esc wechselt zurück zur Bearbeitung. Strg+Z macht eine Änderung rückgängig. **Speichern & fahren** übernimmt das Pult und lädt die Küstenstraße.
+5. Steige mit E ein. Auf breiten Desktop-Bildschirmen startest du in der Ich-Perspektive. Ziehe die 3D-Instrumente direkt mit der Maus oder verwende die zugewiesenen Tasten. C wechselt die Sicht. In der Außenansicht und auf kleinen Displays erscheint eine kompakte Leiste.
+
+### Drei Experimente
+
+- **Gleichlauf und Lenken.** Ein Regler wirkt auf beide Räder. Das Lenkrad wirkt auf eines positiv und auf das andere negativ. Stelle beim Regler „Position halten“ ein und prüfe, ob dir die Lenkung leichter fällt. Zum Anhalten den Regler wieder auf null schieben.
+- **Ein Steuerknüppel für zwei Achsen.** Verbinde die Vorwärtsachse mit beiden Rädern und die Querachse mit umgekehrtem Vorzeichen auf einer Seite. Entferne vorher die bisherigen Verbindungen, falls sie auf dieselben Tasten reagieren.
+- **Lichtstufen.** Verbinde einen Stufenschalter mit einem oder mehreren Strahlern. „Stellung“ liefert 0, ein Drittel, zwei Drittel oder volle Leistung. „Nur Stufe 2“ aktiviert ausschließlich die zweite Position.
+
+Regler, Drehregler, Lenkrad und Stick können zurückfedern, ihre Stellung behalten oder sich per Tastendruck in Zehn-Prozent-Schritten bewegen. „Bei Zunahme“ und „Bei Abnahme“ wirken, während sich der Hauptwert verändert. Kippschalter rasten ein oder arbeiten als Taster. Beim Aussteigen, Öffnen des Editors oder Fokusverlust werden die Betriebswerte zurückgesetzt.
+
+Die Belegung bleibt beim Versetzen eines Moduls erhalten. Neu gebaute Module müssen bei einem gespeicherten Pult von Hand verbunden werden. „Vorschlag laden“ erzeugt einen neuen Ausgangspunkt. Die Konfiguration des eigenen Sitzes und die des Leihaufbaus sind getrennt im Browser gespeichert.
+
+Folge dem Pfeil, halte an und steige aus. Gehe zu Fuß zum gelben Terminal und nimm mit E sechs Bausteine auf. Jede Station ist pro Ausflug einmal nutzbar. Zurücksetzen versetzt dich und deinen Aufbau zum Start. Die Rückkehr zur Werkbank beendet den Ausflug.
 
 ## Was wir prüfen wollen
 
@@ -44,7 +60,8 @@ Ein sinnvoller nächster Versuch wäre eine Pumpe. Sie benötigt denselben Strom
 Node.js 22.12+ oder 24 verwenden. Mit npm ci installieren und npm run dev starten. npm test prüft das Domänenmodell. npm run build schreibt die statische Ausgabe mit relativen Pfaden nach docs. Quellcode und aktualisiertes docs gemeinsam auf main pushen. GitHub Pages veröffentlicht main /docs.
 
 - model.js enthält Regeln und Simulation ohne Browserabhängigkeiten.
-- signals.js schlägt Tastenbelegungen vor und mischt Moduleingaben.
+- signals.js schlägt Tastenbelegungen vor. cockpit.js berechnet Instrumentenwerte und Ausgangssignale.
+- editor.js und instruments.js implementieren Editor und Bedienflächen. hardware.js modelliert die 3D-Instrumente.
 - expedition.js enthält die Eingaben, den Sitzwechsel und die Nutzung in der Welt.
 - coast.js erzeugt Küstengebiet, Hindernisse und Spielfigur.
 - art.js erzeugt die Insel und die Geometrie der Module in Three.js.

@@ -1,0 +1,95 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { loan, seatOf } from "./signals.js";
+import { layout, controller, instrument, identify } from "./cockpit.js";
+function fixture(type) {
+  const blocks = loan();
+  identify(blocks);
+  const c = instrument(type, 0);
+  const wheel = blocks[4];
+  c.outputs.push({ to: wheel.uid, gain: 1, source: "axis" });
+  const ctl = controller([c], blocks);
+  return { c, ctl, advance: (dt = 0.1) => ctl.advance(dt).get(wheel) };
+}
+test("throttle and steering add before clamping and reset safely", () => {
+  const b = loan(),
+    board = layout(b),
+    ctl = controller(board, b);
+  ctl.key("w", true);
+  ctl.key("a", true);
+  ctl.advance(0.25);
+  assert.equal(ctl.signals.get(b[4]), 1);
+  assert.equal(ctl.signals.get(b[5]), 0);
+  ctl.key("w", false);
+  ctl.advance(0.25);
+  assert.equal(ctl.signals.get(b[5]), -1);
+  ctl.reset();
+  ctl.advance(0.1);
+  assert.equal(ctl.signals.get(b[4]), 0);
+});
+test("continuous, stepped and self-centering keyboard inputs", () => {
+  const { c, ctl, advance } = fixture("lever");
+  ctl.key("w", true);
+  assert.equal(advance(), 0.085);
+  ctl.key("w", false);
+  assert.equal(advance(), 0.085);
+  c.mode = "spring";
+  assert.equal(advance(), 0);
+  c.mode = "step";
+  ctl.key("s", true);
+  ctl.key("s", true);
+  assert.equal(advance(), -0.1);
+  ctl.key("s", false);
+  ctl.key("s", true);
+  assert.equal(advance(), -0.2);
+});
+test("two-axis stick and independent directional outputs", () => {
+  const { c, ctl, advance } = fixture("stick");
+  c.outputs[0].source = "side";
+  c.outputs[0].gain = -0.5;
+  ctl.key("d", true);
+  ctl.key("w", true);
+  assert.equal(advance(0.25), -0.5);
+  assert.equal(ctl.values.get(c).y, 1);
+  c.outputs[0].source = "left";
+  assert.equal(advance(), 0);
+  c.outputs[0].source = "pos";
+  assert.equal(advance(), -0.5);
+});
+test("stage gate can trigger only on position 2", () => {
+  const { c, ctl, advance } = fixture("stages");
+  c.outputs[0].source = "two";
+  for (const expected of [0, 1, 0, 0]) {
+    ctl.key("r", true);
+    ctl.key("r", false);
+    assert.equal(advance(), expected);
+  }
+});
+test("rotary movement and switch latch", () => {
+  const { c, ctl, advance } = fixture("dial");
+  c.outputs[0].source = "rising";
+  ctl.key("r", true);
+  assert.equal(advance(), 1);
+  ctl.key("r", false);
+  assert.equal(advance(), 0);
+  const sw = fixture("toggle");
+  sw.ctl.key("f", true);
+  sw.ctl.key("f", false);
+  assert.equal(sw.advance(), 1);
+  sw.ctl.key("f", true);
+  assert.equal(sw.advance(), 0);
+});
+test("wiring survives saving and moving, and never jumps to a replacement", () => {
+  const b = loan();
+  seatOf(b).board = layout(b);
+  const restored = JSON.parse(JSON.stringify(b));
+  const wheel = restored.splice(4, 1)[0];
+  restored.push({ ...wheel, pos: [-3, 0, 0] });
+  let c = controller(layout(restored), restored);
+  c.key("w", true);
+  assert.equal(c.advance(0.3).get(restored.at(-1)), 1);
+  restored[restored.length - 1] = { id: 2, pos: [-3, 0, 0], dir: 0 };
+  c = controller(layout(restored), restored);
+  c.key("w", true);
+  assert.equal(c.advance(0.3).get(restored.at(-1)), 0);
+});

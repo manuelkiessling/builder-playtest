@@ -1,111 +1,13 @@
 import * as T from "three";
 import { coast, character, height, bounds, stations } from "./coast.js";
 import { parts, blocked, step, stats, dirs } from "./model.js";
-import {
-  seatOf,
-  keys,
-  keyName,
-  command,
-  mixer,
-  active,
-  suggest,
-} from "./signals.js";
-import { V, module3, rollWheel, box, group } from "./art.js";
+import { seatOf, keys, keyName } from "./signals.js";
+import { V, module3, rollWheel, group } from "./art.js";
+import { configure } from "./editor.js";
+import { layout, controller, keyboard } from "./cockpit.js";
+import { mountPanel, writeValue } from "./instruments.js";
+import { hardware, disposeHardware } from "./hardware.js";
 const $ = (s) => document.querySelector(s);
-const clamp = (x, a, b) => Math.max(a, Math.min(x, b));
-const label = (b, i) => parts[b.id].name + " " + (i + 1);
-function location(b, seat) {
-  const [x, y, z] = b.pos.map((v, i) => v - seat.pos[i]);
-  const [fx, , fz] = dirs[seat.dir],
-    left = x * fz - z * fx,
-    front = x * fx + z * fz;
-  return [
-    left > 0 ? "links" : left < 0 ? "rechts" : "",
-    front > 0 ? "vorn" : front < 0 ? "hinten" : "",
-    y > 0 ? "oben" : y < 0 ? "unten" : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
-function showDialog(html, close) {
-  const dialog = document.createElement("dialog");
-  document.body.append(dialog);
-  dialog.classList.add("mapping");
-  dialog.innerHTML = html;
-  dialog.onclose = () => {
-    dialog.remove();
-    close();
-  };
-  dialog.showModal();
-}
-export function configure(blocks, done) {
-  let maps = mixer(blocks).map((m) => ({ ...m }));
-  let modes = blocks.map((b) => b.toggle ?? !!parts[b.id].light);
-  const rows = blocks
-    .map((b, i) =>
-      !active(b)
-        ? ""
-        : '<section><button class="mode" data-mode="' +
-          i +
-          '"></button><b>' +
-          label(b, i) +
-          "</b> <small>" +
-          location(b, seatOf(blocks)) +
-          '</small><div class="matrix">' +
-          keys
-            .map(
-              (k) =>
-                '<button data-index="' + i + '" data-key="' + k + '"></button>',
-            )
-            .join("") +
-          "</div></section>",
-    )
-    .join("");
-  showDialog(
-    "<small>Steuersitz · Signale</small><h2>Steuerung belegen</h2><p>Tippe pro Modul auf die gewünschten Tasten. Ein zweiter Tipp schaltet Räder auf Rückwärtslauf (−), der nächste trennt die Verbindung. Bei „Halten“ wirkt das Signal nur beim Drücken. „Schalter“ bleibt bis zum nächsten Tipp aktiv. ␣ steht für die Leertaste.</p>" +
-      (rows || "<p>Baue zuerst ein ansteuerbares Modul ein.</p>") +
-      '<button id="propose">Aus der Anordnung ableiten</button><button id="commitMap">Übernehmen</button>',
-    done,
-  );
-  function refresh() {
-    for (const button of document.querySelectorAll(".mode")) {
-      const i = button.dataset.mode;
-      button.textContent = modes[i] ? "Schalter" : "Halten";
-      button.classList.toggle("latched", modes[i]);
-      button.onclick = () => {
-        modes[i] = !modes[i];
-        refresh();
-      };
-    }
-    for (const button of document.querySelectorAll(".matrix button")) {
-      let { index, key } = button.dataset,
-        v = maps[index][key];
-      button.textContent = keyName(key) + (v < 0 ? "−" : "");
-      button.className = v === 1 ? "positive" : v === -1 ? "negative" : "";
-      button.onclick = () => {
-        if (!v) maps[index][key] = 1;
-        else if (v === 1 && parts[blocks[index].id].ground)
-          maps[index][key] = -1;
-        else delete maps[index][key];
-        refresh();
-      };
-    }
-  }
-  refresh();
-  $("#propose").onclick = () => {
-    maps = blocks.map((b) => suggest(blocks, b));
-    refresh();
-  };
-  $("#commitMap").onclick = () => {
-    blocks.forEach((b, i) => {
-      if (active(b)) {
-        b.inputs = maps[i];
-        b.toggle = modes[i];
-      }
-    });
-    $("#commitMap").closest("dialog").close();
-  };
-}
 let terrain;
 export function expedition({ blocks, renderer, exit, reward, save, loan }) {
   terrain ??= coast();
@@ -138,7 +40,9 @@ export function expedition({ blocks, renderer, exit, reward, save, loan }) {
   );
   beacon.rotation.x = -Math.PI / 2;
   scene.add(beacon);
-  let bindings = mixer(blocks),
+  let board = layout(blocks),
+    ctrl = controller(board, blocks),
+    draw,
     pressed = {},
     touch = {},
     seated = false,
@@ -151,16 +55,6 @@ export function expedition({ blocks, renderer, exit, reward, save, loan }) {
     visited = new Set(),
     clock = 0,
     hit = 0;
-  const signals = new Map(),
-    latches = new Map();
-  function press(k) {
-    if (!seated) return;
-    blocks.forEach((b, i) => {
-      if (!(b.toggle ?? parts[b.id].light) || !bindings[i][k]) return;
-      const value = bindings[i][k];
-      latches.set(b, latches.get(b) === value ? 0 : value);
-    });
-  }
   const objects = blocks.map((b) => {
     const o = module3(b.id);
     rig.add(o);
@@ -189,24 +83,19 @@ export function expedition({ blocks, renderer, exit, reward, save, loan }) {
   const handles = group(rig, ...seat.pos);
   handles.rotation.y = heading;
   handles.position.y += 0.5;
-  for (let side of [-1, 1]) {
-    let stick = group(handles, side * 0.245, 0.36, 0.48);
-    box(stick, 0x243945, 0, 0.14, 0, 0.09, 0.38, 0.09, 0.018);
-    box(stick, 0xf38b21, 0, 0.3, 0, 0.115, 0.12, 0.12, 0.025);
-    box(stick, 0x392e24, 0, 0.206, -0.035, 0.152, 0.135, 0.17, 0.03);
-    box(stick, 0xd97527, 0, 0.14, -0.2, 0.152, 0.16, 0.28, 0.022).rotation.x =
-      -0.37;
-  }
+  let page = 0,
+    sync = hardware(handles, board, ctrl);
   const size = Math.max(2, ...blocks.map((b) => Math.hypot(...b.pos)));
   const panel = $("#field");
   document.body.classList.add("out");
   panel.innerHTML =
-    '<div class="fieldTop"><button id="return">← Werkbank</button><div id="mission"></div><button id="wire">Signale</button><button id="view">Sicht</button></div><div id="marker"></div><div id="telemetry"></div><div id="driveKeys"></div><div id="extra"></div><button id="interact"></button><button id="recover">Zurücksetzen</button>';
+    '<div class="fieldTop"><button id="return">← Werkbank</button><div id="mission"></div><button id="wire">Cockpit</button><button id="view">Sicht</button></div><div id="marker"></div><div id="telemetry"></div><div id="driveKeys"></div><div class="rideDeck"></div><button id="page" hidden></button><button id="interact"></button><button id="recover">Zurücksetzen</button>';
   const keysDown = () => {
     pressed = {};
     touch = {};
     drag = null;
-    latches.clear();
+    grips.clear();
+    ctrl.reset();
   };
   const inputs = () => ({
     ...pressed,
@@ -313,38 +202,46 @@ export function expedition({ blocks, renderer, exit, reward, save, loan }) {
       seated = true;
       keysDown();
       azimuth = 0;
-      pitch = 0.25;
+      first = matchMedia("(pointer:fine) and (min-width: 860px)").matches;
+      pitch = first ? 0.17 : 0.25;
       controls();
     }
   }
   function controls() {
-    $("#driveKeys").innerHTML = "";
-    $("#extra").innerHTML = "";
-    const assigned = new Set(
-      seated ? bindings.flatMap((m) => Object.keys(m)) : ["w", "a", "s", "d"],
+    const deck = $(".rideDeck");
+    panel.classList.toggle("inSeat", seated);
+    deck.replaceChildren();
+
+    const pages = [...new Set(board.map((c) => Math.floor(c.slot / 4)))].sort(
+      (a, b) => a - b,
     );
-    for (let k of keys) {
-      if (!assigned.has(k) && !"wasd".includes(k)) continue;
-      let b = document.createElement("button");
+    if (!pages.includes(page)) page = pages[0] ?? 0;
+    $("#page").hidden = !seated || pages.length <= 1;
+    $("#page").textContent =
+      "Pult " + (pages.indexOf(page) + 1) + " / " + pages.length + " ›";
+    $("#page").onclick = () => {
+      for (let v of ctrl.values.values()) v.grip = false;
+      page = pages[(pages.indexOf(page) + 1) % pages.length];
+      controls();
+    };
+    draw = seated
+      ? mountPanel(
+          deck,
+          board.filter((c) => Math.floor(c.slot / 4) === page),
+          ctrl,
+          page,
+        )
+      : null;
+    $("#driveKeys").replaceChildren();
+    if (seated) return;
+    for (const k of "wasd") {
+      const b = document.createElement("button");
       b.dataset.key = k;
       b.textContent = keyName(k);
-      b.disabled = !assigned.has(k);
-      if (seated && !"wasd".includes(k)) {
-        let i = bindings.findIndex((m) => m[k]);
-        if (i >= 0)
-          b.innerHTML +=
-            "<small>" + parts[blocks[i].id].name.slice(0, 7) + "</small>";
-      }
-      if (seated)
-        b.title = bindings
-          .map((m, i) => (m[k] ? label(blocks[i], i) : ""))
-          .filter(Boolean)
-          .join(", ");
       b.onpointerdown = (e) => {
         e.preventDefault();
         b.setPointerCapture(e.pointerId);
         touch[e.pointerId] = k;
-        press(k);
       };
       b.onlostpointercapture =
         b.onpointercancel =
@@ -352,22 +249,29 @@ export function expedition({ blocks, renderer, exit, reward, save, loan }) {
           (e) => {
             delete touch[e.pointerId];
           };
-      $("wasd".includes(k) ? "#driveKeys" : "#extra").append(b);
+      $("#driveKeys").append(b);
     }
   }
   function wire() {
     paused = true;
     keysDown();
-    configure(blocks, () => {
-      bindings = mixer(blocks);
-      save();
-      controls();
-      paused = false;
-    });
+    configure(
+      blocks,
+      () => {
+        board = layout(blocks);
+        ctrl = controller(board, blocks);
+        sync = hardware(handles, board, ctrl);
+        save();
+        controls();
+        paused = false;
+      },
+      { borrowed: loan },
+    );
   }
   function look() {
+    if (grips.size) return;
     first = !first;
-    pitch = first ? 0.08 : 0.29;
+    pitch = first ? 0.17 : 0.29;
     if (seated) azimuth = 0;
   }
   $("#wire").onclick = wire;
@@ -383,9 +287,12 @@ export function expedition({ blocks, renderer, exit, reward, save, loan }) {
   listen(window, "keydown", (e) => {
     if (paused || e.repeat) return;
     let k = e.key.toLowerCase();
-    if (keys.includes(k)) {
+    if (seated && keyboard.includes(k)) {
+      ctrl.key(k, true);
+      e.preventDefault();
+    } else if (!seated && keys.includes(k)) {
       pressed[k] = 1;
-      press(k);
+
       e.preventDefault();
     }
     if (k === "e") interact();
@@ -395,20 +302,88 @@ export function expedition({ blocks, renderer, exit, reward, save, loan }) {
       wire();
     }
   });
-  listen(window, "keyup", (e) => delete pressed[e.key.toLowerCase()]);
+  listen(window, "keyup", (e) => {
+    ctrl.key(e.key.toLowerCase(), false);
+    delete pressed[e.key.toLowerCase()];
+  });
+  const picker = new T.Raycaster(),
+    grips = new Map();
+  function pickInstrument(e, start) {
+    if (!first || !seated || !handles.visible) return false;
+    picker.setFromCamera(
+      {
+        x: (e.clientX / innerWidth) * 2 - 1,
+        y: 1 - (e.clientY / innerHeight) * 2,
+      },
+      camera,
+    );
+    let selected = grips.get(e.pointerId);
+    if (start) {
+      const hit = picker.intersectObjects(
+        handles.children.filter((m) => m.visible),
+      )[0];
+      if (!hit) return false;
+      let obj = hit.object;
+      while (obj.parent !== handles) obj = obj.parent;
+      const c = board[handles.children.indexOf(obj)],
+        v = ctrl.values.get(c);
+      if (v.grip) return false;
+      selected = { c, v, obj };
+      grips.set(e.pointerId, selected);
+      v.grip = true;
+      if (c.type === "toggle") v.y = c.mode === "stay" ? 1 - v.y : 1;
+    }
+    if (!selected) return false;
+    const { c, v, obj } = selected;
+    const ray = picker.ray
+      .clone()
+      .applyMatrix4(obj.matrixWorld.clone().invert());
+    const point = ray.intersectPlane(new T.Plane(V(0, 0, 1), 0.01), V());
+    if (point) writeValue(c, v, -point.x / 0.078, point.y / 0.066);
+    return true;
+  }
   listen(canvas, "pointerdown", (e) => {
     canvas.setPointerCapture(e.pointerId);
-    drag = e;
+    if (!pickInstrument(e, true)) drag = e;
   });
   listen(canvas, "pointermove", (e) => {
-    if (drag?.pointerId !== e.pointerId) return;
+    if (grips.has(e.pointerId)) {
+      pickInstrument(e, false);
+      return;
+    }
+    if (drag?.pointerId !== e.pointerId) {
+      if (first && seated && handles.visible) {
+        picker.setFromCamera(
+          {
+            x: (e.clientX / innerWidth) * 2 - 1,
+            y: 1 - (e.clientY / innerHeight) * 2,
+          },
+          camera,
+        );
+        canvas.style.cursor = picker.intersectObjects(
+          handles.children.filter((m) => m.visible),
+        ).length
+          ? "pointer"
+          : "";
+      } else canvas.style.cursor = "";
+      return;
+    }
     azimuth -= (e.clientX - drag.clientX) * 0.006;
     pitch = clamp(pitch + (e.clientY - drag.clientY) * 0.005, -0.32, 1.12);
     drag = e;
   });
-  listen(canvas, "lostpointercapture", () => (drag = null));
+  listen(canvas, "lostpointercapture", (e) => {
+    const g = grips.get(e.pointerId);
+    if (g) {
+      g.v.grip = false;
+      grips.delete(e.pointerId);
+    }
+    if (e.pointerId === drag?.pointerId) drag = null;
+  });
   $("#return").onclick = () => {
     listeners.abort();
+    disposeHardware(handles);
+    canvas.style.cursor = "";
     scene.remove(rig, actor, beacon);
     beacon.geometry.dispose();
     beacon.material.dispose();
@@ -422,7 +397,7 @@ export function expedition({ blocks, renderer, exit, reward, save, loan }) {
     exit();
   };
   recover();
-  function drive(dt) {
+  function drive(dt, signals) {
     const old = { x: s.x, z: s.z, angle: s.angle };
     step(blocks, s, dt, signals);
     if (s.y > 48) {
@@ -463,25 +438,14 @@ export function expedition({ blocks, renderer, exit, reward, save, loan }) {
     hit -= dt;
     const input = inputs();
     for (let b of panel.querySelectorAll("[data-key]"))
-      b.classList.toggle(
-        "held",
-        !!input[b.dataset.key] ||
-          blocks.some(
-            (o, i) =>
-              latches.get(o) && bindings[i][b.dataset.key] === latches.get(o),
-          ),
-      );
-    blocks.forEach((b, i) =>
-      signals.set(
-        b,
-        seated
-          ? (b.toggle ?? parts[b.id].light)
-            ? latches.get(b) || 0
-            : command(bindings[i], input)
-          : 0,
-      ),
-    );
-    for (let i = 0; i < 4; i++) drive(dt / 4);
+      b.classList.toggle("held", !!input[b.dataset.key]);
+    const signals = ctrl.advance(dt);
+    const physical = first && seated && innerWidth >= 860;
+    $(".rideDeck").hidden = physical;
+    if (!physical) draw?.();
+    handles.visible = !(first && seated && !physical);
+    sync(page);
+    for (let i = 0; i < 4; i++) drive(dt / 4, signals);
     const { load, power, rate } = stats(blocks, signals);
     objects.forEach((o, i) => {
       let b = blocks[i],
@@ -517,14 +481,6 @@ export function expedition({ blocks, renderer, exit, reward, save, loan }) {
       if (x || z) actor.rotation.y = Math.atan2(move.x, move.z);
       player.pose(false, x || z ? Math.sin(clock * 12) * 0.55 : 0);
     }
-    handles.visible = seated && first;
-    handles.children.forEach((h, i) => {
-      h.rotation.x =
-        0.22 *
-        ((input.w || 0) -
-          (input.s || 0) +
-          (i ? 1 : -1) * ((input.a || 0) - (input.d || 0)));
-    });
     actor.visible = !first;
     const yaw = azimuth + (seated ? s.angle + heading : 0);
     const direction = V(
@@ -645,7 +601,7 @@ export function expedition({ blocks, renderer, exit, reward, save, loan }) {
           " km/h · " +
           Math.round(s.y) +
           " m · " +
-          load +
+          Number(load.toFixed(1)) +
           " / " +
           power +
           " kW"

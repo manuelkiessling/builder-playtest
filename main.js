@@ -1,4 +1,5 @@
-import { expedition, configure } from "./expedition.js";
+import { configure } from "./editor.js";
+import { expedition } from "./expedition.js";
 import { seatOf, loan, active } from "./signals.js";
 import "./style.css";
 import * as T from "three";
@@ -224,7 +225,7 @@ function choose() {
 function help() {
   modal(
     "Deine erste Maschine",
-    "<p><b>1 · Ziel wählen.</b> Tippe auf das Bauziel. Der Plan zeigt den Bedarf für einen möglichen Aufbau.</p><p><b>2 · Einsammeln.</b> Tippe auf eine Fundstelle auf der Insel. Jede Ladung ergibt automatisch drei Bausteine. Die Vorräte oben zeigen deine Bestände.</p><p><b>3 · Verbinden.</b> Wähle unten ein Modul, dann einen hellen Anschluss. Ziehen geht auch. Tippe auf ein montiertes Teil, um es zu drehen oder auszubauen.</p><p><b>4 · Ausprobieren.</b> Die Pfeile zeigen die Schubrichtung. Für den ersten Versuch setze je ein Rad außen links und rechts an den Träger. Ein Akku speist alle verbundenen Teile.</p><p><b>5 · In die Welt.</b> Baue einen Steuersitz und wähle „In die Welt“. Unter Signale kannst du steuern, welches Modul auf welche Taste reagiert. Alternativ steht ein Leihaufbau bereit.</p><p>Ansicht mit einem Finger drehen, mit zwei Fingern zoomen und verschieben. Am PC mit Maus, Rad und rechter Maustaste. 1–7 wählen, R drehen, Z zurück, C zentrieren, Leertaste testen.</p>",
+    "<p><b>1 · Ziel wählen.</b> Tippe auf das Bauziel. Der Plan zeigt den Bedarf für einen möglichen Aufbau.</p><p><b>2 · Einsammeln.</b> Tippe auf eine Fundstelle auf der Insel. Jede Ladung ergibt automatisch drei Bausteine. Die Vorräte oben zeigen deine Bestände.</p><p><b>3 · Verbinden.</b> Wähle unten ein Modul, dann einen hellen Anschluss. Ziehen geht auch. Tippe auf ein montiertes Teil, um es zu drehen oder auszubauen.</p><p><b>4 · Ausprobieren.</b> Die Pfeile zeigen die Schubrichtung. Für den ersten Versuch setze je ein Rad außen links und rechts an den Träger. Ein Akku speist alle verbundenen Teile.</p><p><b>5 · In die Welt.</b> Baue einen Steuersitz und wähle „In die Welt“. Im Cockpit bestimmst du, welche Instrumente deine Module steuern. Alternativ steht ein Leihaufbau bereit.</p><p>Ansicht mit einem Finger drehen, mit zwei Fingern zoomen und verschieben. Am PC mit Maus, Rad und rechter Maustaste. 1–7 wählen, R drehen, Z zurück, C zentrieren, Leertaste testen.</p>",
   );
 }
 $("#help").onclick = help;
@@ -519,10 +520,10 @@ function update() {
   $("#test").innerHTML = sim
     ? icon(Square) + " Stopp"
     : icon(Play) + " Schnelltest";
-  $("#deploy").hidden = !!sim;
+  $("#deploy").hidden = $("#cockpit").hidden = !!sim;
   if (edit >= 0 && id === 6) {
     let wiring = document.createElement("button");
-    wiring.textContent = "Signale";
+    wiring.textContent = "Cockpit";
     wiring.onclick = () => configure(blocks, update);
     $("#context").prepend(wiring);
   }
@@ -823,6 +824,34 @@ function finish() {
   );
 }
 let field = null;
+const demo = loan();
+try {
+  const saved = JSON.parse(localStorage.loanBoard || "null");
+  if (saved?.length === demo.length)
+    demo.forEach((b, i) => Object.assign(b, saved[i]));
+} catch {}
+function saveDemo() {
+  try {
+    localStorage.loanBoard = JSON.stringify(demo);
+  } catch {}
+}
+$("#cockpit").onclick = () => {
+  const own = seatOf(state.blocks);
+  const blocks = own ? state.blocks : demo;
+  configure(
+    blocks,
+    () => {
+      if (own) {
+        if (!field) update();
+      } else saveDemo();
+    },
+    {
+      borrowed: !own,
+      start: !own || !blocked(blocks, own) ? () => enter(blocks, !own) : null,
+    },
+  );
+};
+
 function enter(blocks, borrowed) {
   cancel();
   controls.enabled = false;
@@ -831,7 +860,7 @@ function enter(blocks, borrowed) {
     blocks,
     renderer,
     loan: borrowed,
-    save,
+    save: borrowed ? saveDemo : save,
     reward(i) {
       state.stock[i] += 6;
       save();
@@ -859,12 +888,12 @@ function launch() {
     status = "Der Steuersitz ist verdeckt. Versetze das Modul direkt darüber.";
   } else {
     status = b.some(active)
-      ? "Die Belegung folgt zunächst deiner Anordnung. Du kannst sie jederzeit unter Signale ändern."
+      ? "Die Belegung folgt zunächst deiner Anordnung. Du kannst sie jederzeit im Cockpit ändern."
       : "Der Sitz ist bereit. Für Bewegung oder Licht fehlen noch aktive Module.";
     choices.push(
       ["Mit meinem Aufbau starten", () => enter(b, false)],
       [
-        "Signale belegen",
+        "Cockpit bauen",
         () =>
           configure(b, () => {
             update();
@@ -873,12 +902,12 @@ function launch() {
       ],
     );
   }
-  choices.push(["Leihaufbau ausprobieren", () => enter(loan(), true)]);
+  choices.push(["Leihaufbau ausprobieren", () => enter(demo, true)]);
   modal(
     "Küstenstraße",
     "<p>" +
       status +
-      "</p><p><b>E</b> einsteigen und aussteigen · <b>C</b> Sicht wechseln · Blick durch Ziehen drehen. Auf dem Handy die eingeblendeten Tasten nutzen. Unter Signale wählst du pro Modul Halten oder Schalter.</p><p>Folge dem Pfeil und sammle an den gelben Stationen zu Fuß Material. Der Leihaufbau lässt deinen Entwurf unverändert.</p>",
+      "</p><p><b>E</b> einsteigen und aussteigen · <b>C</b> Sicht wechseln · Blick durch Ziehen drehen. Auf dem Handy die eingeblendeten Tasten nutzen. Im Cockpit verbindest du Instrumente mit Modulen.</p><p>Folge dem Pfeil und sammle an den gelben Stationen zu Fuß Material. Der Leihaufbau lässt deinen Entwurf unverändert.</p>",
     choices,
   );
 }

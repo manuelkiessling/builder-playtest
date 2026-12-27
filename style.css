@@ -666,7 +666,6 @@ dialog h2 {
 #telemetry,
 #driveKeys,
 #interact,
-#extra,
 #recover {
   position: absolute;
   display: flex;
@@ -732,12 +731,6 @@ dialog h2 {
   right: 4vw;
   bottom: 5vh;
 }
-#extra {
-  right: 4vw;
-  bottom: calc(5vh + 58px);
-  display: grid;
-  grid-template-columns: repeat(2, auto);
-}
 #recover {
   right: 2vw;
   top: 80px;
@@ -750,31 +743,6 @@ dialog h2 {
 }
 dialog * {
   touch-action: pan-y;
-}
-dialog.mapping {
-  width: min(490px, 96vw);
-}
-.matrix {
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 4px;
-  padding-bottom: 15px;
-}
-.matrix button,
-.matrix button:last-child {
-  padding: 0;
-  height: 40px;
-  border-radius: 8px;
-  background: #e6eeef;
-  color: #304454;
-}
-.matrix button.positive {
-  background: #126656;
-  color: white;
-}
-.matrix button.negative {
-  background: #cf4f18;
-  color: white;
 }
 @media (max-width: 950px) {
   nav button {
@@ -895,36 +863,6 @@ dialog.mapping {
 #field #marker:empty {
   display: none;
 }
-dialog.mapping .mode {
-  float: right;
-  width: auto;
-  padding: 0.22rem 0.6rem;
-  font-size: 12px;
-  margin: 0;
-  color: #285850;
-  background: #e4eeea;
-  border-radius: 5px;
-}
-dialog.mapping section {
-  clear: both;
-}
-dialog.mapping .mode.latched {
-  background: #ffd293;
-  color: #643007;
-}
-dialog.mapping small {
-  letter-spacing: 0.04em;
-}
-#field #extra button {
-  position: relative;
-}
-#field #extra button small {
-  position: absolute;
-  bottom: 2px;
-  color: #a6e2d6;
-  letter-spacing: 0;
-  font-size: 9px;
-}
 @media (max-width: 420px) {
   #field #recover {
     font-size: 9px;
@@ -951,15 +889,6 @@ dialog.mapping small {
     top: 62px;
   }
 }
-#field #extra button {
-  width: max(55px, var(--pad));
-  padding-bottom: 8px;
-}
-#field #extra button small {
-  color: white;
-  bottom: 4px;
-  font-size: 8px;
-}
 @media (max-width: 365px) and (orientation: portrait) {
   #field #recover {
     top: 69px;
@@ -968,12 +897,5 @@ dialog.mapping small {
   }
   #mission {
     left: 45%;
-  }
-  #field #extra button {
-    width: 45px;
-  }
-  #field #extra {
-    right: 2vw;
-    gap: 4px;
   }
 }
