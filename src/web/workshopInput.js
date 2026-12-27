@@ -93,6 +93,10 @@ export function workshopInput({
     }
   }
   canvas.addEventListener("pointerdown", (e) => start(e), true);
+ canvas.addEventListener("dblclick",e=>{
+ if(enabled()!=="workshop"||hand().selected>=0||e.altKey||e.button!==0)return;
+ const index=pick(e).index;if(index!=null)actions.focus(index);
+ });
   canvas.addEventListener("pointerleave", () => {
     if (!gesture && enabled() === "workshop") {
       point = null;

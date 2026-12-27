@@ -1,47 +1,22 @@
 import {
-  loan,
   roadLab,
   airLab,
   precisionBlank,
-  chassisLab,
-  wingLab,
   mechanisms,
   parts,
   seatOf,
   specFor,
 } from "../core/index.js";
 export const labs = {
-  road: {
-    label: "Road · Fine",
-    build: roadLab,
-    hint: "W/S drive · A/D steer · G/H shift · Space brake",
-  },
-  air: {
-    label: "Air · Fine",
-    build: airLab,
-    hint: "W thrust · ↓ pitch up · ↑ pitch down · A/D roll",
-  },
-  blank: {
-    label: "Blank · Fine",
-    build: precisionBlank,
-    hint: "Select a face to start building",
-  },
-  antrieb: {
-    label: "Drive",
-    build: loan,
-    hint: "W/S drive · A/D steer · F lights",
-  },
-  fahrwerk: {
-    label: "Chassis",
-    build: chassisLab,
-    hint: "W/S drive · A/D steer · G/H shift · Space brake",
-  },
-  flug: {
-    label: "Flight",
-    build: wingLab,
-    hint: "W thrust · ↓ pitch up · ↑ pitch down · A/D roll",
-  },
+ blank:{label:"My build",build:precisionBlank,hint:"Pick a kit or attach individual parts"},
+ road:{label:"Road",build:roadLab,hint:"W/S drive · A/D steer · G/H shift · Space brake"},
+ air:{label:"Air",build:airLab,hint:"W thrust · ↓ pitch up · ↑ pitch down · A/D roll"}
 };
+export function workspaceId(value){
+ if(Object.hasOwn(labs,value))return value;
+ if(value==="antrieb"||value==="fahrwerk")return "road";
+ return value==="flug"?"air":"blank";
+}
 export const issues = {
   noSpringWheel: "Check suspension alignment with the wheel",
   noHub: "No wheel on motor · Align shafts across the arrow",

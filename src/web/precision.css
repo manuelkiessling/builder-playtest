@@ -101,3 +101,20 @@ body:has(.builder) #precision {
     font-size: 1rem;
   }
 }
+
+#precision .kitList{display:grid;gap:.32rem}
+#precision .kitList button,#precision .mountRow button:first-child{width:100%;display:flex;justify-content:space-between;text-align:left;gap:.25rem}
+#precision .kitList button{padding:.68rem;background:#204f53;border:1px solid #6be6ca55}
+#precision .kitList span,#precision .mountRow span{font-size:.69rem;color:#c3d6dc;font-weight:550;white-space:nowrap}
+#precision .kitList button:hover{background:#a44c22}
+#precision .mountRow{display:flex;width:100%;gap:.16rem}
+#precision .mountRow button[data-branch]{width:2rem;color:#7fe4cf;font-size:1.16rem;padding:0}
+#precision .path{display:flex;align-items:center;color:#8ee4d4;gap:.35rem;margin-bottom:.75rem}
+#precision .neighbors{margin:.5rem 0}
+#precision #reanchor{margin-top:.7rem}
+#precision .partList{display:grid;width:100%;max-width:100%;grid-template-columns:1fr}
+#precision .partList .mountRow button{font-size:.78rem}
+#precision .param em{display:block;color:#ffbe87}
+#plan .labs{grid-template-columns:1.3fr 1fr 1fr;gap:.2rem}
+#plan .labs a{padding:.5rem .3rem}
+#plan #archives{font-size:.78rem;margin-top:.62rem;padding:.3rem;box-shadow:none;background:transparent;color:inherit;text-decoration:underline}

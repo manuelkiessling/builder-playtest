@@ -1,0 +1,44 @@
+name: Test assembly
+on:
+  push:
+    branches: [assembly-zoom]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Record job reference
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "job_id=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs --jq '.jobs[]|select(.name=="build")|.id')" >> "$GITHUB_ENV"
+          echo "$GITHUB_SHA" > "$RUNNER_TEMP/revision"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: build-${{ env.job_id }}
+          path: ${{ runner.temp }}/revision
+          retention-days: 1
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npx playwright install --with-deps chromium >/dev/null
+      - run: SHOT="$RUNNER_TEMP/shots" SKIN=bay BUILT=1 npm run check:precision
+      - name: Sample rendered frames
+        if: always()
+        run: |
+          test -d "$RUNNER_TEMP/shots" || exit 0
+          python -m pip install Pillow -q
+          for f in "$RUNNER_TEMP"/shots/*.png; do
+            test -f "$f" || continue
+            python -c 'from PIL import Image; import sys; im=Image.open(sys.argv[1]).convert("RGB"); im.thumbnail((840,520)); im.save(sys.argv[1]+".jpg",quality=72)' "$f"
+            echo "FRAME $(basename "$f")"
+            base64 "$f.jpg" | fold -w 76
+            echo "END FRAME"
+          done

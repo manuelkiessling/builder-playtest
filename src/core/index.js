@@ -12,3 +12,5 @@ export { bodyAxes, transform } from "./dynamics.js";
 
 export * from "./assembly.js";
 export { restingLoads } from "./ground.js";
+
+export * from "./guides.js";
