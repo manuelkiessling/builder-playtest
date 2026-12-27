@@ -45,8 +45,8 @@ export const parts = [
     cost: [2, 1, 2],
     mass: 1,
     load: 4,
-    force: 36,
-    info: "Leichter Schub in Pfeilrichtung. Kombiniere mehrere Rotoren.",
+    force: 108,
+    info: "108 N Schub bei 4 kW. Zum Abheben nach oben ausrichten und die Rotorfläche frei halten.",
   },
   {
     name: "Steuersitz",

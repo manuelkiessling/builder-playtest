@@ -1,3 +1,4 @@
+import { controller, layout } from "./cockpit.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { connected, fits, goals, shopping, stats, step } from "./model.js";
@@ -10,7 +11,7 @@ const pair = (id, dir) => [
   ...frame,
   ...[-2, 2].map((x) => ({ id, dir, pos: [x, 0, 0] })),
 ];
-function simulate(blocks) {
+function simulate(blocks, signals) {
   let s = {
     x: 0,
     y: 0,
@@ -24,7 +25,7 @@ function simulate(blocks) {
     angle: 0,
     t: 0,
   };
-  for (let i = 0; i < 300; i++) step(blocks, s, 1 / 60);
+  for (let i = 0; i < 300; i++) step(blocks, s, 1 / 60, signals);
   return s;
 }
 test("Placement requires contact and clearance", () => {
@@ -53,10 +54,32 @@ test("Forces depend on direction, contact, balance and power", () => {
   assert.equal(simulate(pair(2, 0).filter((b) => b.id !== 1)).range, 0);
 });
 test("A covered rotor draws electricity but produces no lift", () => {
-  const blocks = pair(5, 4);
-  blocks.push({ id: 0, pos: [-2, 1, 0] });
+  const blocks = [
+    ...frame,
+    { id: 5, dir: 4, pos: [-2, 0, 0] },
+    { id: 0, pos: [-2, 1, 0] },
+  ];
   assert.equal(simulate(blocks).height, 0);
+  assert.equal(stats(blocks).load, 4);
+  blocks.pop();
+  assert.ok(simulate(blocks).height >= 6);
+});
+test("two rotors lift an 18 kg build on one battery in both modes", () => {
+  const blocks = [
+    ...pair(5, 4),
+    { id: 6, pos: [0, 1, 0], dir: 0 },
+    ...[-1, 1].flatMap((z) =>
+      [-2, -1, 0, 1, 2].map((x) => ({ id: 0, pos: [x, 0, z] })),
+    ),
+    { id: 0, pos: [0, 0, 2] },
+  ];
+  assert.equal(stats(blocks).mass, 18);
   assert.equal(stats(blocks).load, 8);
+  assert.ok(simulate(blocks).height >= 6);
+  const controls = controller(layout(blocks), blocks);
+  assert.equal(simulate(blocks, controls.advance(0.1)).height, 0);
+  controls.key(" ", true);
+  assert.ok(simulate(blocks, controls.advance(0.1)).height >= 6);
 });
 test("Enough light can come from independent arrangements", () => {
   let lights = pair(4, 0);
