@@ -3,8 +3,8 @@ export function resolutionControl(retry, resize, settings) {
   const mobile = mobileDisplay(navigator, screen);
   const resolution = document.createElement("select");
   resolution.id = "resolution";
-  resolution.title = "3D-Auflösung · kurze Bildseite";
-  resolution.setAttribute("aria-label", "3D-Auflösung");
+  resolution.title = "Render resolution · shorter side";
+  resolution.setAttribute("aria-label", "Render resolution");
   const levels = [270, 360, 480, 720, 960, 1080];
   const setting = mobile ? "werkfeld.resolution.mobile" : "werkfeld.resolution";
   const saved = load(setting);
@@ -17,7 +17,7 @@ export function resolutionControl(retry, resize, settings) {
         : 960;
   for (const value of levels)
     resolution.add(new Option(value + "p", value, false, value === target));
-  resolution.add(new Option("Texturen …", "textures"));
+  resolution.add(new Option("Textures …", "textures"));
   resolution.onkeydown = (e) => e.stopPropagation();
   resolution.onchange = () => {
     if (resolution.value === "textures") {

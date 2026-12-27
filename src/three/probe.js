@@ -3,7 +3,7 @@
 // This measures transfer work, never free RAM or the game's frame rate.
 export function textureProbe(canvas) {
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: true });
-  if (!gl) throw new Error("WebGL 2 ist nicht verfügbar.");
+  if (!gl) throw new Error("WebGL 2 is unavailable.");
   const maxSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
   const texture = gl.createTexture(),
     frame = gl.createFramebuffer();

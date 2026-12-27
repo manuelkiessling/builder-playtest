@@ -8,23 +8,25 @@ import {
 } from "../core/index.js";
 import { keyLabel, parts, sources } from "./labels.js";
 
-const percent = (n) => Math.round(n * 100) + " %";
+const percent = (n) => Math.round(n * 100) + "%";
 const radians = 180 / Math.PI;
 const plural = {
-  steering: "Lenkmodule",
-  motor: "Motoren",
-  flap: "Klappen",
-  jet: "Düsen",
-  rotor: "Rotoren",
-  lamp: "Strahler",
+  gearbox: "Gearboxes",
+  brake: "Disc brakes",
+  steering: "Steering hubs",
+  motor: "Motors",
+  flap: "Control surfaces",
+  jet: "Thrusters",
+  rotor: "Rotors",
+  lamp: "Floodlights",
 };
 function socket(b, index, seat) {
   const { left, front, up: y } = relativeToSeat(b, seat);
   const label = parts[b.id].name + " " + index;
   const position = [
-    left > 0 ? "links" : left < 0 ? "rechts" : "mittig",
-    front > 0 ? "vorn" : front < 0 ? "hinten" : "",
-    y > 0 ? "oben" : y < 0 ? "unten" : "",
+    front > 0 ? "front" : front < 0 ? "rear" : "",
+    left > 0 ? "left" : left < 0 ? "right" : "center",
+    y > 0 ? "above" : y < 0 ? "below" : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -34,18 +36,18 @@ function socket(b, index, seat) {
 export const panel = `
 <div class="bench">
   <div class="scope">
-    <strong id="bank">Prüfstand</strong><span id="watts"></span>
+    <strong id="bank">Test bench</strong><span id="watts"></span>
     <span id="motion"></span>
-    <button id="multi" aria-pressed="false" title="Mehrere Anschlüsse markieren">Mehrfach</button><button id="overhead" title="Senkrecht von oben">Draufsicht</button>
-    <button id="centre">Zentrieren</button>
-    <button id="zero" hidden>↺ Nullstellen</button>
+    <button id="multi" aria-pressed="false" title="Select multiple ports">Multi-select</button><button id="overhead" title="Look straight down">Top view</button>
+    <button id="centre">Center</button>
+    <button id="zero" hidden>↺ Reset controls</button>
   </div>
   <div class="stage">
     <div class="orbit"></div><svg class="loom"></svg>
     <div id="marquee" hidden></div>
-    <div class="facing" title="Blickrichtung vom Sitz aus"><span>↑</span>Vorn</div>
+    <div class="facing" title="Facing forward from the seat"><span>↑</span>Front</div>
     <div class="probe"></div>
-    <button class="jack" title="Kabel vom gewählten Instrument auf ein Modul ziehen"></button>
+    <button class="jack" title="Drag a cable from the selected control to a part"></button>
   </div>
   <div id="mechanics"></div>
   <div class="strip"><span id="guide"></span><span id="count"></span></div>
@@ -205,15 +207,15 @@ export function wiring(
       if (list.length > 1) group(plural[kind] ?? kind, list);
     if (ports.length > 2) {
       group(
-        "Links",
+        "Left",
         ports.filter((p) => p.left > 0),
       );
       group(
-        "Rechts",
+        "Right",
         ports.filter((p) => p.left < 0),
       );
       group(
-        "Frei",
+        "Free",
         ports.filter((p) => !incoming(p).length),
       );
     }
@@ -222,34 +224,38 @@ export function wiring(
     const description = document.createElement("p");
     description.className = "selection";
     description.textContent = !ports.length
-      ? "An der Werkbank zuerst einen Verbraucher montieren."
+      ? "Install a powered part in the workshop first."
       : !list.length
-        ? "Modul anklicken oder mit Umschalt einen Rahmen ziehen."
+        ? "Click a part or Shift-drag to select a group."
         : list.length === 1
           ? list[0].label + " · " + list[0].position
-          : list.length + " Module markiert";
+          : list.length + " parts selected";
     if (list.length && list.every((p) => p.kind === list[0].kind)) {
       const spec = parts[list[0].b.id];
-      const unit = spec.torque
-        ? "±" + spec.torque + " Nm beim Anfahren"
-        : spec.steer
-          ? "±" + spec.steer + "° Lenkeinschlag"
-          : spec.flap
-            ? "±" + spec.flap + "° Klappenwinkel"
-            : spec.force
-              ? spec.force + " N Schub"
-              : "";
+      const unit = spec.ratios
+        ? "Positions 0–3 select gears 1–4"
+        : spec.brake
+          ? spec.brake + " N·m max braking torque"
+          : spec.torque
+            ? "±" + spec.torque + " N·m at stall"
+            : spec.steer
+              ? "±" + spec.steer + "° steering angle"
+              : spec.flap
+                ? "±" + spec.flap + "° deflection"
+                : spec.force
+                  ? spec.force + " N thrust"
+                  : "";
       if (unit)
         description.textContent +=
-          " · " + unit + (list.length > 1 ? " pro Modul" : "");
+          " · " + unit + (list.length > 1 ? " per part" : "");
     }
     box.append(description);
     if (!list.length && control.outputs.length)
-      action(box, "Alle verbundenen markieren", () =>
+      action(box, "Select all connected parts", () =>
         select(ports.filter(linked)),
       );
     const missing = list.filter((p) => !linked(p)).length;
-    if (missing) action(box, missing + " verbinden", connect, "newLink");
+    if (missing) action(box, "Connect " + missing, connect, "newLink");
     if (routes.length) {
       const individual = list.length === 1;
       const sets = individual ? routes.map((r) => [r]) : [routes];
@@ -257,9 +263,9 @@ export function wiring(
         const group = document.createElement("div");
         group.className = "route";
         const source = document.createElement("select");
-        source.setAttribute("aria-label", "Ausgang");
+        source.setAttribute("aria-label", "Output");
         if (set.some((r) => r.source !== set[0].source))
-          source.add(new Option("Verschiedene Signale", ""));
+          source.add(new Option("Multiple signals", ""));
         for (const [value, name] of Object.entries(sources(control.type)))
           source.add(new Option(name, value));
         if (set.every((r) => r.source === set[0].source))
@@ -286,13 +292,13 @@ export function wiring(
           step: 5,
           value: Math.round(amount(set[0]) * 100),
         });
-        slider.setAttribute("aria-label", "Stärke");
+        slider.setAttribute("aria-label", "Gain");
         const show = () =>
           (level.textContent = set.every((o) => amount(o) === amount(set[0]))
             ? mixed
               ? "±" + percent(amount(set[0]))
               : signed(set[0].gain)
-            : "Gemischt");
+            : "Mixed");
         let pending = false;
         slider.oninput = () => {
           if (!pending) checkpoint();
@@ -310,14 +316,14 @@ export function wiring(
         group.append(line);
         if (mixed) {
           const note = document.createElement("span");
-          note.textContent = "Stärke ändern · Drehrichtungen bleiben erhalten";
+          note.textContent =
+            "Adjust gain while keeping the direction of each signal";
           note.style.fontSize = "11px";
           group.append(note);
         }
         const actions = document.createElement("div");
-        action(actions, "± Umkehren", () => invert(set)).title =
-          "Wirkung umkehren";
-        action(actions, "Trennen", () => {
+        action(actions, "± Invert", () => invert(set)).title = "Invert signal";
+        action(actions, "Disconnect", () => {
           checkpoint();
           control.outputs = control.outputs.filter((o) => !set.includes(o));
           inspect();
@@ -332,7 +338,7 @@ export function wiring(
         if (extra)
           action(
             box,
-            "+ Weiteres Signal",
+            "+ Add signal",
             () => {
               checkpoint();
               connectTargets(control, blocks, selected, extra);
@@ -347,7 +353,7 @@ export function wiring(
       if (others.length) {
         const row = document.createElement("div");
         row.className = "others";
-        row.textContent = "Auch verbunden mit";
+        row.textContent = "Also connected to";
         for (const c of others)
           action(row, c.name, () => {
             choose(c.slot);
@@ -361,7 +367,7 @@ export function wiring(
     onRouting?.();
     const wired = ports.filter(linked);
     $("#count").textContent =
-      wired.length + " / " + ports.length + " verbunden";
+      wired.length + " / " + ports.length + " connected";
     jack.hidden = !control;
     jack.textContent = control ? "◉  " + control.name : "";
     for (const p of ports) {
@@ -377,12 +383,12 @@ export function wiring(
     const report = $(".probe"),
       guide = $("#guide");
     guide.textContent = testing
-      ? "Kraftpfeile am Modell · Esc zurück"
+      ? "Force vectors on model · Esc to edit"
       : !control
-        ? "Wähle ein Instrument"
+        ? "Select a control"
         : drag?.cable
-          ? "Auf einem Anschluss loslassen"
-          : "Modul anklicken oder Kabel ziehen · ⇧ + Ziehen markiert · Ziehen dreht · Rad zoomt";
+          ? "Release on a port"
+          : "Click a part or drag a cable · Shift-drag to select · Drag to orbit · Scroll to zoom";
     if (
       !testing &&
       !drag &&
@@ -391,19 +397,19 @@ export function wiring(
     ) {
       guide.textContent =
         control.keys.filter(Boolean).map(keyLabel).join(" / ") +
-        " drücken für Live-Test · ⇧ + Ziehen markiert · Rechtsklick trennt";
+        " to test · Shift-drag to select · Right-click to disconnect";
     }
     if (!testing && selected.size && routeList().length)
       guide.textContent =
-        "＋ / − Stärke · Strg/⌘ + I umkehren · Entf trennen · Esc Auswahl lösen";
+        "＋ / − gain · Ctrl/⌘ + I invert · Del disconnect · Esc deselect";
     if (!testing && selected.size && chosenPorts().some((p) => !linked(p)))
-      guide.textContent = "Enter verbindet die Auswahl · Esc hebt sie auf";
+      guide.textContent = "Enter to connect selection · Esc to deselect";
     if (matchMedia("(pointer:coarse)").matches)
       guide.textContent = testing
-        ? "Instrument bewegen · Bearbeiten zum Ändern"
+        ? "Move a control · Tap Edit to make changes"
         : multi.getAttribute("aria-pressed") === "true"
-          ? "Markieren · Anschluss unten antippen zum Verbinden"
-          : "Modul antippen · Mehrfach für Gruppen";
+          ? "Select parts, then tap the port below to connect"
+          : "Tap a part · Use Multi-select for groups";
     if (!frame) return;
     const { supply, motion, speed, turn } = frame;
     $("#mechanics").textContent = testing ? measures(motion) : "";
@@ -415,7 +421,7 @@ export function wiring(
       " / " +
       supply.power +
       " kW" +
-      (supply.rate < 1 ? " · " + percent(supply.rate) + " Leistung" : "");
+      (supply.rate < 1 ? " · " + percent(supply.rate) + " power" : "");
     $("#watts").classList.toggle("limit", supply.rate < 1);
     $("#motion").textContent = testing
       ? (speed * 3.6).toFixed(1) +
@@ -426,7 +432,7 @@ export function wiring(
         motion.y.toFixed(1) +
         " m"
       : problems.length
-        ? problems.length + " prüfen"
+        ? problems.length + " to test"
         : "";
     let text = "";
     if (p) {
@@ -436,21 +442,21 @@ export function wiring(
           c.name + (testing ? " " + signed(value) : ""),
       );
       const details = {
-        blocked: "Ausgang blockiert",
+        blocked: "Blocked",
         ...issues,
-        reverse: "Kein Rückwärtslauf",
-        cancelled: "Signale heben sich auf",
-        clamped: "Signal begrenzt",
-        power: "Strom reicht nicht",
+        reverse: "Reverse unavailable",
+        cancelled: "Signals cancel out",
+        clamped: "Signal clipped",
+        power: "Insufficient power",
       };
       text = [
         p.label,
         p.position,
-        signals.join(" · ") || "Frei",
+        signals.join(" · ") || "Free",
         details[reason],
         testing ? "→ " + signed(output) : "",
         testing && p.kind === "motor"
-          ? Math.round(supply.modules[p.i].torque ?? 0) + " Nm"
+          ? Math.round(supply.modules[p.i].torque ?? 0) + " N·m"
           : "",
         testing && (p.kind === "steering" || p.kind === "flap")
           ? Math.round(
@@ -463,11 +469,11 @@ export function wiring(
         .filter(Boolean)
         .join("   /   ");
     } else if (testing && supply.rate < 1)
-      text = "Strombedarf zu hoch · Alle Ausgänge werden gedrosselt";
+      text = "Power demand exceeds supply · All outputs reduced";
     else if (testing && !getBoard().some((c) => c.outputs.length))
-      text = "Keine Verbindungen · Erst ein Modul anschließen";
+      text = "No connections · Connect a part first";
     else if (testing && motion.y > 0)
-      text = "Flughöhe " + motion.y.toFixed(1) + " m";
+      text = "Altitude " + motion.y.toFixed(1) + " m";
     report.textContent = text;
   }
   function drawCables() {
@@ -502,7 +508,9 @@ export function wiring(
         state?.blocked || state?.issue
           ? "!"
           : testing
-            ? Math.round(flow * 100) + "%"
+            ? state?.gear
+              ? "G" + state.gear
+              : Math.round(flow * 100) + "%"
             : wire
               ? sign
               : incoming(p).length
@@ -676,7 +684,7 @@ export function wiring(
         control = current();
       }
       testing = on;
-      $("#bank").textContent = on ? "● Live" : "Prüfstand";
+      $("#bank").textContent = on ? "● Live" : "Test bench";
       $("#zero").hidden = !on;
       inspect();
     },

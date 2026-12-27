@@ -40,13 +40,14 @@ try {
   await page.goto(url.href);
   await loc("#shelf").waitFor();
   await shot("drive");
-  assert.match(await loc("#plan").innerText(), /2 angetrieben · 2 gelenkt/);
+  assert.match(await loc("#plan").innerText(), /2 driven · 2 steered/);
   await key("1");
-  assert.match(await loc("#context").innerText(), /E-Motor/);
+  assert.match(await loc("#context").innerText(), /Motor/);
   await key("Escape");
   await key("t");
+  await key("t");
   await key("3");
-  assert.match(await loc("#context").innerText(), /Rad/);
+  assert.match(await loc("#context").innerText(), /Wheel/);
   await key("Escape");
   await key("Tab");
   await loc(".port").first().waitFor();
@@ -64,7 +65,7 @@ try {
   await loc("#shelf").waitFor();
   assert.match(
     await loc("#plan").innerText(),
-    /10 Flächen · 4 Klappen gekoppelt/,
+    /10 wings · 4 attached control surfaces/,
   );
   await shot("flight");
   await key("Tab");
@@ -72,13 +73,13 @@ try {
   assert.equal(await loc(".port").count(), 6);
   await loc('[data-slot="1"]').click();
   await loc("[data-pulse=arrowdown]").click();
-  assert.match(await loc(".result").innerText(), /Nick [1-9]/);
+  assert.match(await loc(".result").innerText(), /Pitch [1-9]/);
   await loc("[data-pulse=arrowup]").click();
-  assert.match(await loc(".result").innerText(), /Nick -/);
+  assert.match(await loc(".result").innerText(), /Pitch -/);
   await shot("stick");
   await page.keyboard.down("w");
   await page.waitForFunction(() =>
-    /Auftrieb [1-9]/.test(document.querySelector("#mechanics")?.textContent),
+    /Lift [1-9]/.test(document.querySelector("#mechanics")?.textContent),
   );
   await loc(".loom .vector").nth(3).waitFor({ state: "attached" });
   await shot("lift");
@@ -88,7 +89,7 @@ try {
   await loc("#telemetry:not(:empty)").waitFor();
   await key("e");
   await page.waitForFunction(() =>
-    document.querySelector("#telemetry").textContent.includes("Nick"),
+    document.querySelector("#telemetry").textContent.includes("Pitch"),
   );
   await key("c");
   await page.keyboard.down("w");
@@ -117,7 +118,7 @@ try {
   await key("Escape");
   await loc("#shelf").waitFor();
   const saved = await page.evaluate(() =>
-    ["technik-1-antrieb", "technik-1-flug", "werkfeld2"].map((k) =>
+    ["technik-1-antrieb", "technik-2-flug", "werkfeld2"].map((k) =>
       JSON.parse(localStorage.getItem(k)),
     ),
   );

@@ -68,7 +68,7 @@ try {
     window.actions = 0;
     document.addEventListener("click", () => window.actions++);
   });
-  await page.getByText("Links · 8", { exact: true }).click();
+  await page.getByText("Left · 8", { exact: true }).click();
   await click("#newLink");
   const actions = await page.evaluate(() => window.actions);
   assert.equal(actions, 2);
@@ -160,14 +160,14 @@ try {
   await click('[data-pulse="d"]');
   const before = await text(".result");
   assert.match(before, /R \d+/);
-  await page.getByText("Lenkmodule · 2", { exact: true }).click();
-  await click('[title="Wirkung umkehren"]');
+  await page.getByText("Steering hubs · 2", { exact: true }).click();
+  await click('[title="Invert signal"]');
   await click('[data-pulse="d"]');
   const after = await text(".result");
-  assert.match(after, /L \d+.*Zuvor.*R \d+/);
+  assert.match(after, /L \d+.*Previous.*R \d+/);
   console.log(after);
   await shot("pulse");
-  await page.getByLabel("Stärke").fill("-50");
+  await page.getByLabel("Gain").fill("-50");
   await click('[data-pulse="d"]');
   const half = await text(".result");
   const degrees = (s) => Number(s.match(/L (\d+)/)?.[1]);
@@ -199,7 +199,7 @@ try {
   await page.waitForSelector(".port");
   await count(0);
   await click(".trial button");
-  await page.getByText("Links · 8", { exact: true }).click();
+  await page.getByText("Left · 8", { exact: true }).click();
   await click("#newLink");
   await page.keyboard.down("r");
   await page.waitForSelector(".trialResult[open]");
@@ -227,7 +227,7 @@ try {
   assert.equal(await page.evaluate(() => localStorage.rotorLab), saved);
   await page.reload();
   await click(".trial button");
-  await page.getByText("Rechts · 8", { exact: true }).click();
+  await page.getByText("Right · 8", { exact: true }).click();
   await click("#newLink");
   await press("Control+z");
   await click(".trial button");

@@ -2,7 +2,7 @@ import { graphicsProfile } from "./graphics.js";
 import { interruptedStart, beginStart, clearStart } from "./recovery.js";
 import { skins } from "../three/index.js";
 import { load, persist } from "./storage.js";
-const labels = { bay: "Bucht", yard: "Werft" };
+const labels = { bay: "Bay", yard: "Shipyard" };
 const query = new URL(location.href);
 export const retry = query.searchParams.get("retry") === "270";
 if (retry) {
@@ -39,7 +39,7 @@ function refresh() {
   document.title = "Werkfeld · " + labels[key];
   document.querySelectorAll(".skin").forEach((button) => {
     const name = labels[next()];
-    button.title = "Skin wechseln · " + name;
+    button.title = "Switch skin · " + name;
     button.setAttribute("aria-label", button.title);
     button.innerHTML =
       (key === "bay"

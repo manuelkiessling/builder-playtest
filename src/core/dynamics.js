@@ -1,5 +1,6 @@
 import { dirs, stats, demandFor } from "./structure.js";
 import { mechanisms, gravity } from "./mechanics.js";
+import { groundStep } from "./ground.js";
 const limit = (v, m) => Math.max(-m, Math.min(m, v));
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const rad = Math.PI / 180;
@@ -25,13 +26,28 @@ export function transform(axes, v) {
 }
 // Positions in the motion record measure displacement of the centre of mass.
 // Rotate the whole assembly about it, even when the initial build is asymmetric.
+export function supportedAxes(s) {
+  return bodyAxes({
+    ...s,
+    pitch: (s.pitch || 0) + (s.tiltZ || 0),
+    roll: (s.roll || 0) + (s.tiltX || 0),
+  });
+}
 export function originOffset(s, center) {
   const pivot = [center[0], center[1] + 0.5, center[2]];
-  const rotated = transform(bodyAxes(s), pivot);
+  const rotated = transform(supportedAxes(s), pivot);
   return pivot.map((v, k) => v - rotated[k]);
 }
-export function step(blocks, s, dt, signals, rig = mechanisms(blocks)) {
-  const { nodes, shafts, mass, inertia, contacts } = rig;
+export function step(
+  blocks,
+  s,
+  dt,
+  signals,
+  rig = mechanisms(blocks),
+  surface,
+) {
+  if (!(dt > 0)) return;
+  const { nodes, mass, inertia } = rig;
   const { rate } = stats(blocks, signals);
   const axes = bodyAxes(s),
     v = [s.vx, s.vy, s.vz],
@@ -64,26 +80,21 @@ export function step(blocks, s, dt, signals, rig = mechanisms(blocks)) {
   s.light = 0;
   s.lift = 0;
   const data = nodes.map((n) => {
-    const drive = n.blocked ? 0 : demandFor(blocks[n.i], signals) * rate;
+    const request = demandFor(blocks[n.i], signals);
+    // A selector encodes a discrete position. Reduced supply must not
+    // silently downshift a gearbox or move its teeth with no actuator power.
+    const drive = n.blocked
+      ? 0
+      : n.spec.ratios
+        ? rate > 0
+          ? request
+          : (s.parts?.[n.i]?.drive ?? 0)
+        : request * rate;
     const target = n.issue
       ? 0
       : ((n.spec.flap || 0) - (n.spec.steer || 0)) * drive * rad;
     const prev = s.parts?.[n.i]?.angle ?? 0;
     return { angle: prev + limit(target - prev, dt * 2.7), drive };
-  });
-  // Torque-speed curve, shaft inertia and reaction torque at the contact patch.
-  // A component has one angular velocity. Adding hubs shares its available torque.
-  const rotors = shafts.map((group) => {
-    const omega = s.parts?.[group.members[0]]?.omega ?? 0;
-    let torque = 0;
-    for (const i of group.motors) {
-      const n = nodes[i],
-        u = data[i].drive * n.sign;
-      data[i].torque =
-        n.spec.torque * (u - Math.abs(u) * limit(omega / n.spec.noLoad, 1));
-      torque += data[i].torque;
-    }
-    return { omega, torque: torque - omega * 0.075 };
   });
   for (const n of nodes) {
     const { i, spec, arm, x, z } = n,
@@ -91,32 +102,6 @@ export function step(blocks, s, dt, signals, rig = mechanisms(blocks)) {
     s.light += (spec.light || 0) * m.drive;
     if (spec.force)
       apply(i, ...dirs[n.dir].map((k) => k * m.drive * spec.force));
-    if (spec.ground) {
-      m.angle = data[n.knuckle]?.angle ?? 0;
-      const a = (n.dir * Math.PI) / 2 + m.angle,
-        c = Math.cos(a),
-        d = Math.sin(a);
-      const [vx, , vz] = velocity(arm),
-        speed = d * vx + c * vz;
-      const shaft = rotors[n.network],
-        radius = spec.radius;
-      const contact = grounded && blocks[i].pos[1] === 0;
-      m.spin = shaft
-        ? shaft.omega * n.sign
-        : contact
-          ? speed / radius
-          : (s.parts?.[i]?.spin ?? 0) * Math.exp(-dt * 0.2);
-      if (!contact) continue;
-      const grip = (1.35 * rig.weight) / contacts;
-      const traction = shaft ? limit((m.spin * radius - speed) * 19, grip) : 0;
-      const side = limit(
-        (-(vx * c - vz * d) * mass * 11) / contacts,
-        Math.sqrt(Math.max(0, grip ** 2 - traction ** 2)),
-      );
-      if (shaft) shaft.torque -= traction * radius * n.sign;
-      m.traction = traction;
-      apply(i, traction * d + side * c, 0, traction * c - side * d);
-    }
     if (spec.area || spec.finArea) {
       const [vx, up, vz] = velocity(arm);
       const forward = x * vx + z * vz,
@@ -160,25 +145,13 @@ export function step(blocks, s, dt, signals, rig = mechanisms(blocks)) {
       apply(i, axial * x, m.lift, axial * z);
     }
   }
-  shafts.forEach((g, k) => {
-    const r = rotors[k],
-      omega =
-        r.omega +
-        (dt * r.torque) /
-          (0.18 + 0.16 * g.hubs.length + 0.04 * g.members.length);
-    for (const i of g.members) {
-      data[i].omega = omega;
-      if (nodes[i].spec.ground) data[i].spin = omega * nodes[i].sign;
-    }
-  });
-  s.parts = data;
   const world = transform(axes, force);
   s.yawRate = limit(
     (wy + (dt * moment[1]) / inertia[1]) *
       Math.exp(-dt * (grounded ? 1.1 : 1.55)),
     2.4,
   );
-  s.angle += s.yawRate * dt;
+
   // Simplified ground support and bounded attitude for the small play area.
   if (!grounded || s.vy > 0) {
     s.pitchRate = limit(
@@ -196,9 +169,30 @@ export function step(blocks, s, dt, signals, rig = mechanisms(blocks)) {
     s.pitchRate = s.rollRate = 0;
     s.pitch = s.roll = 0;
   }
-  const friction = grounded ? (contacts ? 0.23 : 0.54) : 0.14;
-  s.vx += dt * (world[0] / mass - s.vx * friction);
-  s.vz += dt * (world[2] / mass - s.vz * friction);
+  const beforeX = s.vx,
+    beforeZ = s.vz;
+  s.vx += dt * (world[0] / mass - s.vx * 0.14);
+  s.vz += dt * (world[2] / mass - s.vz * 0.14);
+  groundStep(
+    blocks,
+    rig,
+    s,
+    data,
+    dt,
+    grounded ? Math.max(0, rig.weight - world[1]) : 0,
+    surface,
+  );
+  s.parts = data;
+  const dx = s.vx - beforeX,
+    dz = s.vz - beforeZ;
+  const blend = 1 - Math.exp(-dt * 12);
+  s.ax =
+    (1 - blend) * (s.ax || 0) +
+    (blend * (axes[0][0] * dx + axes[0][2] * dz)) / dt;
+  s.az =
+    (1 - blend) * (s.az || 0) +
+    (blend * (axes[2][0] * dx + axes[2][2] * dz)) / dt;
+  s.angle += s.yawRate * dt;
   s.vy += dt * (world[1] / mass - gravity - s.vy * 0.45);
   s.x += s.vx * dt;
   s.y += s.vy * dt;

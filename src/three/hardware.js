@@ -38,8 +38,8 @@ function nameplate(mount, c, keyLabel) {
         ? Math.round(3 * v.y)
         : c.type === "toggle"
           ? v.y
-            ? "EIN"
-            : "AUS"
+            ? "ON"
+            : "OFF"
           : (c.type === "stick" ? Math.round(v.x * 100) + " / " : "") +
             Math.round(v.y * 100) +
             "%";

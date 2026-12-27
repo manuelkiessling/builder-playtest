@@ -1,4 +1,4 @@
-import { pulse, parts } from "../core/index.js";
+import { pulse, stoppingTest, parts } from "../core/index.js";
 import { keyLabel } from "./labels.js";
 
 export function pulsePanel(blocks, getBoard) {
@@ -9,7 +9,7 @@ export function pulsePanel(blocks, getBoard) {
     const box = document.createElement("section");
     box.className = "pulseBox";
     box.innerHTML =
-      '<small>03 · Vergleich aus dem Stand</small><p>Taste für 1 s simulieren. Stärke ändern und denselben Test wiederholen.</p><div class="pulses"></div><div class="result" aria-live="polite"></div>';
+      '<small>03 · Test from rest</small><p>Simulate a keypress for 1 s. Adjust gain and repeat to compare.</p><div class="pulses"></div><div class="result" aria-live="polite"></div>';
     const result = box.querySelector(".result");
     const actuators = new Set(
       blocks
@@ -29,43 +29,77 @@ export function pulsePanel(blocks, getBoard) {
           : 2
         : 0;
     if (seconds) {
-      box.querySelector("small").textContent = "03 · Vergleich in Bewegung";
+      box.querySelector("small").textContent = "03 · Test in motion";
       box.querySelector("p").textContent =
         seconds +
-        " s mit " +
+        " s on " +
         keyLabel(throttle) +
-        " beschleunigen, dann 1 s gleichzeitig steuern.";
+        " to accelerate, then steer for 1 s with the throttle held.";
+    }
+    const wired = (cap) =>
+      control.outputs.some((o) =>
+        blocks.some((b) => o.to === b.uid && parts[b.id][cap]),
+      );
+    const braking = throttle && wired("brake") && !keys.includes(throttle);
+    if (braking) {
+      box.querySelector("small").textContent = "03 · Stopping distance";
+      box.querySelector("p").textContent =
+        "Accelerate with " +
+        keyLabel(throttle) +
+        " for 3 s, release, then brake for up to 6 s.";
     }
     for (const key of keys) {
       const button = document.createElement("button");
       button.textContent =
-        (seconds ? keyLabel(throttle) + " + " : "1 s · ") + keyLabel(key);
+        (braking
+          ? "Brake · "
+          : seconds
+            ? keyLabel(throttle) + " + "
+            : "1 s · ") + keyLabel(key);
       button.dataset.pulse = key;
       button.onclick = () => {
-        const frame = pulse(blocks, getBoard(), [key], {
-          preload: seconds ? [throttle] : [],
-          seconds,
-        });
-        const angle = Math.round((frame.turn * 180) / Math.PI);
-        const summary = [
-          (frame.speed * 3.6).toFixed(1) + " km/h",
-          (angle < 0 ? "R " : angle > 0 ? "L " : "") + Math.abs(angle) + "°",
-          frame.motion.y.toFixed(1) + " m",
-          ...(flight
-            ? [
-                "Nick " +
-                  Math.round((frame.motion.pitch * 180) / Math.PI) +
-                  "°",
-                "Roll " + Math.round((frame.motion.roll * 180) / Math.PI) + "°",
-              ]
-            : []),
-        ].join("  ·  ");
+        let summary;
+        if (braking) {
+          const test = stoppingTest(blocks, getBoard(), throttle, key);
+          summary =
+            test.entry <= 0.1
+              ? "No initial speed"
+              : (test.entry * 3.6).toFixed(1) +
+                " km/h · " +
+                (test.stopped
+                  ? "Stopped in " + test.distance.toFixed(2) + " m"
+                  : "Still rolling after 6 s");
+        } else {
+          const frame = pulse(blocks, getBoard(), [key], {
+            preload: seconds ? [throttle] : [],
+            seconds,
+          });
+          const angle = Math.round((frame.turn * 180) / Math.PI);
+          summary = [
+            ...(wired("ratios")
+              ? ["Gear " + frame.motion.parts.find((m) => m.gear)?.gear]
+              : []),
+            (frame.speed * 3.6).toFixed(1) + " km/h",
+            (angle < 0 ? "R " : angle > 0 ? "L " : "") + Math.abs(angle) + "°",
+            frame.motion.y.toFixed(1) + " m",
+            ...(flight
+              ? [
+                  "Pitch " +
+                    Math.round((frame.motion.pitch * 180) / Math.PI) +
+                    "°",
+                  "Roll " +
+                    Math.round((frame.motion.roll * 180) / Math.PI) +
+                    "°",
+                ]
+              : []),
+          ].join("  ·  ");
+        }
         const previous = results.get(key);
         results.set(key, summary);
         result.replaceChildren();
         for (const [text, values] of [
-          ["Jetzt", summary],
-          ["Zuvor", previous],
+          ["Now", summary],
+          ["Previous", previous],
         ]) {
           if (!values) continue;
           const row = document.createElement("div");

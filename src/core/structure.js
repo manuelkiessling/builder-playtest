@@ -54,7 +54,10 @@ export const demandFor = (b, signals) =>
     ? 0
     : signals
       ? (signals.get(b) ?? 0)
-      : parts[b.id].steer || parts[b.id].flap
+      : parts[b.id].ratios ||
+          parts[b.id].brake ||
+          parts[b.id].steer ||
+          parts[b.id].flap
         ? 0
         : 1;
 export function stats(blocks, signals) {

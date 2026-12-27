@@ -1,5 +1,6 @@
 #plan .labs {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.32rem;
   margin-top: 0.7rem;
 }
@@ -87,4 +88,32 @@ nav button[hidden] {
   footer nav #shelf {
     width: 7.7vw;
   }
+}
+
+#plan .previousFlight {
+  display: block;
+  color: inherit;
+  margin-top: 0.5rem;
+}
+footer nav button {
+  white-space: normal;
+  line-height: 1.04;
+}
+footer nav #shelf {
+  font-size: 0.77rem;
+}
+.builder #mechanics {
+  line-height: 1.4;
+}
+
+footer nav [data-part="14"] img,
+footer nav [data-part="11"] img {
+  height: 60%;
+}
+footer nav [data-part="14"],
+footer nav [data-part="11"] {
+  overflow-wrap: anywhere;
+}
+.builder .capture {
+  min-width: 3.6em;
 }

@@ -1,4 +1,4 @@
-import { bodyAxes, transform, originOffset } from "./dynamics.js";
+import { supportedAxes, transform, originOffset } from "./dynamics.js";
 import { mechanisms } from "./mechanics.js";
 import { motion, outputs, frameTime, advanceDrive } from "./simulation.js";
 import { seatOf } from "./signals.js";
@@ -19,7 +19,7 @@ export function createField(blocks, map, names) {
   const { stations, height, bounds, obstacles } = map;
   const seat = seatOf(blocks),
     heading = (seat.dir * Math.PI) / 2;
-  const s = motion(-heading);
+  let s = motion(-heading);
   const actor = { x: 0, y: 0, z: 0, yaw: 0, seated: false, walking: false };
   const size = Math.max(2, ...blocks.map((b) => Math.hypot(...b.pos)));
   const rig = mechanisms(blocks);
@@ -34,11 +34,11 @@ export function createField(blocks, map, names) {
     supply = outputs(blocks, ctrl.signals, s, rig);
   }
   configure();
-  function point([x, y, z], axes = bodyAxes(s)) {
+  function point([x, y, z], axes = supportedAxes(s)) {
     const p = transform(axes, [x, y + 0.5, z]);
     return {
       x: p[0] + s.x + s.offset[0],
-      y: p[1] + s.y + s.offset[1] - 0.5,
+      y: p[1] + s.y + (s.ride || 0) + s.offset[1] - 0.5,
       z: p[2] + s.z + s.offset[2],
     };
   }
@@ -98,7 +98,7 @@ export function createField(blocks, map, names) {
     return false;
   }
   function recover() {
-    Object.assign(s, motion(-heading));
+    s = motion(-heading);
     s.offset = originOffset(s, rig.center);
     dismount();
     supply = outputs(blocks, ctrl.signals, s, rig);
@@ -165,8 +165,8 @@ export function createField(blocks, map, names) {
   }
   function drive(dt, signals) {
     const old = { x: s.x, z: s.z, angle: s.angle };
-    advanceDrive(blocks, rig, s, dt, signals, actor.seated);
-    const axes = bodyAxes(s),
+    advanceDrive(blocks, rig, s, dt, signals, actor.seated, map.surface);
+    const axes = supportedAxes(s),
       floor = height(s.x, s.z);
     if (
       blocks.some((b) => {

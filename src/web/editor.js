@@ -48,14 +48,14 @@ export function configure(
   const d = document.createElement("dialog");
   d.className = "builder";
   d.innerHTML = `
-  <div class="cabHead"><div><small>${lab ? "Rotorlabor" : borrowed ? "Leihaufbau" : "Steuersitz"} / Werkfeld</small><h2>Cockpit bauen</h2></div>
-  <button id="backBoard" title="Rückgängig · Strg Z">↶ Zurück</button><button id="redoBoard" title="Wiederholen · Strg Umschalt Z">↷</button>
+  <div class="cabHead"><div><small>${lab ? "Rotor lab" : borrowed ? "Loaner" : "Pilot seat"} / Werkfeld</small><h2>Edit cockpit</h2></div>
+  <button id="backBoard" title="Undo · Ctrl Z">↶ Undo</button><button id="redoBoard" title="Redo · Ctrl Shift Z">↷</button>
   <button id="runBoard"></button>
-  <button id="leave">Abbrechen</button><button id="commitMap">Speichern</button></div>
+  <button id="leave">Cancel</button><button id="commitMap">Save</button></div>
   <div class="cabMain"><div class="cabLeft">${panel}
-  <div class="bottomRack"><div class="deck"><div class="deckTitle"><span>INSTRUMENTE</span><span id="tip"></span></div><div class="slots"></div></div>
-  <div id="palette"><small>Instrument hinzufügen</small><div class="library"></div>
-  <div id="cabBar"><button id="recommend">Vorschlag laden</button></div></div></div></div>
+  <div class="bottomRack"><div class="deck"><div class="deckTitle"><span>CONTROLS</span><span id="tip"></span></div><div class="slots"></div></div>
+  <div id="palette"><small>Add a control</small><div class="library"></div>
+  <div id="cabBar"><button id="recommend">Load suggested controls</button></div></div></div></div>
   <div class="inspector"></div></div>`;
   const $ = (s) => d.querySelector(s);
   document.body.append(d);
@@ -136,16 +136,16 @@ export function configure(
     d.classList.toggle("testing", testing);
 
     $("#backBoard").disabled = !undo.length;
-    $("#runBoard").textContent = testing ? "■ Bearbeiten" : "▶ Testen";
+    $("#runBoard").textContent = testing ? "■ Edit" : "▶ Test";
     $("#tip").textContent = testing
       ? matchMedia("(pointer:coarse)").matches
-        ? "Instrument bedienen"
-        : "Tasten oder Maus · Esc zurück"
+        ? "Use controls"
+        : "Keyboard or mouse · Esc to edit"
       : move
-        ? "Zielplatz wählen. Belegte Plätze werden getauscht."
+        ? "Choose a slot. Occupied slots will swap."
         : matchMedia("(pointer:coarse)").matches
-          ? "Platz antippen"
-          : "Plätze durch Ziehen tauschen";
+          ? "Tap a slot"
+          : "Drag to swap slots";
     const slots = $(".slots");
     slots.replaceChildren();
     const n = rows() * 4 + (board.length === rows() * 4 && !testing ? 4 : 0);
@@ -196,8 +196,7 @@ export function configure(
               chosen = i;
               add(type);
             } else
-              $("#tip").textContent =
-                "Ziehe das neue Instrument auf einen freien Platz.";
+              $("#tip").textContent = "Drag the new control to an empty slot.";
             return;
           }
           const raw = e.dataTransfer.getData("text/plain");
@@ -216,9 +215,9 @@ export function configure(
       c = current();
     if (!c) {
       right.innerHTML =
-        "<small>Freier Platz " +
+        "<small>Empty slot " +
         (chosen + 1) +
-        "</small><h3>Was möchtest du steuern?</h3><p>Wähle ein Instrument aus der Leiste. Verbinde dann seine Stellung mit einem oder mehreren Modulen.</p><p>Der Cockpitbau ist kostenlos.</p>";
+        "</small><h3>What do you want to control?</h3><p>Choose a control below the panel. Connect its output to one or more parts.</p><p>Controls cost no materials.</p>";
       return;
     }
     let t = types[c.type];
@@ -227,22 +226,22 @@ export function configure(
         ? ""
         : c.type === "toggle"
           ? [
-              ["stay", "Ein / Aus"],
-              ["spring", "Nur beim Halten"],
+              ["stay", "Toggle on/off"],
+              ["spring", "While held"],
             ]
           : [
-              ["spring", "Beim Loslassen zurück"],
-              ["stay", "Position halten"],
-              ["step", "10 % pro Tastendruck"],
+              ["spring", "Spring return"],
+              ["stay", "Hold position"],
+              ["step", "10% per keypress"],
             ];
     right.innerHTML =
       '<div class="propHead"><small>' +
       t.label +
-      " · Platz " +
+      " · Slot " +
       (chosen + 1) +
       '</small><button id="relocate">' +
-      (move ? "Abbrechen" : "Verschieben") +
-      '</button><button id="deleteControl" title="Entfernen">×</button></div><input id="titleInput" aria-label="Name" maxlength="18" placeholder="Name"><div class="sep"></div><small>01 · Eingaben</small><div class="binding">' +
+      (move ? "Cancel" : "Move") +
+      '</button><button id="deleteControl" title="Remove">×</button></div><input id="titleInput" aria-label="Name" maxlength="18" placeholder="Name"><div class="sep"></div><small>01 · Inputs</small><div class="binding">' +
       t.axis
         .map(
           (a, i) =>
@@ -260,11 +259,11 @@ export function configure(
         .join("") +
       "</div>" +
       (modes
-        ? '<select id="response" aria-label="Verhalten">' +
+        ? '<select id="response" aria-label="Response">' +
           options(modes, c.mode) +
           "</select>"
         : "") +
-      '<div class="sep"></div><small>02 · Verkabelung</small><div id="links"></div>';
+      '<div class="sep"></div><small>02 · Wiring</small><div id="links"></div>';
     comparison(right, c);
     $("#titleInput").value = c.name;
     let edited = false;
@@ -296,7 +295,7 @@ export function configure(
       capture.className = "capture";
       capture.type = "button";
       capture.textContent = keyLabel(el.value) || "–";
-      capture.title = "Klicken und Taste drücken";
+      capture.title = "Click and press a key";
       el.before(capture);
       capture.onclick = (e) => {
         e.preventDefault();
@@ -304,13 +303,13 @@ export function configure(
         capture.textContent = "…";
         capture.classList.add("listen");
         $("#bindHelp").textContent =
-          "Taste drücken · Entf löscht · Esc bricht ab";
+          "Press a key · Del to clear · Esc to cancel";
       };
       capture.onblur = () => {
         capture.textContent = keyLabel(el.value) || "–";
         capture.classList.remove("listen");
         if ($("#bindHelp"))
-          $("#bindHelp").textContent = "Taste anklicken und neu belegen.";
+          $("#bindHelp").textContent = "Click a key to rebind it.";
       };
       capture.onkeydown = (e) => {
         if (!capture.classList.contains("listen")) return;
@@ -320,7 +319,7 @@ export function configure(
         if (key === "escape") return capture.blur();
         if (!keyboard.includes(key) && !["backspace", "delete"].includes(key)) {
           $("#bindHelp").textContent =
-            "Wähle A–Z (außer C, E), 0–9, Pfeile oder Leertaste.";
+            "Use A–Z (except C and E), 0–9, arrow keys or Space.";
           return;
         }
         el.value = keyboard.includes(key) ? key : "";
@@ -335,7 +334,7 @@ export function configure(
     });
     $(".binding").insertAdjacentHTML(
       "afterend",
-      '<div id="bindHelp">Taste anklicken und neu belegen.</div>',
+      '<div id="bindHelp">Click a key to rebind it.</div>',
     );
     const shared = board.filter(
       (peer) =>
@@ -345,7 +344,7 @@ export function configure(
       const note = document.createElement("p");
       note.className = "shared";
       note.textContent =
-        "Gemeinsame Tasten mit " + shared.map((p) => p.name).join(", ");
+        "Shared keys with " + shared.map((p) => p.name).join(", ");
       $(".binding").after(note);
     }
     if (modes)
@@ -434,11 +433,11 @@ export function configure(
   $("#leave").onclick = () => d.close();
   if (study) {
     $("#commitMap").remove();
-    $("#leave").textContent = "Beenden";
+    $("#leave").textContent = "Close";
   }
   if (start) {
     const b = document.createElement("button");
-    b.textContent = "Speichern & fahren ↗";
+    b.textContent = "Save & launch ↗";
     b.id = "launchBoard";
     b.onclick = () => {
       commit();

@@ -1,7 +1,7 @@
 import { ridge } from "./ridge.js";
 import { wetSurface } from "./pavement.js";
 import { forest, understory, verge as growVerge } from "./trees.js";
-// Werft. All assets use metres, +Z forward and the same slot origin as Bucht.
+// Shipyard. All assets use metres, +Z forward and the same slot origin as Bay.
 import * as T from "three";
 import { prop } from "./props.js";
 import { group, box, tube, batch, sites } from "../art.js";

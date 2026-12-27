@@ -15,7 +15,7 @@ Der Browser stellt die Abhängigkeiten zusammen. Ein anderer 3D-Client kann dire
 
 ## Mechanik
 
-[Die Bauregeln und Experimente](MECHANIK.md) sind für beide Skins identisch. Der [Katalog](src/core/catalog.js) enthält ausschließlich Fachwerte. [structure.js](src/core/structure.js) liefert Zelloperationen und Strombedarf. [mechanics.js](src/core/mechanics.js) übersetzt einen Bauzustand in Wellen, Scharniere, Kontaktpunkte, Schwerpunkt und Trägheit. [dynamics.js](src/core/dynamics.js) integriert diesen Graphen mit dem aktuellen Signalzustand. Beim Umbau wird der Graph neu erzeugt. Während des Betriebs ändern sich die Zustandswerte. Die beiden Laboraufbauten sind normale Listen von Bauteilen.
+[Die Bauregeln und Experimente](MECHANIK.md) sind für beide Skins identisch. Der [Katalog](src/core/catalog.js) enthält ausschließlich Fachwerte. [structure.js](src/core/structure.js) liefert Zelloperationen und Strombedarf. [mechanics.js](src/core/mechanics.js) übersetzt einen Bauzustand in Wellen, Scharniere, Kontaktpunkte, Schwerpunkt und Trägheit. [dynamics.js](src/core/dynamics.js) integriert diesen Graphen mit dem aktuellen Signalzustand. Beim Umbau wird der Graph neu erzeugt. Während des Betriebs ändern sich die Zustandswerte. Die Laboraufbauten sind normale Listen von Bauteilen. [transmission.js](src/core/transmission.js) trennt starre Wellenabschnitte von den Zwangsbedingungen zwischen ihnen. [ground.js](src/core/ground.js) koppelt die Wellen über Reibung an die Kontaktpunkte. Das Gelände liefert nur Rauheit und Haftung. Übersetzungen, Lastverteilung und der [Bremsversuch](FAHRWERK.md) bleiben unabhängig von den Skins.
 
 ## Datenfluss
 

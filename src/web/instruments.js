@@ -102,8 +102,8 @@ export function paint(el, c, v) {
   el.querySelector("output").textContent =
     c.type === "toggle"
       ? on
-        ? "EIN"
-        : "AUS"
+        ? "ON"
+        : "OFF"
       : c.type === "stages"
         ? Math.round(y * 3)
         : (c.type === "stick" ? Math.round(x * 100) + " / " : "") +

@@ -40,7 +40,7 @@ try {
   page.on("console", (m) => {
     if (
       m.type() === "error" ||
-      (m.type() === "warning" && m.text().includes("Werft"))
+      (m.type() === "warning" && m.text().includes("Shipyard"))
     )
       errors.push(m.text().slice(0, 800));
   });

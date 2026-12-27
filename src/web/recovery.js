@@ -29,7 +29,7 @@ export function offerRecovery() {
   link.id = "recovery";
   link.href = target.href;
   link.textContent =
-    "Grafik unterbrochen · Werft mit 270p und kleinen Texturen neu starten";
+    "Graphics interrupted · Restart Shipyard at 270p with low-resolution textures";
   document.body.append(link);
 }
 export function watchContext(canvas) {

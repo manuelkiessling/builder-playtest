@@ -20,10 +20,10 @@ async function start() {
   if (skin.prepare) {
     const status = document.createElement("div");
     status.id = "loading";
-    status.textContent = "Lade Materialien …";
+    status.textContent = "Loading materials …";
     document.body.append(status);
     await skin.prepare(
-      (p) => (status.textContent = "Werft · " + Math.floor(100 * p) + " %"),
+      (p) => (status.textContent = "Shipyard · " + Math.floor(100 * p) + "%"),
       graphics.textures,
     );
     status.remove();
