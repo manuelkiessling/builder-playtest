@@ -117,12 +117,20 @@ export function propose(blocks, names = {}) {
   });
   for (const { key, mode, label, outputs } of byKey.values())
     add("toggle", label, [key], outputs, mode);
-  for(const [cap,type,name,keys] of [
-    ["ratios","stages","Gear",["g","h"]],
-    ["brake","toggle","Brake",[result.some(c=>c.keys.includes(" "))?"b":" "]]
-  ]){
-    const routes=blocks.filter(b=>parts[b.id][cap] && !b.inputs).map(b=>({to:b.uid,source:"axis",gain:1}));
-    if(routes.length)add(type,name,keys,routes,cap==="brake"?"spring":"stay");
+  for (const [cap, type, name, keys] of [
+    ["ratios", "stages", "Gear", ["g", "h"]],
+    [
+      "brake",
+      "toggle",
+      "Brake",
+      [result.some((c) => c.keys.includes(" ")) ? "b" : " "],
+    ],
+  ]) {
+    const routes = blocks
+      .filter((b) => parts[b.id][cap] && !b.inputs)
+      .map((b) => ({ to: b.uid, source: "axis", gain: 1 }));
+    if (routes.length)
+      add(type, name, keys, routes, cap === "brake" ? "spring" : "stay");
   }
   return result;
 }

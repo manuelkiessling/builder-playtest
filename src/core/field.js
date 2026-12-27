@@ -38,7 +38,7 @@ export function createField(blocks, map, names) {
     const p = transform(axes, [x, y + 0.5, z]);
     return {
       x: p[0] + s.x + s.offset[0],
-      y: p[1] + s.y + (s.ride||0) + s.offset[1] - 0.5,
+      y: p[1] + s.y + (s.ride || 0) + s.offset[1] - 0.5,
       z: p[2] + s.z + s.offset[2],
     };
   }
@@ -98,7 +98,7 @@ export function createField(blocks, map, names) {
     return false;
   }
   function recover() {
-    s=motion(-heading);
+    s = motion(-heading);
     s.offset = originOffset(s, rig.center);
     dismount();
     supply = outputs(blocks, ctrl.signals, s, rig);
@@ -165,7 +165,7 @@ export function createField(blocks, map, names) {
   }
   function drive(dt, signals) {
     const old = { x: s.x, z: s.z, angle: s.angle };
-    advanceDrive(blocks, rig, s, dt, signals, actor.seated,map.surface);
+    advanceDrive(blocks, rig, s, dt, signals, actor.seated, map.surface);
     const axes = supportedAxes(s),
       floor = height(s.x, s.z);
     if (

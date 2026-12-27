@@ -101,23 +101,29 @@ const example = Object.hasOwn(labs, labId) ? labs[labId] : null;
 const template = example
   ? { goal: 3, stock: [40, 40, 40], won: [], blocks: example.build() }
   : undefined;
-const previousFlight=labId==="flug" && query.get("stand")==="1";
-const saveKey = !example?"werkfeld2":labId==="flug"&&!previousFlight?"technik-2-flug":"technik-1-"+labId;
-const legacyFlight=labId==="flug"&&!previousFlight&&load("technik-1-flug");
+const previousFlight = labId === "flug" && query.get("stand") === "1";
+const saveKey = !example
+  ? "werkfeld2"
+  : labId === "flug" && !previousFlight
+    ? "technik-2-flug"
+    : "technik-1-" + labId;
+const legacyFlight =
+  labId === "flug" && !previousFlight && load("technik-1-flug");
 const shop = createWorkshop(load(saveKey) ?? template);
-const trays=[
-  {name:"Basics",start:0,count:7},
-  {name:"Engineering",start:7,count:6},
-  {name:"Chassis",start:13,count:4},
+const trays = [
+  { name: "Basics", start: 0, count: 7 },
+  { name: "Engineering", start: 7, count: 6 },
+  { name: "Chassis", start: 13, count: 4 },
 ];
-let page=labId==="fahrwerk"?2:example?1:0;
+let page = labId === "fahrwerk" ? 2 : example ? 1 : 0;
 function labLinks() {
   return (
     '<div class="labs">' +
     [["", "My build"], ...Object.entries(labs).map(([k, v]) => [k, v.label])]
       .map(([key, title]) => {
         const url = new URL(location.href);
-        url.searchParams.delete("studie");url.searchParams.delete("stand");
+        url.searchParams.delete("studie");
+        url.searchParams.delete("stand");
         if (key) url.searchParams.set("labor", key);
         else url.searchParams.delete("labor");
         return (
@@ -131,7 +137,12 @@ function labLinks() {
         );
       })
       .join("") +
-    "</div>"+(legacyFlight?'<a class="previousFlight" href="?skin='+(query.get('skin')==='yard'?'yard':'bay')+'&labor=flug&stand=1">Open previous flight build</a>':"")
+    "</div>" +
+    (legacyFlight
+      ? '<a class="previousFlight" href="?skin=' +
+        (query.get("skin") === "yard" ? "yard" : "bay") +
+        '&labor=flug&stand=1">Open previous flight build</a>'
+      : "")
   );
 }
 const build = construction(shop);
@@ -254,20 +265,16 @@ $("#home").innerHTML = icon(Scan);
 
 $("#reset").innerHTML = icon(RotateCcw);
 $("#reset").onclick = () =>
-  modal(
-    "Start over?",
-    "<p>This resets your build and supplies.</p>",
+  modal("Start over?", "<p>This resets your build and supplies.</p>", [
     [
-      [
-        "Start over",
-        () => {
-          shop.reset(template);
-          cancel();
-          home();
-        },
-      ],
+      "Start over",
+      () => {
+        shop.reset(template);
+        cancel();
+        home();
+      },
     ],
-  );
+  ]);
 const badges = raw.map((v, i) => {
   let b = document.createElement("button");
   b.className = "site";
@@ -281,9 +288,7 @@ function collect(i) {
   shop.collect(i);
   sound(1020);
   badges[i].animate([{ scale: "1" }, { scale: "1.12" }, { scale: "1" }], 250);
-  notify(
-    raw[i] + " → +" + harvest + " " + ["Plates", "Wires", "Seals"][i],
-  );
+  notify(raw[i] + " → +" + harvest + " " + ["Plates", "Wires", "Seals"][i]);
   update();
 }
 function shortage(id) {
@@ -360,7 +365,7 @@ function update() {
         (b.onclick = () => {
           if (!sim) {
             home();
-            notify( "Collect " + raw[i] + " → " + base[i]);
+            notify("Collect " + raw[i] + " → " + base[i]);
             badges[i].animate(
               [{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }],
               { duration: 500, iterations: 3 },
@@ -422,9 +427,10 @@ function update() {
   input.bind($("#plan button"), "goal");
   badges.forEach((b, i) => b.classList.toggle("needed", need[i] > 0));
   $("#shelf").innerHTML =
-    "<span>T</span>" + icon(Layers) + trays[(page+1)%trays.length].name;
+    "<span>T</span>" + icon(Layers) + trays[(page + 1) % trays.length].name;
   document.querySelectorAll("nav [data-part]").forEach((b, i) => {
-    b.hidden=i<trays[page].start||i>=trays[page].start+trays[page].count;
+    b.hidden =
+      i < trays[page].start || i >= trays[page].start + trays[page].count;
     b.className =
       (i === selected ? "active " : "") +
       (shortage(i).some(Boolean) ? "low" : "");
@@ -448,7 +454,9 @@ function update() {
     id < 0
       ? icon(Move3d) +
         hint +
-        '<span class="desktopHints"><kbd>1–'+trays[page].count+'</kbd> Build · Drag to move · ' +
+        '<span class="desktopHints"><kbd>1–' +
+        trays[page].count +
+        "</kbd> Build · Drag to move · " +
         key("help") +
         " Help</span>"
       : "<b>" +
@@ -573,12 +581,12 @@ const input = workshopInput({
   actions: {
     palette: select,
     hotkey(i) {
-      if(i>=trays[page].count)return;
-      const id = trays[page].start+i;
+      if (i >= trays[page].count) return;
+      const id = trays[page].start + i;
       if (parts[id]) select(id);
     },
     shelf() {
-      page=(page+1)%trays.length;
+      page = (page + 1) % trays.length;
       update();
     },
     collect,
@@ -639,7 +647,7 @@ parts.forEach((p, i) => {
   const b = document.createElement("button");
   b.innerHTML =
     "<span>" +
-    (i-trays.find(t=>i>=t.start&&i<t.start+t.count).start+1) +
+    (i - trays.find((t) => i >= t.start && i < t.start + t.count).start + 1) +
     '</span><img draggable="false" src="' +
     thumbs[i] +
     '">' +
@@ -721,8 +729,10 @@ function finish() {
       " m max distance · " +
       s.height.toFixed(1) +
       " m peak altitude" +
-      (s.light>0?" · Light output "+Math.round(s.light*100)+"% of one floodlight":"")+
-      (s.scrape>1?" · Frame load "+Math.round(s.scrape)+" N":"")+
+      (s.light > 0
+        ? " · Light output " + Math.round(s.light * 100) + "% of one floodlight"
+        : "") +
+      (s.scrape > 1 ? " · Frame load " + Math.round(s.scrape) + " N" : "") +
       "</p><p>" +
       tip +
       "</p>",

@@ -40,7 +40,8 @@ export function outputs(blocks, signals, state, rig = mechanisms(blocks)) {
       issue: node.issue,
       driven: node.driven,
       knuckle: node.knuckle,
-      panel: node.panel, strut:node.strut,
+      panel: node.panel,
+      strut: node.strut,
       network: node.network,
     });
   });
@@ -75,7 +76,7 @@ export function quickTest(blocks, goal) {
 // Shared between a seated pilot in the world and the isolated flat test floor.
 // Terrain, collision response, missions and avatars stay in the field.
 export function advanceDrive(blocks, rig, s, dt, signals, seated, surface) {
-  step(blocks, s, dt, signals, rig,surface);
+  step(blocks, s, dt, signals, rig, surface);
   if (s.y > 48) {
     s.y = 48;
     s.vy = Math.min(0, s.vy);

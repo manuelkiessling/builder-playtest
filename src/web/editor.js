@@ -196,8 +196,7 @@ export function configure(
               chosen = i;
               add(type);
             } else
-              $("#tip").textContent =
-                "Drag the new control to an empty slot.";
+              $("#tip").textContent = "Drag the new control to an empty slot.";
             return;
           }
           const raw = e.dataTransfer.getData("text/plain");

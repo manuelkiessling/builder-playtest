@@ -36,42 +36,63 @@ export function pulsePanel(blocks, getBoard) {
         keyLabel(throttle) +
         " to accelerate, then steer for 1 s with the throttle held.";
     }
-    const wired=cap=>control.outputs.some(o=>blocks.some(b=>o.to===b.uid&&parts[b.id][cap]));
-    const braking=throttle&&wired("brake")&&!keys.includes(throttle);
-    if(braking){
-      box.querySelector("small").textContent="03 · Stopping distance";
-      box.querySelector("p").textContent="Accelerate with "+keyLabel(throttle)+" for 3 s, release, then brake for up to 6 s.";
+    const wired = (cap) =>
+      control.outputs.some((o) =>
+        blocks.some((b) => o.to === b.uid && parts[b.id][cap]),
+      );
+    const braking = throttle && wired("brake") && !keys.includes(throttle);
+    if (braking) {
+      box.querySelector("small").textContent = "03 · Stopping distance";
+      box.querySelector("p").textContent =
+        "Accelerate with " +
+        keyLabel(throttle) +
+        " for 3 s, release, then brake for up to 6 s.";
     }
     for (const key of keys) {
       const button = document.createElement("button");
       button.textContent =
-        (braking?"Brake · ":seconds ? keyLabel(throttle) + " + " : "1 s · ") + keyLabel(key);
+        (braking
+          ? "Brake · "
+          : seconds
+            ? keyLabel(throttle) + " + "
+            : "1 s · ") + keyLabel(key);
       button.dataset.pulse = key;
       button.onclick = () => {
         let summary;
-        if(braking){
-          const test=stoppingTest(blocks,getBoard(),throttle,key);
-          summary=test.entry<=0.1?"No initial speed":(test.entry*3.6).toFixed(1)+" km/h · "+(test.stopped?"Stopped in "+test.distance.toFixed(2)+" m":"Still rolling after 6 s");
-        }else{
-        const frame = pulse(blocks, getBoard(), [key], {
-          preload: seconds ? [throttle] : [],
-          seconds,
-        });
-        const angle = Math.round((frame.turn * 180) / Math.PI);
-        summary = [
-          ...(wired("ratios")?["Gear "+frame.motion.parts.find(m=>m.gear)?.gear]:[]),
-          (frame.speed * 3.6).toFixed(1) + " km/h",
-          (angle < 0 ? "R " : angle > 0 ? "L " : "") + Math.abs(angle) + "°",
-          frame.motion.y.toFixed(1) + " m",
-          ...(flight
-            ? [
-                "Pitch " +
-                  Math.round((frame.motion.pitch * 180) / Math.PI) +
-                  "°",
-                "Roll " + Math.round((frame.motion.roll * 180) / Math.PI) + "°",
-              ]
-            : []),
-        ].join("  ·  ");
+        if (braking) {
+          const test = stoppingTest(blocks, getBoard(), throttle, key);
+          summary =
+            test.entry <= 0.1
+              ? "No initial speed"
+              : (test.entry * 3.6).toFixed(1) +
+                " km/h · " +
+                (test.stopped
+                  ? "Stopped in " + test.distance.toFixed(2) + " m"
+                  : "Still rolling after 6 s");
+        } else {
+          const frame = pulse(blocks, getBoard(), [key], {
+            preload: seconds ? [throttle] : [],
+            seconds,
+          });
+          const angle = Math.round((frame.turn * 180) / Math.PI);
+          summary = [
+            ...(wired("ratios")
+              ? ["Gear " + frame.motion.parts.find((m) => m.gear)?.gear]
+              : []),
+            (frame.speed * 3.6).toFixed(1) + " km/h",
+            (angle < 0 ? "R " : angle > 0 ? "L " : "") + Math.abs(angle) + "°",
+            frame.motion.y.toFixed(1) + " m",
+            ...(flight
+              ? [
+                  "Pitch " +
+                    Math.round((frame.motion.pitch * 180) / Math.PI) +
+                    "°",
+                  "Roll " +
+                    Math.round((frame.motion.roll * 180) / Math.PI) +
+                    "°",
+                ]
+              : []),
+          ].join("  ·  ");
         }
         const previous = results.get(key);
         results.set(key, summary);

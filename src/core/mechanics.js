@@ -2,7 +2,7 @@ import { parts, dirs, stats, blocked } from "./structure.js";
 
 export const gravity = 9.81;
 
-import {transmission} from "./transmission.js";
+import { transmission } from "./transmission.js";
 export function mechanisms(blocks) {
   const cells = new Map(blocks.map((b, i) => [b.pos.join(), i]));
   const nodes = blocks.map((b, i) => {
@@ -24,13 +24,15 @@ export function mechanisms(blocks) {
       network: -1,
     };
   });
-  const {shafts,segments}=transmission(nodes);
-  for(const a of nodes){
-    if(a.spec.spring){
-      const [x,y,z]=blocks[a.i].pos;
-      const wheel=nodes[cells.get([x,y-1,z].join())];
-      if(wheel?.spec.ground){wheel.strut=a.i;a.wheel=wheel.i}
-      else a.issue="noSpringWheel";
+  const { shafts, segments } = transmission(nodes);
+  for (const a of nodes) {
+    if (a.spec.spring) {
+      const [x, y, z] = blocks[a.i].pos;
+      const wheel = nodes[cells.get([x, y - 1, z].join())];
+      if (wheel?.spec.ground) {
+        wheel.strut = a.i;
+        a.wheel = wheel.i;
+      } else a.issue = "noSpringWheel";
     }
     if (a.spec.area) {
       const flap = nodes[a.back];
@@ -63,7 +65,8 @@ export function mechanisms(blocks) {
   }
   return {
     nodes,
-    shafts, segments,
+    shafts,
+    segments,
     mass,
     center,
     inertia,

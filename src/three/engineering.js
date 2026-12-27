@@ -16,55 +16,103 @@ export function engineeringPart(kind, palette = {}) {
     b.rotation.z = Math.PI / 2;
     return b;
   }
-  if(kind==="gearbox"||kind==="differential"){
-    const split=kind==="differential";
-    if(split)bar(root,metal,0,0,0,0.323,0.58,12);
-    else box(root,ink,0,-0.05,0,0.68,0.52,0.7);
-    for(const side of [-1,1]){
-      const axle=group(root);axle.name=side===1?"output":"opposite";
-      bar(axle,metal,side*0.36,0,0,0.1,0.29);
-      bar(axle,split||side===1?mint:orange,side*0.44,0,0,0.148,0.087,12);
-      box(axle,ink,side*0.44,0.145,0,0.07,0.028,0.045);
-      const r=split?0.31:side===1?0.285:0.21;
-      bar(axle,split?ink:metal,side*0.16,0,0,r,0.09,16);
-      for(let j=0;j<16;j++){
-        const a=j*Math.PI/8;
-        box(axle,split?metal:orange,side*0.16,r*Math.sin(a),r*Math.cos(a),0.098,0.06,0.06).rotation.x=-a;
+  if (kind === "gearbox" || kind === "differential") {
+    const split = kind === "differential";
+    if (split) bar(root, metal, 0, 0, 0, 0.323, 0.58, 12);
+    else box(root, ink, 0, -0.05, 0, 0.68, 0.52, 0.7);
+    for (const side of [-1, 1]) {
+      const axle = group(root);
+      axle.name = side === 1 ? "output" : "opposite";
+      bar(axle, metal, side * 0.36, 0, 0, 0.1, 0.29);
+      bar(
+        axle,
+        split || side === 1 ? mint : orange,
+        side * 0.44,
+        0,
+        0,
+        0.148,
+        0.087,
+        12,
+      );
+      box(axle, ink, side * 0.44, 0.145, 0, 0.07, 0.028, 0.045);
+      const r = split ? 0.31 : side === 1 ? 0.285 : 0.21;
+      bar(axle, split ? ink : metal, side * 0.16, 0, 0, r, 0.09, 16);
+      for (let j = 0; j < 16; j++) {
+        const a = (j * Math.PI) / 8;
+        box(
+          axle,
+          split ? metal : orange,
+          side * 0.16,
+          r * Math.sin(a),
+          r * Math.cos(a),
+          0.098,
+          0.06,
+          0.06,
+        ).rotation.x = -a;
       }
     }
-    if(split){
-      const pinion=group(root);pinion.name="pinion";
-      tube(pinion,metal,0,0,-0.36,0.119,0.3).rotation.x=Math.PI/2;
-      tube(pinion,orange,0,0,-0.44,0.167,0.07).rotation.x=Math.PI/2;
-      box(pinion,ink,0.16,0,-0.44,0.04,0.06,0.07);
-    }else{
-      for(let j=-2;j<=2;j++)box(root,metal,j*0.12,-0.08,-0.36,0.035,0.34,0.04);
-      box(root,pale,0,-0.29,0,0.72,0.08,0.74);
+    if (split) {
+      const pinion = group(root);
+      pinion.name = "pinion";
+      tube(pinion, metal, 0, 0, -0.36, 0.119, 0.3).rotation.x = Math.PI / 2;
+      tube(pinion, orange, 0, 0, -0.44, 0.167, 0.07).rotation.x = Math.PI / 2;
+      box(pinion, ink, 0.16, 0, -0.44, 0.04, 0.06, 0.07);
+    } else {
+      for (let j = -2; j <= 2; j++)
+        box(root, metal, j * 0.12, -0.08, -0.36, 0.035, 0.34, 0.04);
+      box(root, pale, 0, -0.29, 0, 0.72, 0.08, 0.74);
     }
     return root;
   }
-  if(kind==="brake"){
-    const axle=group(root);axle.name="spindle";
-    bar(axle,ink,0,0,0,0.106,1.01);
-    bar(axle,pale,0,0,0,0.387,0.073,48);
-    bar(axle,metal,0,0,0,0.192,0.2,12);
-    for(let i=0;i<20;i++)bar(axle,ink,0,0.31*Math.sin(i*Math.PI/10),0.31*Math.cos(i*Math.PI/10),0.022,0.08,8);
-    box(root,orange,0,0.33,0,0.32,0.15,0.38);
-    for(const side of [-1,1]){
-      const pad=box(root,ink,side*0.1,0.27,0,0.07,0.16,0.3);
-      pad.name=side>0?"padA":"padB";
+  if (kind === "brake") {
+    const axle = group(root);
+    axle.name = "spindle";
+    bar(axle, ink, 0, 0, 0, 0.106, 1.01);
+    bar(axle, pale, 0, 0, 0, 0.387, 0.073, 48);
+    bar(axle, metal, 0, 0, 0, 0.192, 0.2, 12);
+    for (let i = 0; i < 20; i++)
+      bar(
+        axle,
+        ink,
+        0,
+        0.31 * Math.sin((i * Math.PI) / 10),
+        0.31 * Math.cos((i * Math.PI) / 10),
+        0.022,
+        0.08,
+        8,
+      );
+    box(root, orange, 0, 0.33, 0, 0.32, 0.15, 0.38);
+    for (const side of [-1, 1]) {
+      const pad = box(root, ink, side * 0.1, 0.27, 0, 0.07, 0.16, 0.3);
+      pad.name = side > 0 ? "padA" : "padB";
     }
     return root;
   }
-  if(kind==="suspension"){
-    tube(root,ink,0,0.37,0,0.28,0.135);
-    tube(root,metal,0,0.16,0,0.095,0.48);
-    const coil=group(root);coil.name="coil";coil.position.y=0.32;
-    const points=Array.from({length:145},(_,j)=>new T.Vector3(0.19*Math.sin(j*Math.PI/12),-0.68*j/144,0.19*Math.cos(j*Math.PI/12)));
-    coil.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points),144,0.037,8),new T.MeshStandardMaterial({color:orange,roughness:0.42})));
-    const piston=group(root);piston.name="piston";
-    tube(piston,metal,0,-0.36,0,0.245,0.081);
-    tube(piston,pale,0,-0.12,0,0.058,0.77);
+  if (kind === "suspension") {
+    tube(root, ink, 0, 0.37, 0, 0.28, 0.135);
+    tube(root, metal, 0, 0.16, 0, 0.095, 0.48);
+    const coil = group(root);
+    coil.name = "coil";
+    coil.position.y = 0.32;
+    const points = Array.from(
+      { length: 145 },
+      (_, j) =>
+        new T.Vector3(
+          0.19 * Math.sin((j * Math.PI) / 12),
+          (-0.68 * j) / 144,
+          0.19 * Math.cos((j * Math.PI) / 12),
+        ),
+    );
+    coil.add(
+      new T.Mesh(
+        new T.TubeGeometry(new T.CatmullRomCurve3(points), 144, 0.037, 8),
+        new T.MeshStandardMaterial({ color: orange, roughness: 0.42 }),
+      ),
+    );
+    const piston = group(root);
+    piston.name = "piston";
+    tube(piston, metal, 0, -0.36, 0, 0.245, 0.081);
+    tube(piston, pale, 0, -0.12, 0, 0.058, 0.77);
     return root;
   }
   if (["motor", "shaft", "steering"].includes(kind)) {

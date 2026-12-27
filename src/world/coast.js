@@ -64,9 +64,12 @@ function obstacles() {
   return result;
 }
 // Small-scale roughness is layered on top of the visual ground elevation.
-function surface(x,z){
-  if(road(x,z))return;
-  return {grip:0.63,bump:0.04*Math.sin(x*2.7+z)+0.026*Math.cos(z*4.2-x)};
+function surface(x, z) {
+  if (road(x, z)) return;
+  return {
+    grip: 0.63,
+    bump: 0.04 * Math.sin(x * 2.7 + z) + 0.026 * Math.cos(z * 4.2 - x),
+  };
 }
 export const coastMap = {
   surface,

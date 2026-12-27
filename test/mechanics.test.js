@@ -43,7 +43,8 @@ test("structural contact and power cannot replace an aligned mechanical path", (
     s.z > 1 && s.parts[1].torque > 0 && s.parts[1].torque < parts[7].torque,
   );
   assert.ok(
-    s.parts[4].traction > 0 && Math.abs(s.parts[4].traction-s.parts[5].traction)<1e-4,
+    s.parts[4].traction > 0 &&
+      Math.abs(s.parts[4].traction - s.parts[5].traction) < 1e-4,
   );
   assert.equal(s.parts[1].omega, s.parts[4].omega);
   assert.equal(s.parts[1].omega, s.parts[0].omega);

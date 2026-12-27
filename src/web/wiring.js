@@ -11,7 +11,9 @@ import { keyLabel, parts, sources } from "./labels.js";
 const percent = (n) => Math.round(n * 100) + "%";
 const radians = 180 / Math.PI;
 const plural = {
-  gearbox:"Gearboxes",brake:"Disc brakes", steering: "Steering hubs",
+  gearbox: "Gearboxes",
+  brake: "Disc brakes",
+  steering: "Steering hubs",
   motor: "Motors",
   flap: "Control surfaces",
   jet: "Thrusters",
@@ -230,15 +232,19 @@ export function wiring(
           : list.length + " parts selected";
     if (list.length && list.every((p) => p.kind === list[0].kind)) {
       const spec = parts[list[0].b.id];
-      const unit = spec.ratios?"Positions 0–3 select gears 1–4":spec.brake?spec.brake+" N·m max braking torque":spec.torque
-        ? "±" + spec.torque + " N·m at stall"
-        : spec.steer
-          ? "±" + spec.steer + "° steering angle"
-          : spec.flap
-            ? "±" + spec.flap + "° deflection"
-            : spec.force
-              ? spec.force + " N thrust"
-              : "";
+      const unit = spec.ratios
+        ? "Positions 0–3 select gears 1–4"
+        : spec.brake
+          ? spec.brake + " N·m max braking torque"
+          : spec.torque
+            ? "±" + spec.torque + " N·m at stall"
+            : spec.steer
+              ? "±" + spec.steer + "° steering angle"
+              : spec.flap
+                ? "±" + spec.flap + "° deflection"
+                : spec.force
+                  ? spec.force + " N thrust"
+                  : "";
       if (unit)
         description.textContent +=
           " · " + unit + (list.length > 1 ? " per part" : "");
@@ -310,13 +316,13 @@ export function wiring(
         group.append(line);
         if (mixed) {
           const note = document.createElement("span");
-          note.textContent = "Adjust gain while keeping the direction of each signal";
+          note.textContent =
+            "Adjust gain while keeping the direction of each signal";
           note.style.fontSize = "11px";
           group.append(note);
         }
         const actions = document.createElement("div");
-        action(actions, "± Invert", () => invert(set)).title =
-          "Invert signal";
+        action(actions, "± Invert", () => invert(set)).title = "Invert signal";
         action(actions, "Disconnect", () => {
           checkpoint();
           control.outputs = control.outputs.filter((o) => !set.includes(o));
@@ -502,7 +508,9 @@ export function wiring(
         state?.blocked || state?.issue
           ? "!"
           : testing
-            ? (state?.gear ? "G"+state.gear : Math.round(flow * 100) + "%")
+            ? state?.gear
+              ? "G" + state.gear
+              : Math.round(flow * 100) + "%"
             : wire
               ? sign
               : incoming(p).length

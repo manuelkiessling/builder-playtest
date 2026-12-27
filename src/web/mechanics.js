@@ -1,11 +1,22 @@
-import { loan, chassisLab, wingLab, mechanisms, parts, seatOf } from "../core/index.js";
+import {
+  loan,
+  chassisLab,
+  wingLab,
+  mechanisms,
+  parts,
+  seatOf,
+} from "../core/index.js";
 export const labs = {
   antrieb: {
     label: "Drive",
     build: loan,
     hint: "W/S drive · A/D steer · F lights",
   },
-  fahrwerk:{label:"Chassis",build:chassisLab,hint:"W/S drive · A/D steer · G/H shift · Space brake"},
+  fahrwerk: {
+    label: "Chassis",
+    build: chassisLab,
+    hint: "W/S drive · A/D steer · G/H shift · Space brake",
+  },
   flug: {
     label: "Flight",
     build: wingLab,
@@ -13,7 +24,7 @@ export const labs = {
   },
 };
 export const issues = {
-  noSpringWheel:"Fit suspension directly above a wheel",
+  noSpringWheel: "Fit suspension directly above a wheel",
   noHub: "No wheel on motor · Align shafts across the arrow",
   noWheel: "Fit the steering hub beside a wheel",
   noPanel: "Fit the control surface behind a wing with matching arrows",
@@ -50,7 +61,8 @@ export function describe(blocks) {
   const warnings = [
     ...new Set(nodes.map((n) => issues[n.issue]).filter(Boolean)),
   ];
-  if(wings.length&&!rig.contacts)warnings.push("Frame on ground · Fit wheels to reduce friction");
+  if (wings.length && !rig.contacts)
+    warnings.push("Frame on ground · Fit wheels to reduce friction");
   if (seat?.board) {
     const linked = new Set(
       seat.board.flatMap((c) => c.outputs.map((o) => o.to)),
@@ -73,10 +85,10 @@ export function telemetry(blocks) {
   const air = blocks.some((b) => parts[b.id].area);
   const motor = blocks.findIndex((b) => parts[b.id].torque);
   const steering = blocks.findIndex((b) => parts[b.id].steer);
-  const gear=blocks.findIndex(b=>parts[b.id].ratios);
-  const split=blocks.findIndex(b=>parts[b.id].differential);
-  const springs=blocks.flatMap((b,i)=>parts[b.id].spring?[i]:[]);
-  const brakes=blocks.flatMap((b,i)=>parts[b.id].brake?[i]:[]);
+  const gear = blocks.findIndex((b) => parts[b.id].ratios);
+  const split = blocks.findIndex((b) => parts[b.id].differential);
+  const springs = blocks.flatMap((b, i) => (parts[b.id].spring ? [i] : []));
+  const brakes = blocks.flatMap((b, i) => (parts[b.id].brake ? [i] : []));
   return (s, compact = false) => {
     const values = [];
     if (motor >= 0 && !compact) {
@@ -88,17 +100,39 @@ export function telemetry(blocks) {
     }
     if (steering >= 0 && !compact)
       values.push("Steering " + degrees(-(s.parts[steering]?.angle ?? 0)));
-    if(gear>=0){
-      const g=s.parts[gear];
-      values.push("Gear "+(g?.gear??1)+" · "+(g?.ratio??parts[blocks[gear].id].ratios[0])+":1");
+    if (gear >= 0) {
+      const g = s.parts[gear];
+      values.push(
+        "Gear " +
+          (g?.gear ?? 1) +
+          " · " +
+          (g?.ratio ?? parts[blocks[gear].id].ratios[0]) +
+          ":1",
+      );
     }
-    if(!compact&&split>=0){
-      const [a,b]=s.parts[split]?.rpmPorts??[0,0];
-      values.push("Differential A/B "+Math.round(a)+" / "+Math.round(b)+" rpm");
+    if (!compact && split >= 0) {
+      const [a, b] = s.parts[split]?.rpmPorts ?? [0, 0];
+      values.push(
+        "Differential A/B " + Math.round(a) + " / " + Math.round(b) + " rpm",
+      );
     }
-    if(!compact&&springs.length)values.push("Max compression "+Math.round(Math.max(...springs.map(i=>s.parts[i]?.compression||0))*100)+" cm");
-    if(brakes.length)values.push("Brakes "+Math.round(brakes.reduce((v,i)=>v+(s.parts[i]?.brakeTorque||0),0))+" N·m");
-    if(s.scrape>1)values.push("Frame load "+Math.round(s.scrape)+" N");
+    if (!compact && springs.length)
+      values.push(
+        "Max compression " +
+          Math.round(
+            Math.max(...springs.map((i) => s.parts[i]?.compression || 0)) * 100,
+          ) +
+          " cm",
+      );
+    if (brakes.length)
+      values.push(
+        "Brakes " +
+          Math.round(
+            brakes.reduce((v, i) => v + (s.parts[i]?.brakeTorque || 0), 0),
+          ) +
+          " N·m",
+      );
+    if (s.scrape > 1) values.push("Frame load " + Math.round(s.scrape) + " N");
     if (air) {
       if (!compact)
         values.push(

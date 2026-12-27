@@ -9,8 +9,7 @@ export function trial(d, blocks, getBoard, stop) {
   panel.className = "trial";
   const instruction =
     "Connect the Lift dial only to the eight rotors on the left as seen from the seat. Run all eight at 60% power or more in the live test.";
-  panel.innerHTML =
-    "<strong>Task</strong><span></span><button>Start</button>";
+  panel.innerHTML = "<strong>Task</strong><span></span><button>Start</button>";
   panel.querySelector("span").textContent = instruction;
   d.querySelector(".cabHead").after(panel);
   const main = d.querySelector(".cabMain");
@@ -74,7 +73,7 @@ export function trial(d, blocks, getBoard, stop) {
       (result.totalMs / 1000).toFixed(1) +
       " s · " +
       result.actions +
-       " inputs · " +
+      " inputs · " +
       result.wrong +
       " incorrect connections";
     for (const [key, label] of [

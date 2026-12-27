@@ -2,37 +2,83 @@ import { parts as specs, goals as objectives } from "../core/index.js";
 export const raw = ["Scrap metal", "Copper ore", "Rubber"];
 export const base = ["Plate", "Wire", "Seal"];
 export const partLabels = [
-  ["Beam","Extends the frame and carries power."],
-  ["Battery","Supplies 8 kW to connected parts."],
-  ["Wheel","Rolls freely. Connect the hub to a shaft for drive. The arrow shows the rolling direction."],
-  ["Thruster","Produces 55 N of thrust along the arrow. Keep the exhaust clear."],
-  ["Floodlight","Lights the area ahead of the arrow."],
-  ["Rotor","Produces 108 N of thrust at 4 kW. Point up for lift and keep the blades clear."],
-  ["Pilot seat","Controls connected parts in the field. Leave space above the seat."],
-  ["Motor","Delivers up to 42 N·m across both shaft ends. Connect shafts on either side of the arrow."],
-  ["Shaft","Transfers torque between side ports. Align the arrows in parallel."],
-  ["Steering hub","Steers an adjacent wheel up to 32° either way and passes torque through."],
-  ["Wing","Generates lift as it moves along the arrow. Fit a control surface to the trailing edge."],
-  ["Control surface","Attach behind a wing with the arrows pointing the same way. Deflection up to ±28°."],
-  ["Tail fin","Resists sideways motion. Mount at the rear for directional stability."],
-  ["Gearbox","Amber input, green output. Use a selector to shift through four ratios, from 2.8 to 0.68."],
-  ["Open differential","Connect the input at the rear. Both side shafts receive equal torque but can spin at different speeds."],
-  ["Suspension","Fit directly above a wheel. A spring and damper allow 22 cm of travel."],
-  ["Disc brake","Fit in line with a shaft or beside a wheel. Applies up to 54 N·m of braking torque."]
-].map(([name,info])=>({name,info}));
+  ["Beam", "Extends the frame and carries power."],
+  ["Battery", "Supplies 8 kW to connected parts."],
+  [
+    "Wheel",
+    "Rolls freely. Connect the hub to a shaft for drive. The arrow shows the rolling direction.",
+  ],
+  [
+    "Thruster",
+    "Produces 55 N of thrust along the arrow. Keep the exhaust clear.",
+  ],
+  ["Floodlight", "Lights the area ahead of the arrow."],
+  [
+    "Rotor",
+    "Produces 108 N of thrust at 4 kW. Point up for lift and keep the blades clear.",
+  ],
+  [
+    "Pilot seat",
+    "Controls connected parts in the field. Leave space above the seat.",
+  ],
+  [
+    "Motor",
+    "Delivers up to 42 N·m across both shaft ends. Connect shafts on either side of the arrow.",
+  ],
+  [
+    "Shaft",
+    "Transfers torque between side ports. Align the arrows in parallel.",
+  ],
+  [
+    "Steering hub",
+    "Steers an adjacent wheel up to 32° either way and passes torque through.",
+  ],
+  [
+    "Wing",
+    "Generates lift as it moves along the arrow. Fit a control surface to the trailing edge.",
+  ],
+  [
+    "Control surface",
+    "Attach behind a wing with the arrows pointing the same way. Deflection up to ±28°.",
+  ],
+  [
+    "Tail fin",
+    "Resists sideways motion. Mount at the rear for directional stability.",
+  ],
+  [
+    "Gearbox",
+    "Amber input, green output. Use a selector to shift through four ratios, from 2.8 to 0.68.",
+  ],
+  [
+    "Open differential",
+    "Connect the input at the rear. Both side shafts receive equal torque but can spin at different speeds.",
+  ],
+  [
+    "Suspension",
+    "Fit directly above a wheel. A spring and damper allow 22 cm of travel.",
+  ],
+  [
+    "Disc brake",
+    "Fit in line with a shaft or beside a wheel. Applies up to 54 N·m of braking torque.",
+  ],
+].map(([name, info]) => ({ name, info }));
 export const goalLabels = [
-  {name:"Cover ground",hint:"Move 12 m from the start.",unit:"m"},
-  {name:"Take off",hint:"Reach an altitude of 6 m.",unit:"m"},
-  {name:"Light up the yard",hint:"Power three floodlights at full brightness.",unit:"×"},
-  {name:"Free build",hint:"Connect any parts and test your design."}
+  { name: "Cover ground", hint: "Move 12 m from the start.", unit: "m" },
+  { name: "Take off", hint: "Reach an altitude of 6 m.", unit: "m" },
+  {
+    name: "Light up the yard",
+    hint: "Power three floodlights at full brightness.",
+    unit: "×",
+  },
+  { name: "Free build", hint: "Connect any parts and test your design." },
 ];
-export const types={
-  lever:{label:"Lever",axis:["Up","Down"]},
-  wheel:{label:"Steering wheel",axis:["Right","Left"]},
-  stick:{label:"Joystick",axis:["Forward","Back","Right","Left"]},
-  dial:{label:"Dial",axis:["Increase","Decrease"]},
-  toggle:{label:"Switch",axis:["Activate"]},
-  stages:{label:"Selector",axis:["Step up","Step down"]}
+export const types = {
+  lever: { label: "Lever", axis: ["Up", "Down"] },
+  wheel: { label: "Steering wheel", axis: ["Right", "Left"] },
+  stick: { label: "Joystick", axis: ["Forward", "Back", "Right", "Left"] },
+  dial: { label: "Dial", axis: ["Increase", "Decrease"] },
+  toggle: { label: "Switch", axis: ["Activate"] },
+  stages: { label: "Selector", axis: ["Step up", "Step down"] },
 };
 export const parts = specs.map((p, i) => ({ ...p, ...partLabels[i] }));
 export const goals = objectives.map((g, i) => ({ ...g, ...goalLabels[i] }));
@@ -44,9 +90,13 @@ export const keyboard = [
   "arrowright",
 ];
 export const keyLabel = (k) =>
-  ({ " ": "Space", arrowup: "↑", arrowdown: "↓", arrowright: "→", arrowleft: "←" })[
-    k
-  ] || k.toUpperCase();
+  ({
+    " ": "Space",
+    arrowup: "↑",
+    arrowdown: "↓",
+    arrowright: "→",
+    arrowleft: "←",
+  })[k] || k.toUpperCase();
 export function sources(type) {
   const l = types[type].axis;
   if (type === "toggle") return { axis: "On" };
@@ -66,7 +116,11 @@ export function sources(type) {
       right: "Right only",
       left: "Left only",
     });
-  return { ...choices, rising: "While increasing", falling: "While decreasing" };
+  return {
+    ...choices,
+    rising: "While increasing",
+    falling: "While decreasing",
+  };
 }
 export const keys = ["w", "a", "s", "d", "q", "f", " ", "r"];
 export const keyName = (k) => (k === " " ? "Space" : k.toUpperCase());

@@ -1,6 +1,6 @@
 import { dirs, stats, demandFor } from "./structure.js";
 import { mechanisms, gravity } from "./mechanics.js";
-import {groundStep} from "./ground.js";
+import { groundStep } from "./ground.js";
 const limit = (v, m) => Math.max(-m, Math.min(m, v));
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const rad = Math.PI / 180;
@@ -26,16 +26,27 @@ export function transform(axes, v) {
 }
 // Positions in the motion record measure displacement of the centre of mass.
 // Rotate the whole assembly about it, even when the initial build is asymmetric.
-export function supportedAxes(s){
-  return bodyAxes({...s,pitch:(s.pitch||0)+(s.tiltZ||0),roll:(s.roll||0)+(s.tiltX||0)});
+export function supportedAxes(s) {
+  return bodyAxes({
+    ...s,
+    pitch: (s.pitch || 0) + (s.tiltZ || 0),
+    roll: (s.roll || 0) + (s.tiltX || 0),
+  });
 }
 export function originOffset(s, center) {
   const pivot = [center[0], center[1] + 0.5, center[2]];
-  const rotated=transform(supportedAxes(s),pivot);
+  const rotated = transform(supportedAxes(s), pivot);
   return pivot.map((v, k) => v - rotated[k]);
 }
-export function step(blocks, s, dt, signals, rig = mechanisms(blocks),surface) {
-  if(!(dt>0))return;
+export function step(
+  blocks,
+  s,
+  dt,
+  signals,
+  rig = mechanisms(blocks),
+  surface,
+) {
+  if (!(dt > 0)) return;
   const { nodes, mass, inertia } = rig;
   const { rate } = stats(blocks, signals);
   const axes = bodyAxes(s),
@@ -69,10 +80,16 @@ export function step(blocks, s, dt, signals, rig = mechanisms(blocks),surface) {
   s.light = 0;
   s.lift = 0;
   const data = nodes.map((n) => {
-    const request=demandFor(blocks[n.i], signals);
+    const request = demandFor(blocks[n.i], signals);
     // A selector encodes a discrete position. Reduced supply must not
     // silently downshift a gearbox or move its teeth with no actuator power.
-    const drive=n.blocked?0:n.spec.ratios?(rate>0?request:s.parts?.[n.i]?.drive??0):request*rate;
+    const drive = n.blocked
+      ? 0
+      : n.spec.ratios
+        ? rate > 0
+          ? request
+          : (s.parts?.[n.i]?.drive ?? 0)
+        : request * rate;
     const target = n.issue
       ? 0
       : ((n.spec.flap || 0) - (n.spec.steer || 0)) * drive * rad;
@@ -152,16 +169,30 @@ export function step(blocks, s, dt, signals, rig = mechanisms(blocks),surface) {
     s.pitchRate = s.rollRate = 0;
     s.pitch = s.roll = 0;
   }
-  const beforeX=s.vx,beforeZ=s.vz;
+  const beforeX = s.vx,
+    beforeZ = s.vz;
   s.vx += dt * (world[0] / mass - s.vx * 0.14);
   s.vz += dt * (world[2] / mass - s.vz * 0.14);
-  groundStep(blocks,rig,s,data,dt,grounded?Math.max(0,rig.weight-world[1]):0,surface);
-  s.parts=data;
-  const dx=s.vx-beforeX,dz=s.vz-beforeZ;
-  const blend=1-Math.exp(-dt*12);
-  s.ax=(1-blend)*(s.ax||0)+blend*(axes[0][0]*dx+axes[0][2]*dz)/dt;
-  s.az=(1-blend)*(s.az||0)+blend*(axes[2][0]*dx+axes[2][2]*dz)/dt;
-  s.angle+=s.yawRate*dt;
+  groundStep(
+    blocks,
+    rig,
+    s,
+    data,
+    dt,
+    grounded ? Math.max(0, rig.weight - world[1]) : 0,
+    surface,
+  );
+  s.parts = data;
+  const dx = s.vx - beforeX,
+    dz = s.vz - beforeZ;
+  const blend = 1 - Math.exp(-dt * 12);
+  s.ax =
+    (1 - blend) * (s.ax || 0) +
+    (blend * (axes[0][0] * dx + axes[0][2] * dz)) / dt;
+  s.az =
+    (1 - blend) * (s.az || 0) +
+    (blend * (axes[2][0] * dx + axes[2][2] * dz)) / dt;
+  s.angle += s.yawRate * dt;
   s.vy += dt * (world[1] / mass - gravity - s.vy * 0.45);
   s.x += s.vx * dt;
   s.y += s.vy * dt;
