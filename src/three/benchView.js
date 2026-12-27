@@ -33,7 +33,9 @@ export function benchView(
   controls.minPolarAngle = 0.001;
   controls.minZoom = 0.42;
   controls.maxZoom = 6;
-  controls.enablePan = false;
+  controls.mouseButtons.MIDDLE = T.MOUSE.PAN;
+  controls.mouseButtons.RIGHT = T.MOUSE.PAN;
+  const tracked = new T.Vector3();
   const canvas = renderer.domElement;
   const bounds = new T.Box3().setFromPoints(
     blocks.map((b) => new T.Vector3(...b.pos)),
@@ -54,6 +56,7 @@ export function benchView(
   const change = () => (dirty = true);
   controls.addEventListener("change", change);
   function reset(top = false) {
+    controls.target.copy(tracked);
     camera.position
       .copy(controls.target)
       .add(
@@ -109,8 +112,9 @@ export function benchView(
         .clone()
         .applyQuaternion(rig.quaternion)
         .add(rig.position);
-      camera.position.sub(controls.target).add(focus);
-      controls.target.copy(focus);
+      camera.position.sub(tracked).add(focus);
+      controls.target.sub(tracked).add(focus);
+      tracked.copy(focus);
       grid.position.set(Math.round(focus.x), 0, Math.round(focus.z));
       sun.position.copy(focus).add(offset);
       sun.target.position.copy(focus);

@@ -1,3 +1,4 @@
+import { commands } from "./commands.js";
 import { createField, salvage, clamp, frameTime } from "../core/index.js";
 import { coastMap } from "../world/coast.js";
 import { fieldView } from "../three/index.js";
@@ -152,10 +153,24 @@ export function expedition({
     pitch = first ? 0.17 : 0.29;
     if (seated) azimuth = 0;
   }
-  $("#wire").onclick = wire;
-  $("#interact").onclick = interact;
-  $("#view").onclick = look;
-  $("#recover").onclick = recover;
+  const shortcuts = commands("field", {
+    cockpit: wire,
+    interact,
+    view: look,
+    recover,
+    leave,
+    page() {
+      if (!$("#page").hidden) $("#page").click();
+    },
+  });
+  for (const [id, action] of Object.entries({
+    wire: "cockpit",
+    interact: "interact",
+    view: "view",
+    recover: "recover",
+    return: "leave",
+  }))
+    shortcuts.bind($("#" + id), action);
   const canvas = renderer.domElement;
   const listeners = new AbortController();
   function listen(el, name, fn) {
@@ -163,7 +178,17 @@ export function expedition({
   }
   listen(window, "blur", keysDown);
   listen(window, "keydown", (e) => {
-    if (paused || e.repeat) return;
+    if (
+      paused ||
+      e.repeat ||
+      e.defaultPrevented ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey ||
+      e.target.matches("select,input,textarea")
+    )
+      return;
+    if (shortcuts.key(e)) return;
     let k = e.key.toLowerCase();
     if (seated && keyboard.includes(k)) {
       ctrl.key(k, true);
@@ -172,12 +197,6 @@ export function expedition({
       pressed[k] = 1;
 
       e.preventDefault();
-    }
-    if (k === "e") interact();
-    if (k === "c") look();
-    if (k === "tab") {
-      e.preventDefault();
-      wire();
     }
   });
   listen(window, "keyup", (e) => {
@@ -198,10 +217,12 @@ export function expedition({
     return true;
   }
   listen(canvas, "pointerdown", (e) => {
+    if (paused) return;
     canvas.setPointerCapture(e.pointerId);
     if (!pickInstrument(e, true)) drag = e;
   });
   listen(canvas, "pointermove", (e) => {
+    if (paused) return;
     if (grips.has(e.pointerId)) {
       pickInstrument(e, false);
       return;
@@ -222,14 +243,14 @@ export function expedition({
     }
     if (e.pointerId === drag?.pointerId) drag = null;
   });
-  $("#return").onclick = () => {
+  function leave() {
     listeners.abort();
     display.dispose();
     canvas.style.cursor = "";
     document.body.classList.remove("out");
     panel.innerHTML = "";
     exit();
-  };
+  }
   refreshSeat();
   function frame(dt) {
     if (paused) return;

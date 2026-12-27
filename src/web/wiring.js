@@ -1,3 +1,4 @@
+import { press } from "./pointer.js";
 import {
   active,
   connectTargets,
@@ -32,7 +33,7 @@ export const panel = `
   <div class="scope">
     <strong id="bank">Prüfstand</strong><span id="watts"></span>
     <span id="motion"></span>
-    <button id="overhead" title="Senkrecht von oben">Draufsicht</button>
+    <button id="multi" aria-pressed="false" title="Mehrere Anschlüsse markieren">Mehrfach</button><button id="overhead" title="Senkrecht von oben">Draufsicht</button>
     <button id="centre">Zentrieren</button>
     <button id="zero" hidden>↺ Nullstellen</button>
   </div>
@@ -122,8 +123,21 @@ export function wiring(
     selected = new Set(list.map((p) => p.id));
     inspect();
   }
+  const multi = $("#multi");
+  multi.onclick = () => {
+    multi.setAttribute(
+      "aria-pressed",
+      String(multi.getAttribute("aria-pressed") !== "true"),
+    );
+    status();
+  };
   function pick(p, e) {
-    if (e.shiftKey || e.ctrlKey || e.metaKey) {
+    if (
+      multi.getAttribute("aria-pressed") === "true" ||
+      e.shiftKey ||
+      e.ctrlKey ||
+      e.metaKey
+    ) {
       if (!selected.delete(p.id)) selected.add(p.id);
       return inspect();
     }
@@ -142,6 +156,12 @@ export function wiring(
     if (!missing.length) return;
     checkpoint();
     connectTargets(control, blocks, new Set(missing.map((p) => p.id)));
+    inspect();
+  }
+  function invert(set = routeList()) {
+    if (!set.length) return;
+    checkpoint();
+    set.forEach((o) => (o.gain = -o.gain));
     inspect();
   }
   function unlink() {
@@ -275,11 +295,8 @@ export function wiring(
           group.append(note);
         }
         const actions = document.createElement("div");
-        action(actions, "± Umkehren", () => {
-          checkpoint();
-          set.forEach((o) => (o.gain = -o.gain));
-          inspect();
-        }).title = "Wirkung umkehren";
+        action(actions, "± Umkehren", () => invert(set)).title =
+          "Wirkung umkehren";
         action(actions, "Trennen", () => {
           checkpoint();
           control.outputs = control.outputs.filter((o) => !set.includes(o));
@@ -356,6 +373,17 @@ export function wiring(
         control.keys.filter(Boolean).map(keyLabel).join(" / ") +
         " drücken für Live-Test · ⇧ + Ziehen markiert · Rechtsklick trennt";
     }
+    if (!testing && selected.size && routeList().length)
+      guide.textContent =
+        "＋ / − Stärke · Strg/⌘ + I umkehren · Entf trennen · Esc Auswahl lösen";
+    if (!testing && selected.size && chosenPorts().some((p) => !linked(p)))
+      guide.textContent = "Enter verbindet die Auswahl · Esc hebt sie auf";
+    if (matchMedia("(pointer:coarse)").matches)
+      guide.textContent = testing
+        ? "Instrument bewegen · Bearbeiten zum Ändern"
+        : multi.getAttribute("aria-pressed") === "true"
+          ? "Markieren · Anschluss unten antippen zum Verbinden"
+          : "Modul antippen · Mehrfach für Gruppen";
     if (!frame) return;
     const { supply, motion, speed, turn } = frame;
     const problems = ports.filter((p) => supply.modules[p.i].blocked);
@@ -542,7 +570,11 @@ export function wiring(
   stage.addEventListener(
     "pointerdown",
     (e) => {
-      if (e.button !== 0 || e.target.closest(".port")) return;
+      if (!e.isPrimary) {
+        cancelDrag();
+        return;
+      }
+      if (e.button !== 0 || e.target.closest(".port") || e.altKey) return;
       const cable = e.target === jack;
       const box = !cable && e.shiftKey;
       if (cable || box) {
@@ -550,12 +582,13 @@ export function wiring(
         stage.setPointerCapture(e.pointerId);
       }
       const { x, y } = point(e);
-      drag = { x, y, fromX: x, fromY: y, cable, box, id: e.pointerId };
+      drag = { x, y, fromX: x, fromY: y, cable, box, ...press(e) };
     },
     true,
   );
   stage.onpointermove = (e) => {
     if (!drag || drag.id !== e.pointerId) return;
+    drag.update(e);
     Object.assign(drag, point(e));
     if (drag.cable) focus(at(e));
     if (drag.box) {
@@ -571,11 +604,12 @@ export function wiring(
   };
   stage.onpointerup = (e) => {
     if (!drag || drag.id !== e.pointerId) return;
+    const moved = drag.update(e);
     const { fromX: a, fromY: b, box, cable } = drag,
       { x, y } = point(e);
     drag = null;
     marquee.hidden = true;
-    if (cable && Math.hypot(x - a, y - b) < 5) connect();
+    if (cable && !moved) connect();
     else if (box)
       select(
         ports.filter(
@@ -585,20 +619,22 @@ export function wiring(
             (y - p.point.y) * (b - p.point.y) <= 0,
         ),
       );
-    else if (cable || Math.hypot(x - a, y - b) < 5) {
+    else if (cable || !moved) {
       const p = at(e);
       if (p) pick(p, e);
       else if (!cable) select([]);
     }
     focus(null);
   };
-  stage.onpointercancel = () => {
+  stage.onpointercancel = cancelDrag;
+  function cancelDrag() {
+    if (!drag) return;
+    if (stage.hasPointerCapture(drag.id)) stage.releasePointerCapture(drag.id);
     drag = null;
     marquee.hidden = true;
     focus(null);
-  };
-  $("#overhead").onclick = () => view.reset(true);
-  $("#centre").onclick = () => view.reset();
+  }
+
   return {
     sync(on, bench) {
       lastBench = bench;
@@ -617,6 +653,40 @@ export function wiring(
       jack.textContent = "◉  " + control.name;
     },
     unlink,
+    connect,
+    invert,
+    get pending() {
+      return selected.size > 0 && chosenPorts().some((p) => !linked(p));
+    },
+    adjust(step) {
+      const routes = routeList();
+      if (!routes.length) return;
+      const values = routes.map(
+        ({ gain }) =>
+          (Math.max(0, Math.min(100, Math.round(Math.abs(gain) * 100) + step)) /
+            100) *
+          (gain < 0 || Object.is(gain, -0) ? -1 : 1),
+      );
+      if (values.every((v, i) => v === routes[i].gain)) return;
+      checkpoint();
+      routes.forEach((o, i) => (o.gain = values[i]));
+      inspect();
+    },
+    all() {
+      select(ports);
+    },
+    cancel() {
+      if (drag) {
+        cancelDrag();
+        return true;
+      }
+      if (selected.size || multi.getAttribute("aria-pressed") === "true") {
+        multi.setAttribute("aria-pressed", "false");
+        select([]);
+        return true;
+      }
+      return false;
+    },
     update(next, bench, dt) {
       const changed = frame !== next;
       frame = next;

@@ -21,6 +21,15 @@ Der Browser stellt die Abhängigkeiten zusammen. Ein anderer 3D-Client kann dire
 4. `quickTest` und `createField` nutzen dasselbe Kraftmodell. Die Welt ergänzt Laufen, Einsteigen, Stationsfortschritt und Kollisionen. Zeit kommt vom aufrufenden Client. Die Simulation begrenzt einen Schritt auf 90 ms und integriert in vier Teilschritten.
 5. Die Ansichten lesen Zustandsbilder. Die Maschine erhält Position und Drehung, die Teile erhalten Leistung und Bewegung. Lokale Achsen, Kupplungen, Rotorphasen, Licht und Effekte liegen im Renderer. Beim Wechsel wird die Ansicht ersetzt. Die laufende Simulation und der Controller bleiben bestehen. Die Darstellungswahl liegt separat vom Spielstand im Browser.
 
+## Befehle und Eingaben
+
+1. [commands.js](src/web/commands.js) ordnet Kürzel einem aktiven Bereich zu. Werkstatt, Schnelltest, Cockpit und Spielwelt können dieselbe Taste verschieden verwenden. Schaltflächen binden dieselben Aktionen. Jede Ansicht besitzt ihre eigenen Empfänger. Eine Eingabe im Namensfeld, ein offener Dialog und eine laufende Tastenbelegung haben Vorrang. Die frei konfigurierbaren Maschinenbefehle bleiben beim Controller.
+2. [pointer.js](src/web/pointer.js) unterscheidet Klick und Ziehen anhand des Wegs in CSS-Pixeln. Ein einmal überschrittener Schwellwert bleibt bis zum Loslassen gesetzt. Der Adapter [workshopInput.js](src/web/workshopInput.js) übernimmt Gesten am Teil vor der Kamerasteuerung. Die Kamera behält den freien Raum und die Mehrfingergesten. Nur der 3D-Adapter kennt Kameraprojektion und Treffergeometrie.
+3. [construction.js](src/web/construction.js) hält den vorläufigen Bedienzustand ohne DOM und Grafik. Eine Bewegung übernimmt die Identität des Originals erst mit der finalen Platzierung. Im Entwurf wird das Original am alten Ort ausgeblendet. Der echte Bauzustand bleibt bis zum Ablegen unverändert. Damit laufen Ziehen, G mit Zielklick und die Touch-Schritte durch dieselbe Operation. Eine Kopie übernimmt ausschließlich Bauart und Ausrichtung.
+4. [workshop.js](src/core/workshop.js) prüft Verbindung, Material und Einbauort. Ein erfolgreicher Vorgang ergibt genau einen Verlaufseintrag, eine ungültige Platzierung oder Rückkehr an dieselbe Stelle mit gleicher Richtung keinen. Eine neue Änderung verwirft den Wiederherstellungsverlauf. Im Gelände eingesammelte Vorräte und erreichte Ziele überleben das Rückgängigmachen von Montagevorgängen. Die Historie bleibt auf die Sitzung beschränkt.
+
+Die [Vertragstests](test/input.test.js) laufen ohne Browser. Der [Browsertest](tools/input-check.mjs) verwendet echte Zeiger- und Tastaturereignisse und vergleicht den gespeicherten Bauzustand für dieselbe Radmontage per Maus und per Touch.
+
 ## Prüfstand und Verkabelung
 
 - [bench.js](src/core/bench.js) arbeitet mit dem Entwurf eines Pults. Eine Mehrfachauswahl ist eine Menge stabiler Modul-IDs. `connectTargets` ergänzt fehlende Leitungen für das gewählte Signal. Der Spielstand enthält gewöhnliche Verbindungen und keine Kamera- oder Auswahlzustände. `relativeToSeat` bestimmt die räumliche Seite unabhängig von der Ansicht.

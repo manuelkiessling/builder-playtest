@@ -4,7 +4,7 @@ import { renderSize } from "./resolution.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { V, group, sites } from "./art.js";
 import { machineView } from "./machine.js";
-import { parts, dirs } from "../core/index.js";
+import { parts, dirs, same } from "../core/index.js";
 
 export function workshopView(
   host,
@@ -46,6 +46,7 @@ export function workshopView(
   controls.maxZoom = 6;
   controls.enableDamping = true;
   controls.dampingFactor = 0.16;
+  controls.mouseButtons.MIDDLE = T.MOUSE.PAN;
   controls.mouseButtons.RIGHT = T.MOUSE.PAN;
   const rig = group(scene),
     ghosts = group(scene);
@@ -164,6 +165,34 @@ export function workshopView(
     new T.EdgesGeometry(new T.BoxGeometry(1.07, 1.07, 1.07)),
     new T.LineBasicMaterial({ color: 0xffec6a }),
   );
+  highlight.raycast = () => {};
+  const pointerBox = highlight.clone();
+  pointerBox.material = new T.LineBasicMaterial({
+    color: 0x84ffeb,
+    transparent: true,
+    opacity: 0.85,
+    depthTest: false,
+  });
+  pointerBox.renderOrder = 5;
+  pointerBox.raycast = () => {};
+  function hoverPart(index) {
+    const node = index === undefined ? null : machine?.node(index);
+    if (pointerBox.parent === (node ?? null)) return;
+    pointerBox.removeFromParent();
+    if (node) node.add(pointerBox);
+    dirty = true;
+  }
+  function framePart(index) {
+    const node = machine?.node(index);
+    if (!node) return;
+    const offset = camera.position.clone().sub(controls.target);
+    controls.target.copy(node.position);
+    camera.position.copy(controls.target).add(offset);
+    camera.zoom = Math.min(5, Math.min(camera.right, camera.top) / 2.8);
+    camera.updateProjectionMatrix();
+    controls.update();
+    dirty = true;
+  }
   const translucent = new T.MeshStandardMaterial({
     color: 0x49ffda,
     transparent: true,
@@ -184,6 +213,7 @@ export function workshopView(
   }) {
     dirty = true;
     renderer.shadowMap.needsUpdate = true;
+    hoverPart();
     machine?.dispose();
     ghosts.clear();
     targets = [];
@@ -199,6 +229,7 @@ export function workshopView(
         const a = arrow.clone();
         a.position.set(0, 0.12, 0.17);
         if (supply.modules[i].blocked) a.setColor(0xff352e);
+        a.traverse((m) => (m.raycast = () => {}));
         o.add(a);
       }
     });
@@ -216,9 +247,15 @@ export function workshopView(
           m.castShadow = false;
         }
       });
+      if (parts[selected].directions > 1) {
+        const guide = arrow.clone();
+        guide.position.set(0, 0.12, 0.17);
+        previewObj.add(guide);
+      }
       previewObj.visible = false;
       ghosts.add(previewObj);
       previewObj.quaternion.setFromUnitVectors(V(0, 0, 1), V(...dirs[dir]));
+      if (dir === 2) previewObj.rotation.set(0, Math.PI, 0);
     }
   }
   // OrbitControls uses a virtual orthographic camera for consistent zoom and pan.
@@ -283,7 +320,12 @@ export function workshopView(
       },
       projection,
     );
-    let hit = ray.intersectObject(rig)[0]?.object;
+    rig.updateMatrixWorld(true);
+    let hit = ray.intersectObject(rig).find(({ object }) => {
+      for (let node = object; node && node !== rig; node = node.parent)
+        if (!node.visible) return false;
+      return true;
+    })?.object;
     if (hit) {
       while (hit.parent !== rig) hit = hit.parent;
 
@@ -365,8 +407,22 @@ export function workshopView(
     enable(value) {
       controls.enabled = value;
     },
-    showTarget(e) {
-      showTarget(nearest(e));
+    hover: hoverPart,
+    framePart,
+    showTarget(pos) {
+      showTarget(pos ? targets.findIndex((t) => same(t.p, pos)) : -1);
+    },
+    previewStatus(reason) {
+      const color =
+        reason === "stock"
+          ? 0xff6a57
+          : reason === "ready"
+            ? 0x49ffda
+            : 0xffbb4e;
+      if (translucent.color.getHex() !== color) {
+        translucent.color.setHex(color);
+        dirty = true;
+      }
     },
     get target() {
       return targets[hover]?.p;

@@ -1,3 +1,4 @@
+import { commands } from "./commands.js";
 import { trial } from "./trial.js";
 import { pulsePanel } from "./pulse.js";
 import { skin } from "./theme.js";
@@ -137,10 +138,14 @@ export function configure(
     $("#backBoard").disabled = !undo.length;
     $("#runBoard").textContent = testing ? "■ Bearbeiten" : "▶ Testen";
     $("#tip").textContent = testing
-      ? "Tasten oder Maus · Esc zurück"
+      ? matchMedia("(pointer:coarse)").matches
+        ? "Instrument bedienen"
+        : "Tasten oder Maus · Esc zurück"
       : move
         ? "Zielplatz wählen. Belegte Plätze werden getauscht."
-        : "Plätze durch Ziehen tauschen";
+        : matchMedia("(pointer:coarse)").matches
+          ? "Platz antippen"
+          : "Plätze durch Ziehen tauschen";
     const slots = $(".slots");
     slots.replaceChildren();
     const n = rows() * 4 + (board.length === rows() * 4 && !testing ? 4 : 0);
@@ -164,7 +169,13 @@ export function configure(
           }
         };
         el.onkeydown = (e) => {
-          if (e.key === "Enter") {
+          if (
+            e.key === "Enter" &&
+            !patch.pending &&
+            !e.shiftKey &&
+            !e.ctrlKey &&
+            !e.metaKey
+          ) {
             e.preventDefault();
             el.click();
           }
@@ -256,13 +267,16 @@ export function configure(
       '<div class="sep"></div><small>02 · Verkabelung</small><div id="links"></div>';
     comparison(right, c);
     $("#titleInput").value = c.name;
-    $("#titleInput").onfocus = checkpoint;
+    let edited = false;
     $("#titleInput").oninput = (e) => {
+      if (!edited) checkpoint();
+      edited = true;
       c.name = e.target.value;
       $('[data-slot="' + chosen + '"] .podName').textContent = c.name;
       patch.rename();
     };
     $("#titleInput").onchange = () => {
+      edited = false;
       c.name = c.name.trim() || t.label;
       $('[data-slot="' + chosen + '"] .podName').textContent = c.name;
       patch.rename();
@@ -353,14 +367,11 @@ export function configure(
     previous = t;
     frame = requestAnimationFrame(loop);
   }
-  $("#zero").onclick = () => {
-    snapshot = ctrl.reset();
-  };
-  $("#runBoard").onclick = () => {
+  function run() {
     testing = !testing;
     move = false;
     render();
-  };
+  }
   $("#recommend").onclick = () => {
     checkpoint();
     board = propose(blocks, names);
@@ -374,16 +385,53 @@ export function configure(
     testing = move = false;
     render();
   }
-  $("#backBoard").onclick = () => restore(undo, redo);
-  $("#redoBoard").onclick = () => restore(redo, undo);
-  $("#leave").onclick = () => d.close();
   let committed = false;
   function commit() {
     seat.board = board;
     committed = true;
     d.close();
   }
-  $("#commitMap").onclick = commit;
+  const shortcuts = commands("cockpit", {
+    undo: () => restore(undo, redo),
+    redo: () => restore(redo, undo),
+    save: () => {
+      if (!study) commit();
+    },
+    zero: () => {
+      if (testing) snapshot = ctrl.reset();
+    },
+    run,
+    rename: () => $("#titleInput")?.select(),
+    stronger: () => patch.adjust(5),
+    weaker: () => patch.adjust(-5),
+    remove: () => patch.unlink(),
+    connect: () => patch.connect(),
+    all: () => patch.all(),
+    invert: () => patch.invert(),
+    top: () => view.reset(true),
+    centre: () => view.reset(),
+    cancel() {
+      if (testing) return run();
+      if (move) {
+        move = false;
+        render();
+        return;
+      }
+      if (!patch.cancel()) d.close();
+    },
+  });
+  for (const [id, action] of Object.entries({
+    backBoard: "undo",
+    redoBoard: "redo",
+    commitMap: "save",
+    zero: "zero",
+    runBoard: "run",
+    centre: "centre",
+    overhead: "top",
+  })) {
+    shortcuts.bind($("#" + id), action);
+  }
+  $("#leave").onclick = () => d.close();
   if (study) {
     $("#commitMap").remove();
     $("#leave").textContent = "Beenden";
@@ -409,10 +457,11 @@ export function configure(
       $(".cabMain").inert
     )
       return;
+    if (e.defaultPrevented || e.isComposing) return;
     if (
-      e.target.matches('input:not([type="range"])') &&
-      !e.ctrlKey &&
-      !e.metaKey
+      e.target.matches(
+        'input:not([type="range"]),textarea,[contenteditable=true]',
+      )
     ) {
       if (e.key === "Escape" || e.key === "Enter") {
         e.preventDefault();
@@ -425,27 +474,16 @@ export function configure(
       (e.key.startsWith("Arrow") || e.key === " ")
     )
       return;
-    if (e.ctrlKey || e.metaKey) {
-      if (!study && e.key === "Enter") {
-        e.preventDefault();
-        commit();
-      }
-      if (e.key.toLowerCase() === "z" && e.target.tagName !== "INPUT") {
-        e.preventDefault();
-        $(e.shiftKey ? "#redoBoard" : "#backBoard").click();
-      }
+    if (
+      e.key === "Enter" &&
+      !e.shiftKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      !patch.pending &&
+      e.target.matches("button:focus-visible,select")
+    )
       return;
-    }
-    if (testing && e.key === "Escape") {
-      e.preventDefault();
-      $("#runBoard").click();
-      return;
-    }
-    if (!testing && e.key === "Delete") {
-      e.preventDefault();
-      patch.unlink();
-      return;
-    }
+    if (shortcuts.key(e) || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
     if (
       !testing &&

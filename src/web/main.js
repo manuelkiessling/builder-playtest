@@ -1,3 +1,7 @@
+import { workshopInput } from "./workshopInput.js";
+import { construction } from "./construction.js";
+import { shortcut } from "./commands.js";
+import "./input.css";
 import { textureSettings } from "./graphics.js";
 import { resolutionControl } from "./resolution.js";
 import { configure } from "./editor.js";
@@ -17,8 +21,6 @@ import {
   stats,
   blocked,
   shortage as missingFor,
-  detachable,
-  nextDirection,
   sockets,
   launchIssue,
 } from "../core/index.js";
@@ -30,6 +32,11 @@ import { skin, bindSwitch, graphics, retry, framePresented } from "./theme.js";
 import {
   Play,
   Undo2,
+  Redo2,
+  Copy,
+  Focus,
+  RotateCw,
+  Repeat2,
   Scan,
   RotateCcw,
   Volume2,
@@ -87,11 +94,8 @@ function reskin() {
 }
 bindSwitch($("#skin"), reskin);
 const shop = createWorkshop(load("werkfeld2"));
-let moving = -1,
-  state = shop.snapshot(),
-  selected = -1,
-  dir = 0,
-  edit = -1,
+const build = construction(shop);
+let state = shop.snapshot(),
   sim = null,
   ac,
   muted = false,
@@ -104,8 +108,8 @@ function saveBoard(blocks) {
   shop.saveCockpit(blocks);
   save();
 }
-function undo() {
-  if (sim || !shop.undo()) return;
+function historyStep(action) {
+  if (sim || !shop[action]()) return;
   cancel();
   sound(340);
 }
@@ -131,6 +135,14 @@ function notify(text) {
   timeout = setTimeout(() => ($("#notice").textContent = ""), 2400);
 }
 const dialog = $("dialog");
+canvas.tabIndex = -1;
+dialog.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !e.defaultPrevented) {
+    e.preventDefault();
+    dialog.close();
+    canvas.focus({ preventScroll: true });
+  }
+});
 function modal(title, body, actions = []) {
   dialog.innerHTML = "<small>Werkfeld</small><h2>" + title + "</h2>" + body;
   for (let [name, fn] of [...actions, ["Schließen", () => {}]]) {
@@ -157,13 +169,38 @@ function choose() {
     ]),
   );
 }
+const key = (id) => "<kbd>" + shortcut("workshop", id) + "</kbd>";
 function help() {
+  const rows = [
+    ["1 – 7", "Modul aufnehmen"],
+    ["Ziehen", "Teil versetzen · Loslassen baut ein"],
+    ["R / ⇧ R", "Am Zeiger drehen / zurückdrehen"],
+    ["Mausrad", "Beim Ziehen drehen · sonst zoomen"],
+    ["⇧ + Mausrad", "In der Vorschau oder am Zeiger drehen"],
+    ["G / Q", "Versetzen / gleiches Modul aufnehmen"],
+    ["⇧ + Klick", "Weiteres Exemplar bauen"],
+    ["⇧ + P", "Serie ein- oder ausschalten"],
+    ["Entf", "Ausbauen und Kosten zurückerhalten"],
+    ["Esc / Rechtsklick", "Abbrechen"],
+    ["Strg oder ⌘ + Z", "Rückgängig · mit ⇧ wiederholen"],
+    ["Alt + Ziehen", "Kamera auch über Bauteilen drehen"],
+    ["Mittlere / rechte Taste", "Ansicht verschieben"],
+    ["F / C", "Teil fokussieren / Ansicht zurücksetzen"],
+    ["B / Leertaste", "Bauziel / Schnelltest"],
+    ["Tab / Enter", "Cockpit / in die Welt"],
+  ];
   modal(
-    "Deine erste Maschine",
-    "<p><b>1 · Ziel wählen.</b> Tippe auf das Bauziel. Der Plan zeigt den Bedarf für einen möglichen Aufbau.</p><p><b>2 · Einsammeln.</b> Tippe auf eine Fundstelle am Bauplatz. Jede Ladung ergibt automatisch drei Bausteine. Die Vorräte oben zeigen deine Bestände.</p><p><b>3 · Verbinden.</b> Wähle unten ein Modul, dann einen hellen Anschluss. Ziehen geht auch. Tippe auf ein montiertes Teil, um es zu drehen oder auszubauen.</p><p><b>4 · Ausprobieren.</b> Die Pfeile zeigen die Schubrichtung. Für den ersten Versuch setze je ein Rad außen links und rechts an den Träger. Ein Akku speist alle verbundenen Teile.</p><p><b>5 · In die Welt.</b> Baue einen Steuersitz und wähle „In die Welt“. Im Cockpit bestimmst du, welche Instrumente deine Module steuern. Alternativ steht ein Leihaufbau bereit.</p><p>Ansicht mit einem Finger drehen, mit zwei Fingern zoomen und verschieben. Am PC mit Maus, Rad und rechter Maustaste. 1–7 wählen, R drehen, Z zurück, C zentrieren, Leertaste testen.</p>",
+    "Bedienung",
+    '<p>Für die erste Fahrt Schrott, Kupfererz und Kautschuk sammeln. An jedes Ende ein Rad setzen, auf den Akku einen Sitz. Pfeile zeigen die Richtung.</p><div class="keyList">' +
+      rows
+        .map(
+          ([keys, label]) =>
+            "<kbd>" + keys + "</kbd><span>" + label + "</span>",
+        )
+        .join("") +
+      "</div><p>Beim Bauen zählt zuerst das Teil in der Hand, dann das unter der Maus, sonst die Auswahl. Ein Teil lässt sich auch anklicken und über die Werkzeugleiste bearbeiten.</p><p><b>Touch</b> · Teil antippen, „Versetzen“ wählen und Anschluss antippen. Ein Finger dreht die Ansicht. Zwei Finger verschieben und zoomen.</p><p><b>Cockpit</b> · Umschalt und Ziehen markiert. Enter verbindet. Mit + und − die Stärke ändern. Strg/⌘ + I kehrt die Wirkung um. F2 benennt um. Belegte Taste drücken zum Testen, Esc zurück, Strg/⌘ + S speichert.</p>",
   );
 }
-$("#help").onclick = help;
 $("#audio").innerHTML = icon(Volume2);
 $("#audio").onclick = () => {
   muted = !muted;
@@ -171,9 +208,9 @@ $("#audio").onclick = () => {
   sound();
 };
 $("#undo").innerHTML = icon(Undo2);
-$("#undo").onclick = undo;
+$("#redo").innerHTML = icon(Redo2);
 $("#home").innerHTML = icon(Scan);
-$("#home").onclick = home;
+
 $("#reset").innerHTML = icon(RotateCcw);
 $("#reset").onclick = () =>
   modal(
@@ -211,62 +248,34 @@ function collect(i) {
 function shortage(id) {
   return missingFor(state.stock, id);
 }
-function select(id) {
-  if (sim) return;
-  if (parts[id].seat && seatOf(state.blocks))
-    return notify("Ein Steuersitz ist bereits montiert.");
-  moving = -1;
-  selected = id;
-  edit = -1;
-  dir = parts[id].defaultDir;
-  if (!shortage(id).some(Boolean)) focusPart();
-  sound();
+const problems = {
+  support: "Dieses Teil hält den Aufbau zusammen.",
+  seat: "Ein Steuersitz ist bereits montiert.",
+  stock: "Sammle zuerst die markierten Rohstoffe.",
+  socket: "Kein freier Anschluss.",
+};
+function change(issue, tone = 560) {
+  if (issue) {
+    notify(problems[issue] ?? problems.socket);
+    return issue;
+  }
+  sound(tone);
   update();
+}
+function select(id) {
+  if (!sim) return change(build.take(id));
 }
 function cancel() {
   display.restoreZoom();
-  moving = -1;
-  selected = -1;
-  edit = -1;
+  build.idle();
   update();
 }
-function moveBlock() {
-  if (!detachable(state.blocks, edit))
-    return notify("Ein tragender Anschluss würde fehlen.");
-  moving = edit;
-  edit = -1;
-  selected = state.blocks[moving].id;
-  dir = state.blocks[moving].dir;
-  focusPart();
-  update();
-}
-function turn() {
-  if (sim) return;
-  let id = edit >= 0 ? state.blocks[edit].id : selected;
-  if (id < 0 || parts[id].directions === 1) return;
-  if (edit >= 0) shop.rotate(edit);
-  else dir = nextDirection(id, dir);
-  sound();
-  update();
-}
-function remove() {
-  if (edit < 0) return;
-  if (!shop.remove(edit))
-    return notify("Ein tragender Anschluss würde fehlen.");
-  sound(240);
-  cancel();
-}
-function place(pos) {
-  const issue = shop.place({ id: selected, pos, dir, moving });
-  if (issue)
-    return notify(
-      issue === "stock"
-        ? "Sammle zuerst die markierten Rohstoffe."
-        : "Kein freier Anschluss",
-    );
-  sound(360);
+function place(pos, repeat = false) {
+  const issue = build.drop(pos, repeat);
+  if (issue) return change(issue);
+  if (build.hand.selected < 0) display.restoreZoom();
+  change(null, 360);
   setTimeout(() => sound(780), 75);
-  cancel();
   display.snap(state.blocks.findIndex((b) => same(pos, b.pos)));
 }
 function chip(a) {
@@ -276,6 +285,7 @@ function chip(a) {
 }
 function update() {
   save();
+  const { selected, moving, edit, dir, repeat } = build.hand;
 
   const { goal, blocks, stock, won } = state,
     g = goals[goal],
@@ -285,6 +295,7 @@ function update() {
     moving >= 0 ? [0, 0, 0] : selected < 0 ? deficit : shortage(selected);
   $("#labels").hidden = !!sim || (selected >= 0 && !need.some(Boolean));
   if (selected >= 0 && !need.some(Boolean)) focusPart();
+  else display.restoreZoom();
   $("#resources").innerHTML = stock
     .map(
       (n, i) =>
@@ -308,7 +319,7 @@ function update() {
         (b.onclick = () => {
           if (!sim) {
             home();
-            notify(raw[i] + " antippen → " + base[i]);
+            notify(raw[i] + " sammeln → " + base[i]);
             badges[i].animate(
               [{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }],
               { duration: 500, iterations: 3 },
@@ -359,7 +370,7 @@ function update() {
       "beforeend",
       '<p class="warn">Strom reicht für ' + Math.round(s.rate * 100) + " %</p>",
     );
-  $("#plan button").onclick = choose;
+  input.bind($("#plan button"), "goal");
   badges.forEach((b, i) => b.classList.toggle("needed", need[i] > 0));
   document.querySelectorAll("nav button").forEach((b, i) => {
     b.className =
@@ -367,44 +378,68 @@ function update() {
       (shortage(i).some(Boolean) ? "low" : "");
   });
   $("#undo").disabled = !shop.canUndo;
-  let id = edit >= 0 ? blocks[edit].id : selected;
-  $("#context").innerHTML =
+  $("#redo").disabled = !shop.canRedo;
+  const id = edit >= 0 ? blocks[edit].id : selected;
+  const context = $("#context");
+  const direction = edit >= 0 ? blocks[edit].dir : dir;
+  const hint =
+    id < 0
+      ? deficit.some(Boolean)
+        ? "Rohstoffe sammeln"
+        : "Modul wählen"
+      : edit >= 0
+        ? "Ziehen zum Versetzen"
+        : moving >= 0
+          ? "Neuen Anschluss wählen"
+          : "Anschluss wählen";
+  context.innerHTML =
     id < 0
       ? icon(Move3d) +
-        (deficit.some(Boolean)
-          ? "Rohstoffe am Bauplatz antippen"
-          : "Modul wählen und am Anschluss platzieren")
+        hint +
+        '<span class="desktopHints"><kbd>1–7</kbd> Bauen · Teil ziehen · ' +
+        key("help") +
+        " Hilfe</span>"
       : "<b>" +
         parts[id].name +
         "</b>" +
-        (edit < 0
-          ? need.some(Boolean)
-            ? "Fehlt " + chip(need)
-            : "Anschluss wählen"
-          : "") +
-        (parts[id].directions > 1
-          ? '<button id="turn" title="Drehen">' +
-            icon(RotateCcw) +
-            " Drehen</button>"
-          : "") +
-        (edit >= 0
-          ? '<button id="move" title="Versetzen">' +
-            icon(Move3d) +
-            '</button><button id="remove" title="Ausbauen">' +
-            icon(Trash2) +
-            "</button>"
-          : "") +
-        '<button id="cancel">' +
-        icon(X) +
-        "</button>";
-  if ($("#turn")) {
-    $("#turn").onclick = turn;
-    let d = edit >= 0 ? blocks[edit].dir : dir;
-    $("#turn").append(" " + ["+Z", "+X", "−Z", "−X", "↑", "↓"][d]);
+        (edit < 0 && need.some(Boolean)
+          ? "Fehlt " + chip(need)
+          : '<span class="contextTip">' + hint + "</span>");
+  function tool(id, cmd, symbol, label = "", arg) {
+    const button = document.createElement("button");
+    button.id = id;
+    button.innerHTML =
+      icon(symbol) +
+      (label ? "<span>" + label + "</span>" : "") +
+      (shortcut("workshop", cmd) ? key(cmd) : "");
+    input.bind(button, cmd, arg);
+    button.setAttribute("aria-label", button.title || label);
+    context.append(button);
+    return button;
   }
-  if ($("#move")) $("#move").onclick = moveBlock;
-  if ($("#remove")) $("#remove").onclick = remove;
-  if ($("#cancel")) $("#cancel").onclick = cancel;
+  if (id >= 0) {
+    if (parts[id].directions > 1) {
+      tool("reverse", "reverse", RotateCcw, "", edit);
+      tool(
+        "turn",
+        "rotate",
+        RotateCw,
+        ["+Z", "+X", "−Z", "−X", "↑", "↓"][direction],
+        edit,
+      );
+    }
+    if (edit >= 0) {
+      tool("move", "move", Move3d, "Versetzen", edit);
+      if (!parts[id].seat) tool("copy", "copy", Copy, "", edit);
+      tool("focusPart", "focus", Focus, "", edit);
+      tool("remove", "remove", Trash2, "", edit);
+    } else if (moving < 0 && !parts[id].seat) {
+      const again = tool("repeat", "repeat", Repeat2, "Serie");
+      again.setAttribute("aria-pressed", String(repeat));
+      again.title = "Mehrfach platzieren · alternativ Umschalt halten";
+    }
+    tool("cancel", "cancel", X);
+  }
   $("#test").innerHTML = sim
     ? icon(Square) + " Stopp"
     : icon(Play) + " Schnelltest";
@@ -412,21 +447,15 @@ function update() {
   if (edit >= 0 && parts[id].seat) {
     let wiring = document.createElement("button");
     wiring.textContent = "Cockpit";
-    wiring.onclick = () =>
-      configure(
-        blocks,
-        () => {
-          saveBoard(blocks);
-          update();
-        },
-        { preview: display.preview },
-      );
+    input.bind(wiring, "cockpit");
     $("#context").prepend(wiring);
   }
   rebuild();
+  input.refresh();
 }
 
 function rebuild() {
+  const { edit, selected, moving, dir } = build.hand;
   const { blocks } = state;
   display.rebuild({
     blocks,
@@ -439,51 +468,114 @@ function rebuild() {
     positions: selected >= 0 ? sockets(blocks, moving) : [],
   });
 }
-function tap(e) {
-  if (field || sim) return;
-  const { position, index, site } = display.pick(e);
-  if (position) return place(position);
-  if (index !== undefined) {
-    moving = -1;
-    edit = index;
-    selected = -1;
-    notify(parts[state.blocks[edit].id].info);
-    update();
-  } else if (site >= 0) collect(site);
-  else cancel();
-}
-let down,
-  dragging = false;
-canvas.addEventListener("pointerdown", (e) => {
-  if (e.isPrimary && e.button === 0) down = [e.clientX, e.clientY];
-  else down = null;
-});
-canvas.addEventListener("pointerup", (e) => {
-  if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 7) tap(e);
-  down = null;
-});
 const floating = document.createElement("img");
 floating.id = "floating";
 floating.hidden = true;
-document.body.append(floating);
-onpointermove = (e) => {
-  if (!sim && selected >= 0 && !document.querySelector(".builder[open]")) {
-    display.showTarget(e);
-    floating.hidden = !dragging || !!display.target;
-    if (!floating.hidden) {
-      floating.src = thumbs[selected];
-      floating.style.left = e.clientX + "px";
-      floating.style.top = e.clientY + "px";
-    }
+const cue = document.createElement("div");
+cue.id = "partCue";
+cue.hidden = true;
+document.body.append(floating, cue);
+function paint(point, hit, carrying) {
+  const { selected } = build.hand;
+  const result = build.preview(state, hit.position);
+  floating.hidden = !point || !carrying || !!hit.position || selected < 0;
+  if (!floating.hidden) {
+    if (floating.src !== thumbs[selected]) floating.src = thumbs[selected];
+    floating.style.left = point.clientX + "px";
+    floating.style.top = point.clientY + "px";
   }
-};
-onpointercancel = () => {
-  down = null;
-  dragging = false;
-  floating.hidden = true;
-};
+  const name =
+    hit.index === undefined ? "" : parts[state.blocks[hit.index].id].name;
+  const text = result
+    ? {
+        ready: carrying ? "Loslassen zum Einbauen" : "Klick zum Einbauen",
+        stock: "Material fehlt",
+        blocked: "Ausgang blockiert",
+        airborne: "Kein Bodenkontakt",
+      }[result]
+    : carrying
+      ? "Zum Anschluss ziehen"
+      : selected < 0
+        ? name
+        : "";
+  if (result) display.previewStatus(result);
+  cue.hidden = !point || !text || point.pointerType === "touch";
+  if (!cue.hidden) {
+    cue.dataset.status = result ?? "";
+    if (cue.textContent !== text) cue.textContent = text;
+    cue.style.left =
+      Math.max(
+        8,
+        Math.min(innerWidth - cue.offsetWidth - 8, point.clientX + 19),
+      ) + "px";
+    cue.style.top = Math.max(8, point.clientY - 39) + "px";
+  }
+}
+const input = workshopInput({
+  canvas,
+  display,
+  hand: () => build.hand,
+  paint,
+  enabled: () =>
+    field || $("dialog[open]") ? null : sim ? "test" : "workshop",
+  actions: {
+    palette: select,
+    collect,
+    place,
+    cancel,
+    inspect(i) {
+      display.restoreZoom();
+      build.inspect(i);
+      notify(parts[state.blocks[i].id].info);
+      update();
+    },
+    move(i) {
+      if (i >= 0) change(build.move(i));
+    },
+    copy(i) {
+      if (build.hand.selected >= 0) return cancel();
+      if (i >= 0) change(build.copy(i));
+    },
+    repeat() {
+      build.repeat();
+      update();
+    },
+    rotate: (i) => rotate(i, 1),
+    reverse: (i) => rotate(i, -1),
+    remove(i) {
+      if (build.hand.selected >= 0) return cancel();
+      if (i >= 0) change(build.remove(i), 240);
+    },
+    focus(i) {
+      if (i >= 0) display.framePart(i);
+    },
+    restore(before) {
+      display.restoreZoom();
+      build.restore(before);
+      update();
+    },
+    undo: () => historyStep("undo"),
+    redo: () => historyStep("redo"),
+    home,
+    test: toggle,
+    help,
+    goal: choose,
+    launch,
+    cockpit: openCockpit,
+  },
+});
+function rotate(i, delta) {
+  const { selected } = build.hand;
+  const id = selected >= 0 ? selected : state.blocks[i]?.id;
+  if (!parts[id] || parts[id].directions === 1) return;
+  build.turn(i, delta);
+  change(null);
+}
+for (const id of ["undo", "redo", "home", "help", "test", "cockpit"])
+  input.bind($("#" + id), id);
+input.bind($("#deploy"), "launch");
 parts.forEach((p, i) => {
-  let b = document.createElement("button");
+  const b = document.createElement("button");
   b.innerHTML =
     "<span>" +
     (i + 1) +
@@ -491,33 +583,19 @@ parts.forEach((p, i) => {
     thumbs[i] +
     '">' +
     p.name;
-  b.title = p.info;
-  b.onpointerdown = (e) => {
-    if (e.button !== 0) return;
-    b.setPointerCapture(e.pointerId);
-    select(i);
-    dragging = true;
-    notify(
-      p.info +
-        " · " +
-        p.cost
-          .map((n, j) => (n ? n + " × " + base[j] : ""))
-          .filter(Boolean)
-          .join(", "),
-    );
-  };
-  b.onpointerup = (e) => {
-    if (dragging && display.target) place(display.target);
-    dragging = false;
-    floating.hidden = true;
-  };
-  b.onclick = (e) => {
-    if (e.detail === 0) select(i);
-  };
+  b.title =
+    p.info +
+    " · " +
+    p.cost
+      .map((n, j) => (n ? n + " × " + base[j] : ""))
+      .filter(Boolean)
+      .join(", ");
+  input.tray(b, i);
   $("nav").append(b);
 });
 let last = 0;
 function toggle() {
+  input.release();
   if (sim) return finish();
   cancel();
   home();
@@ -586,7 +664,8 @@ const demo = savedDemo?.length === loan().length ? savedDemo : loan();
 function saveDemo() {
   persist("loanBoard", demo);
 }
-$("#cockpit").onclick = () => {
+function openCockpit() {
+  input.release();
   const own = seatOf(state.blocks);
   const blocks = own ? state.blocks : demo;
   configure(
@@ -603,7 +682,7 @@ $("#cockpit").onclick = () => {
       start: !launchIssue(blocks) ? () => enter(blocks, !own) : null,
     },
   );
-};
+}
 
 function openLab(study = false) {
   configure(
@@ -623,6 +702,7 @@ function openLab(study = false) {
 function enter(blocks, borrowed) {
   if (!borrowed) saveBoard(blocks);
   cancel();
+  input.release();
   display.enable(false);
   last = performance.now();
   field = expedition({
@@ -655,6 +735,7 @@ function enter(blocks, borrowed) {
   });
 }
 function launch() {
+  input.release();
   const b = state.blocks,
     issue = launchIssue(b);
   const choices = [];
@@ -698,27 +779,6 @@ function launch() {
     choices,
   );
 }
-$("#deploy").onclick = launch;
-$("#test").onclick = toggle;
-onkeydown = (e) => {
-  let k = e.key.toLowerCase();
-  if (field || $("dialog[open]") || e.repeat) return;
-  if (k === " ") {
-    e.preventDefault();
-    toggle();
-    return;
-  }
-  if (sim) {
-    if (k === "escape") finish();
-    return;
-  }
-  if ("1234567".includes(k) && k.length === 1) select(+k - 1);
-  if (k === "r") turn();
-  if (k === "c") home();
-  if (k === "escape") cancel();
-  if (k === "delete") remove();
-  if (k === "z") undo();
-};
 function loop(t) {
   requestAnimationFrame(loop);
   if (field) {
@@ -744,6 +804,7 @@ function loop(t) {
   }
   const positions = display.draw();
   if (!positions) return;
+  if (!sim) input.refresh();
   framePresented();
   badges.forEach((b, i) => {
     let [x, y] = positions[i];

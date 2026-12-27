@@ -1,5 +1,7 @@
 # Werkfeld
 
+[Bedienung für Maus, Tastatur und Touch](BEDIENUNG.md)
+
 [Werft spielen](https://manuelkiessling.github.io/builder-playtest/?skin=yard) · [Bucht spielen](https://manuelkiessling.github.io/builder-playtest/?skin=bay)
 
 Oben rechts lässt sich die Darstellung auch während der Fahrt wechseln. Die Werft lädt beim ersten Aufruf je nach Texturauflösung rund 48 oder 21 MB Grafikdaten. Die Bucht bleibt die leichte Standardansicht. Die Bedienung ist für Maus und Tastatur ausgelegt. Auf kleinen Displays gibt es Touch-Steuerung und ein kompaktes Pult.
@@ -20,7 +22,11 @@ Nach abgebrochenem Werft-Start bietet der Tab einen Neustart mit 270p und kleine
 
 Wähle ein Ziel oder den freien Modus. Tippe auf die Fundstellen der Insel. Aus Schrott, Kupfererz und Kautschuk entstehen beim Sammeln automatisch Platten, Leitungen und Dichtungen. Tippe auf ein Modul, dann auf einen türkisfarbenen Anschluss. Alternativ kannst du das Modul direkt aus der Leiste zum Anschluss ziehen. Ein Tipp auf ein verbautes Teil öffnet die Werkzeuge zum Drehen, Versetzen und Ausbauen.
 
-Ein Finger dreht die Ansicht. Zwei Finger verschieben und zoomen sie. Am PC funktionieren Maus und Mausrad, 1 bis 7 für die Module, R zum Drehen, Z für Rückgängig, C zum Zentrieren und die Leertaste für den Test. Der Aufbau bleibt lokal im jeweiligen Browser gespeichert.
+Ziehe ein montiertes Teil direkt auf einen freien Anschluss. R und Umschalt+R drehen in beide Richtungen. Während des Ziehens geht das auch mit dem Mausrad. Mit G nimmst du ein Bauteil zum Versetzen auf, mit Q ein gleich ausgerichtetes Exemplar aus dem Vorrat. Umschalt beim Setzen hält das Modul für weitere Exemplare bereit. Esc bricht ab. Strg beziehungsweise ⌘ mit Z macht einen Schritt rückgängig, mit Umschalt und Z wiederholt ihn.
+
+Auf freier Fläche dreht Ziehen die Kamera, mit Alt auch über einem Teil. Das Mausrad zoomt, mittlere und rechte Maustaste verschieben die Ansicht. F fokussiert ein Teil, C setzt die Ansicht zurück. Mit 1–7 wählst du ein Modul, die Leertaste startet den Schnelltest. Tab öffnet den Cockpitbau, Enter die Auswahl für die Spielwelt. Die Hilfe erreichst du mit ?.
+
+Bei Touch ein Teil antippen, „Versetzen“ wählen und den Zielanschluss antippen. Ein Finger dreht die Ansicht. Zwei Finger verschieben und zoomen sie. Der Aufbau bleibt lokal im jeweiligen Browser gespeichert.
 
 ## Vom Prüfstand auf die Küstenstraße
 
@@ -83,6 +89,8 @@ Node.js 22.12+ oder 24 verwenden. Mit npm ci installieren und npm run dev starte
 
 
 ### Browserprüfungen
+
+`npm run check:input` prüft die Desktop- und Touch-Abläufe mit Chromium. `BUILT=1` verwendet die Ausgabe in docs, `WEBKIT=1` führt den Touch-Teil mit installiertem Playwright-WebKit aus. Mit `SHOT` lässt sich ein Verzeichnis für Kontrollbilder angeben.
 
 Mit `npm run check:feel` prüft Playwright den Cockpitbau einschließlich Gruppenverdrahtung, Live-Test und lokaler Spieltest-Auswertung. `BUILT=1 npm run check:feel` prüft die gebaute Fassung. [Versuchsaufbau und Vergleich mit dem alten Editor](SPIELGEFUEHL.md)
 

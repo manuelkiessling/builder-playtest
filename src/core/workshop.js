@@ -16,7 +16,10 @@ export const initialBuild = () => ({
 });
 export const shortage = (stock, id) =>
   parts[id].cost.map((n, i) => Math.max(0, n - stock[i]));
-export const nextDirection = (id, dir) => (dir + 1) % parts[id].directions;
+export function nextDirection(id, dir, delta = 1) {
+  const n = parts[id].directions;
+  return (dir + (delta < 0 ? -1 : 1) + n) % n;
+}
 export function launchIssue(blocks) {
   const seat = seatOf(blocks);
   if (!seat) return "noSeat";
@@ -41,8 +44,10 @@ export function sockets(blocks, moving = -1) {
 // The state and undo stack are private. Failed commands leave both unchanged.
 export function createWorkshop(saved = initialBuild()) {
   let state = structuredClone(saved);
-  const history = [];
+  const history = [],
+    future = [];
   function remember() {
+    future.length = 0;
     history.push(structuredClone(state));
     if (history.length > 60) history.shift();
   }
@@ -71,6 +76,12 @@ export function createWorkshop(saved = initialBuild()) {
     )
       return "socket";
     if (moving < 0 && shortage(state.stock, id).some(Boolean)) return "stock";
+    if (
+      moving >= 0 &&
+      same(blocks[moving].pos, pos) &&
+      dir === blocks[moving].dir
+    )
+      return null;
     remember();
     if (moving >= 0) blocks[moving] = { ...blocks[moving], pos: [...pos], dir };
     else {
@@ -84,8 +95,18 @@ export function createWorkshop(saved = initialBuild()) {
     get canUndo() {
       return history.length > 0;
     },
+    get canRedo() {
+      return future.length > 0;
+    },
+    redo() {
+      if (!future.length) return false;
+      history.push(state);
+      state = future.pop();
+      return true;
+    },
     undo() {
       if (!history.length) return false;
+      future.push(state);
       state = history.pop();
       return true;
     },
@@ -94,7 +115,7 @@ export function createWorkshop(saved = initialBuild()) {
       state = initialBuild();
     },
     choose(i) {
-      if (goals[i]) state.goal = i;
+      if (goals[i]) for (const item of [state, ...future]) item.goal = i;
     },
     collect(i) {
       if (state.stock[i] === undefined) return;
@@ -102,10 +123,14 @@ export function createWorkshop(saved = initialBuild()) {
       state.stock[i] += harvest;
     },
     reward(i) {
-      if (state.stock[i] !== undefined) state.stock[i] += salvage;
+      if (state.stock[i] !== undefined)
+        for (const item of [state, ...history, ...future])
+          item.stock[i] += salvage;
     },
     recordWin(i) {
-      if (goals[i] && !state.won.includes(i)) state.won.push(i);
+      if (goals[i])
+        for (const item of [state, ...history, ...future])
+          if (!item.won.includes(i)) item.won.push(i);
     },
     place,
     remove(i) {
@@ -115,11 +140,11 @@ export function createWorkshop(saved = initialBuild()) {
       state.blocks.splice(i, 1);
       return true;
     },
-    rotate(i) {
+    rotate(i, delta = 1) {
       const b = state.blocks[i];
       if (!b || parts[b.id].directions === 1) return;
       remember();
-      b.dir = nextDirection(b.id, b.dir);
+      b.dir = nextDirection(b.id, b.dir, delta);
     },
     // Import only wiring from a draft of this build, never stock or placement.
     saveCockpit(draft) {
@@ -137,10 +162,16 @@ export function createWorkshop(saved = initialBuild()) {
         })
       )
         return false;
+      const board = seatOf(draft).board;
+      if (
+        board &&
+        JSON.stringify(board) !== JSON.stringify(seatOf(state.blocks).board)
+      )
+        remember();
       draft.forEach((b, i) => {
         if (b.uid) state.blocks[i].uid = b.uid;
       });
-      const board = seatOf(draft).board;
+
       if (board) seatOf(state.blocks).board = structuredClone(board);
       return true;
     },
