@@ -203,7 +203,6 @@ export function workshopView(
   let machine;
   function rebuild({
     blocks,
-    test,
     supply,
     edit,
     moving,
@@ -220,7 +219,7 @@ export function workshopView(
     hover = -1;
     previewObj = null;
 
-    machine = machineView(rig, blocks, test ? "test" : "build", supply, skin);
+machine = machineView(rig, blocks, "build", supply, skin);
     blocks.forEach(({ id }, i) => {
       const o = machine.node(i);
       if (edit === i) o.add(highlight);
@@ -240,7 +239,7 @@ export function workshopView(
         }
       }
       if (i === moving) o.visible = false;
-      if (!test && parts[id].directions > 1) {
+if(parts[id].directions>1){
         const a = arrow.clone();
         a.position.set(0, 0.12, 0.17);
         if (parts[id].ratios) {
@@ -362,18 +361,6 @@ export function workshopView(
 
     return { site };
   }
-  function present(s, dt) {
-    dirty = true;
-    renderer.shadowMap.needsUpdate = true;
-    machine.present(s, s, dt);
-    const target = V(s.x, s.y + 0.1, s.z);
-    camera.position.add(target.clone().sub(controls.target));
-    controls.target.copy(target);
-  }
-  function resetRig() {
-    rig.position.set(0, 0, 0);
-    rig.rotation.set(0, 0, 0);
-  }
   controls.addEventListener("change", () => (dirty = true));
   function draw() {
     if (borrowed) return;
@@ -393,10 +380,8 @@ export function workshopView(
     focusPart,
     restoreZoom,
     pick,
-    present,
     rebuild,
     draw,
-    resetRig,
     reskin,
     preview(host, orbit, activeSkin, blocks, initial) {
       borrowed = true;

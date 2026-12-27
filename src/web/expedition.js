@@ -17,7 +17,7 @@ export function expedition({
   exit,
   reward,
   save,
-  loan,
+  loan,onMotion,
 }) {
   const measures = telemetry(blocks);
   const game = createField(blocks, coastMap, names);
@@ -273,6 +273,7 @@ export function expedition({
       visited,
       collision,
     } = view;
+    if(seated)onMotion?.(s);
     const name = t && ["Sawmill", "Radio tower", "Harbor"][t.resource];
 
     const physical = first && seated && innerWidth >= 860;

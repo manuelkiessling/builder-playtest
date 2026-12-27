@@ -18,13 +18,11 @@ const bindings = {
     copy: ["Pick matching part", "q", "shift+d"],
     focus: ["Focus part", "f"],
     home: ["Reset view", "c", "home"],
-    test: ["Quick test", "space"],
     cockpit: ["Cockpit", "tab"],
     launch: ["Enter world", "enter"],
     goal: ["Goal", "b"],
     help: ["Controls", "?", "f1"],
   },
-  test: { test: ["Stop", "space", "escape"] },
   cockpit: {
     ...common,
     save: ["Save", "mod+enter", "mod+s"],

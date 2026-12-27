@@ -2,7 +2,8 @@ import * as T from "three";
 
 // Two wooded ridgelines beyond the playable terrain. At the skyline only
 // the central slice of the existing atlas is needed, with no shadow pass.
-export function ridge(scene, map) {
+export function ridge(scene,map,bounds){
+  const centerX=(bounds.xmin+bounds.xmax)/2,centerZ=(bounds.zmin+bounds.zmax)/2;
   const pos = [],
     rgb = [],
     indices = [];
@@ -24,8 +25,8 @@ export function ridge(scene, map) {
     scene.add(forest);
   }
   for (const band of [0, 1]) {
-    const edgeX = 116 + band * 51,
-      edgeZ = 146 + band * 47;
+    const edgeX = (bounds.xmax-bounds.xmin)/2+48+band*51,
+      edgeZ = (bounds.zmax-bounds.zmin)/2+48+band*47;
     const base = pos.length / 3;
     for (let i = 0; i <= count; i++) {
       const angle = (2 * Math.PI * (i % count)) / count;
@@ -41,7 +42,7 @@ export function ridge(scene, map) {
         Math.sin(angle * 56);
       if (forest && i < count) {
         const d = distance + 9 + r() * 2;
-        pose.position.set(24 + dx * d, hill - 1.6, 58 + dz * d);
+        pose.position.set(centerX + dx * d, hill - 1.6, centerZ + dz * d);
         pose.rotation.y = Math.PI / 2 - angle;
         const h = 3.5 + 5 * r();
         pose.scale.set(h * (0.94 + r() * 0.6), h, 1);
@@ -61,9 +62,9 @@ export function ridge(scene, map) {
         [hill + 0.65 + r() * (forest ? 0.54 : 1.75), 11, 1.1],
       ]) {
         pos.push(
-          24 + dx * (distance + offset),
+          centerX + dx * (distance + offset),
           y,
-          58 + dz * (distance + offset),
+          centerZ + dz * (distance + offset),
         );
         rgb.push(tone.r * light, tone.g * light, tone.b * light);
       }

@@ -128,10 +128,11 @@ export function createWorkshop(saved = initialBuild()) {
         for (const item of [state, ...history, ...future])
           item.stock[i] += salvage;
     },
-    recordWin(i) {
-      if (goals[i])
-        for (const item of [state, ...history, ...future])
-          if (!item.won.includes(i)) item.won.push(i);
+    checkGoal(motion){
+      const i=state.goal,goal=goals[i];
+      if(!goal?.metric||state.won.includes(i)||!(motion[goal.metric]>=goal.target))return false;
+      for(const item of [state,...history,...future])if(!item.won.includes(i))item.won.push(i);
+      return true;
     },
     place,
     remove(i) {

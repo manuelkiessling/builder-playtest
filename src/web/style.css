@@ -62,7 +62,6 @@ aside,
 nav,
 #context,
 #notice,
-#readout,
 dialog {
   background: #fffef8;
   border-radius: 1rem;
@@ -288,23 +287,8 @@ nav .low:after {
   width: 0.47rem;
   height: 0.47rem;
 }
-#test {
-  height: 4.3rem;
-  background: var(--accent);
-  color: white;
-  box-shadow:
-    0 4px 0 #b94318,
-    0 9px 22px #1a232e30;
-  padding: 0 1.5rem;
-  font-size: 1.04rem;
-  white-space: nowrap;
-}
-#test:hover {
-  background: #fb581a;
-}
 #context,
-#notice,
-#readout {
+#notice {
   position: absolute;
   white-space: nowrap;
   padding: 0.7rem 1rem;
@@ -318,8 +302,7 @@ nav .low:after {
   bottom: calc(100% + 0.95rem);
   border-radius: 2rem;
 }
-#notice,
-#readout {
+#notice {
   background: #142c3eed;
   color: white;
 }
@@ -327,14 +310,7 @@ nav .low:after {
   top: 6.6rem;
   pointer-events: none;
 }
-#readout {
-  top: 1.85rem;
-  padding: 1rem;
-  display: flex;
-  align-items: center;
-}
 #notice:empty,
-#readout:empty,
 [hidden] {
   display: none !important;
 }
@@ -409,9 +385,6 @@ dialog h2 {
   nav button {
     width: 5.15rem;
   }
-  #test {
-    padding: 0.5rem;
-  }
   nav img {
     width: 4rem;
   }
@@ -445,9 +418,6 @@ dialog h2 {
   max-width: 65vw;
   text-align: center;
   z-index: 6;
-}
-#plan:has(+ #readout:not(:empty)) {
-  display: none;
 }
 @media (max-width: 720px) and (orientation: portrait) {
   aside {
@@ -490,11 +460,6 @@ dialog h2 {
     gap: 1rem;
     bottom: 2.6rem;
   }
-  #test {
-    height: 4.5rem;
-    width: 14rem;
-    font-size: 1.32rem;
-  }
   nav button {
     width: 14.5vw;
     height: 8rem;
@@ -524,10 +489,6 @@ dialog h2 {
   .resource {
     font-size: 1.22rem;
     padding: 0.9rem 1rem;
-  }
-  #readout {
-    top: 9rem;
-    font-size: 1.2rem;
   }
 }
 @media (max-height: 540px) and (orientation: landscape) {
@@ -615,21 +576,12 @@ dialog h2 {
   display: grid;
   gap: 0.58rem;
 }
-#test,
 #deploy {
   height: 3.26rem;
   width: auto;
   min-width: 10.4rem;
   font-size: 1rem;
   padding: 0 0.78rem;
-}
-#test {
-  background: #fffef8;
-  color: var(--ink);
-  box-shadow: var(--shadow);
-}
-#test:hover {
-  background: #ffe5cb;
 }
 #deploy,
 #interact {
@@ -764,8 +716,7 @@ dialog * {
     display: flex;
     gap: 1.2rem;
   }
-  #deploy,
-  #test {
+  #deploy {
     width: 14rem;
     font-size: 1.26rem;
     height: 4.7rem;
@@ -824,7 +775,6 @@ dialog * {
   #actions {
     gap: 0.34rem;
   }
-  #test,
   #deploy {
     height: 3rem;
   }

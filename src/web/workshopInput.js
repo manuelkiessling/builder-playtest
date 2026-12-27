@@ -12,8 +12,7 @@ export function workshopInput({
   actions,
   paint,
 }) {
-  const keys = commands("workshop", { ...actions, palette: actions.hotkey }),
-    test = commands("test", { test: actions.test });
+const keys=commands("workshop",{...actions,palette:actions.hotkey});
   const wheel = detents();
   let gesture, point;
   const onStage = (e) =>
@@ -188,10 +187,6 @@ export function workshopInput({
     )
       return;
 
-    if (scope === "test") {
-      test.key(e);
-      return;
-    }
     if (gesture && e.key === "Escape") {
       e.preventDefault();
       abort();

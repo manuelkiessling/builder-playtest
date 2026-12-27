@@ -185,11 +185,8 @@ async function check(browser, touch) {
     await click("#leave");
     await get("#world canvas").waitFor();
     await press("Space");
-    await get("#readout:not(:empty)").waitFor();
-    await press("Escape");
-    await get("dialog[open]").waitFor();
-    await press("Escape");
-    await get("dialog[open]").waitFor({ state: "hidden" });
+assert.equal(await get("#test,#readout,dialog[open]").count(),0);
+ await get("nav").waitFor();
     await press("Enter");
     await page.getByText("Try a loaner", { exact: true }).click();
     await get("#telemetry:not(:empty)").waitFor();
@@ -199,7 +196,7 @@ async function check(browser, touch) {
     await get("#world canvas").waitFor();
     await press("Escape");
     await get("#cockpit").waitFor();
-    console.log("Scoped workshop, cockpit, quick test, field and text keys OK");
+console.log("Scoped workshop, cockpit, field and text keys OK");
   }
   assert.deepEqual(errors, []);
   await page.close();

@@ -1,6 +1,6 @@
 import { mechanisms } from "./mechanics.js";
 import { step, stats, demandFor } from "./model.js";
-import { goals, parts } from "./catalog.js";
+import {parts} from "./catalog.js";
 
 export const motion = (angle = 0) => ({
   x: 0,
@@ -47,38 +47,12 @@ export function outputs(blocks, signals, state, rig = mechanisms(blocks)) {
   });
   return Object.freeze({ load, power, rate, modules: Object.freeze(modules) });
 }
-export function quickTest(blocks, goal) {
-  const state = motion(),
-    objective = goals[goal];
-  const rig = mechanisms(blocks);
-  const runway = rig.nodes.some((n) => n.spec.area);
-  function snapshot() {
-    return {
-      ...state,
-      ...outputs(blocks, undefined, state, rig),
-      done:
-        (runway ? state.t >= 10 : state.t >= 5 || state.range >= 13) ||
-        state.height >= 9,
-      win: !!objective.metric && state[objective.metric] >= objective.target,
-      offCenter: Math.abs(state.angle) > 0.75,
-    };
-  }
-  return {
-    snapshot,
-    advance(seconds) {
-      const dt = frameTime(seconds);
-      for (let i = 0; i < 4; i++) step(blocks, state, dt / 4, undefined, rig);
-      return snapshot();
-    },
-  };
-}
-
 // Shared between a seated pilot in the world and the isolated flat test floor.
 // Terrain, collision response, missions and avatars stay in the field.
 export function advanceDrive(blocks, rig, s, dt, signals, seated, surface) {
   step(blocks, s, dt, signals, rig, surface);
-  if (s.y > 48) {
-    s.y = 48;
+  if (s.y > 160) {
+    s.y = 160;
     s.vy = Math.min(0, s.vy);
   }
   if (s.y === 0 && !seated) {

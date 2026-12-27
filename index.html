@@ -1,12 +1,18 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-starting>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="icon" href="data:," />
-    <title>Werkfeld · Bay 01</title>
+    <title>Werkfeld</title>
+    <style>
+      html[data-starting],#loading{background:#171914}
+      html[data-starting] body > :not(#loading,#recovery){visibility:hidden}
+      #loading{position:fixed;inset:0;display:grid;place-items:center;z-index:9999;color:#f4b655;font:600 16px system-ui,sans-serif}
+    </style>
   </head>
   <body>
+    <div id="loading" role="status">Loading Werkfeld …</div>
     <div id="world"></div>
     <div id="labels"></div>
     <header>
@@ -25,7 +31,6 @@
       </div>
     </header>
     <aside id="plan"></aside>
-    <div id="readout"></div>
     <div id="notice"></div>
     <div id="tools">
       <button id="undo" title="Undo (Ctrl+Z)"></button
@@ -37,8 +42,7 @@
       <div id="context"></div>
       <nav></nav>
       <div id="actions">
-        <button id="cockpit">Edit cockpit</button><button id="test"></button
-        ><button id="deploy">Enter world ↗</button>
+<button id="cockpit">Edit cockpit</button><button id="deploy">Enter world ↗</button>
       </div>
     </footer>
     <div id="field"></div>

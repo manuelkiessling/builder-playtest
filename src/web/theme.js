@@ -20,17 +20,28 @@ export let graphics;
 export function measureGraphics() {
   graphics = graphicsProfile(retry);
 }
-let starting = false;
+let starting = false, revealing=false;
 function markStart(name) {
   if (name !== "yard") return;
   beginStart();
   starting = true;
 }
+document.documentElement.dataset.skin=key;
 markStart(key);
 export function framePresented() {
-  if (!starting) return;
-  starting = false;
-  requestAnimationFrame(clearStart);
+  const root=document.documentElement;
+  if (!starting && !root.hasAttribute("data-starting")) return;
+  if (revealing) return;
+  revealing=true;
+  // Wait for the first rendered frame to reach the compositor before
+  // removing the cover. The asset download completing isn't sufficient.
+  requestAnimationFrame(()=>{
+    root.removeAttribute("data-starting");
+    document.getElementById("loading")?.remove();
+    if(starting)clearStart();
+    starting=false;
+    revealing=false;
+  });
 }
 export let skin = skins[key];
 const next = () => available[(available.indexOf(key) + 1) % available.length];

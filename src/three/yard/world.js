@@ -6,6 +6,7 @@ import * as T from "three";
 import { prop } from "./props.js";
 import { group, box, tube, batch, sites } from "../art.js";
 
+import { markGround } from "../testGround.js";
 import { terrain } from "../terrain.js";
 
 import { surfaces } from "./surfaces.js";
@@ -165,7 +166,8 @@ export function landscape(scene) {
   batch(finish(g));
   workshopProps(scene, sites);
 }
-export function coast({ height, stations, road, trees, sheds }, renderer) {
+export function coast(map,renderer) {
+  const {height,stations,road,trees,sheds,layout,bounds}=map;
   const { meadow, sky, environment } = surfaces;
   const scene = new T.Scene(),
     g = group(scene),
@@ -185,71 +187,18 @@ export function coast({ height, stations, road, trees, sheds }, renderer) {
   scene.backgroundBlurriness = 0;
   scene.backgroundIntensity = 0.69;
   let seed = 341;
-  const ground = terrain(
-    scene,
-    height,
-    road,
-    0xc3bdb3,
-    0xd3c0a3,
-    0xb3ba95,
-    () => (seed = (seed * 16807) % 2147483647) / 2147483647,
-  );
-  box(g, 0x3c5456, 0, -3.3, 40, 600, 0.3, 600);
-  // Keep the two ground materials to two draw calls. Texture density is in metres.
-  const geo = ground.geometry;
-  const { position, uv } = geo.attributes;
-  const pavement = [],
-    verge = [];
-  for (let i = 0; i < position.count; i += 3) {
-    const x =
-      Math.floor(
-        (position.getX(i) + position.getX(i + 1) + position.getX(i + 2)) / 3,
-      ) + 0.5;
-    const z =
-      Math.floor(
-        (position.getZ(i) + position.getZ(i + 1) + position.getZ(i + 2)) / 3,
-      ) + 0.5;
-    const paved = road(x, z);
-    const scale = paved ? 5 : 11;
-    for (let j = i; j < i + 3; j++)
-      uv.setXY(j, position.getX(j) / scale, -position.getZ(j) / scale);
-    (paved ? pavement : verge).push(i, i + 1, i + 2);
-  }
-  geo.setIndex(pavement.concat(verge));
-  geo.addGroup(0, pavement.length, 0);
-  geo.addGroup(pavement.length, verge.length, 1);
-  Object.assign(ground.material, surfaces.road, { flatShading: false });
-  wetSurface(ground.material);
-  ground.material = [
-    ground.material,
-    new T.MeshStandardMaterial({ map: meadow ?? null, vertexColors: true }),
-  ];
-  for (let z = -28; z < 142; z += 2) {
-    for (const i of [-1, 1, 0]) {
-      const x = 4.75 * i;
-      const line = box(
-        g,
-        i ? ivory : gold,
-        x,
-        height(x, z) + 0.034,
-        z,
-        i ? 0.065 : 0.16,
-        0.023,
-        i ? 2.02 : 1,
-      );
-      line.rotation.x = (height(x, z - 1) - height(x, z + 1)) * 0.5;
-      if (i && z % 10 === 0) {
-        const post = group(g, i * 5.7, height(i * 5.7, z), z);
-        box(post, dark, 0, 0.64, 0, 0.22, 1.4, 0.22);
-        box(post, oxide, 0, 1.21, 0, 0.23, 0.27, 0.23);
-      }
-    }
-  }
+const {land,road:paving}=terrain(scene,map,0xc3bdb3,0xd3c0a3,0xb3ba95,()=> (seed=seed*16807%2147483647)/2147483647);
+  land.material.map=meadow??null;
+  land.material.flatShading=false;
+  Object.assign(paving.material,surfaces.road);
+  wetSurface(paving.material);
+  box(g,0x3c5456,0,-3.3,168,2400,0.3,2400);
+  markGround(g,layout,ivory,gold,oxide,dark);
   const updateVegetation = forest(scene, trees, height);
-  ridge(scene, surfaces.fir_sapling_medium);
-  growVerge(scene, height, road);
-  understory(scene, { height, road, trees, sheds, stations });
-  roadside(scene, { height, trees, sheds, stations });
+ridge(scene,surfaces.fir_sapling_medium,bounds);
+  growVerge(scene,height,road,layout);
+  understory(scene,map);
+roadside(scene,map);
   for (const { x, z, resource, terminalX } of stations) {
     const terminal = group(g, terminalX, height(terminalX, z), z);
     tube(terminal, gold, 0, 1.18, 0, 0.75, 2.4, 0.75, 6);
@@ -268,8 +217,7 @@ export function coast({ height, stations, road, trees, sheds }, renderer) {
           0.13,
         ).rotation.z = j * 0.53;
     if (resource) {
-      const a = resource === 1 ? x + 15 : x - 18,
-        b = resource === 1 ? z - 5 : z + 5;
+const a=resource===1?x+15:x+24,b=resource===1?z-5:z+26;
       const mast = group(g, a, height(a, b), b);
       const radius = resource === 1 ? 1 : 3,
         h = resource === 1 ? 24 : 19;
@@ -288,19 +236,11 @@ export function coast({ height, stations, road, trees, sheds }, renderer) {
         );
     }
   }
-  for (let i = 0; i < 4; i++) {
-    box(g, dark, 11.8, height(10, 44) + 0.32 + i * 0.7, 44, 4.6, 0.68, 5.7);
-    box(
-      g,
-      timber,
-      11.8,
-      height(10, 44) + 0.32 + i * 0.7,
-      41.1,
-      4.55,
-      0.09,
-      0.08,
-    );
-  }
+const stack=group(g,layout.timber.x,0,layout.timber.z);
+for(let i=0;i<4;i++){
+ box(stack,dark,0,0.32+i*0.7,0,4.6,0.68,5.7);
+ box(stack,timber,0,0.32+i*0.7,-2.9,4.55,0.09,0.08);
+}
   batch(finish(g));
   return { scene, sun, updateVegetation };
 }
