@@ -44,3 +44,7 @@ Die GLBs basieren auf den 1K-glTF-Dateien. Die Aufbereitung mit glTF Transform, 
 ## Rendering
 
 [Three.js](https://github.com/mrdoob/three.js) und die Add-ons für glTF, HDR, SMAA und Farbausgabe stehen unter MIT. [N8AO](https://github.com/N8python/n8ao) liefert die Umgebungsverdeckung. Die exakten Paketversionen stehen in package-lock.json. Die projektspezifischen Shader, die Montagegeometrie und die Anordnung der Werft befinden sich in [src/three/yard](src/three/yard).
+
+## Mobilpaket
+
+Die Dateien in [public/yard/compact](public/yard/compact) sind kleinere Ableitungen derselben oben aufgeführten Quellen. [Die Aufbereitung](tools/compact/build.mjs) vereinfacht Geometrien und skaliert Texturen vor dem Download. Die Vorschauen sind [Renderings der sieben Spielmodule](tools/compact/icons.mjs).

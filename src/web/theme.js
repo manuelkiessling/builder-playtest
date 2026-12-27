@@ -1,12 +1,43 @@
-import { skins } from "../three/index.js";
+import { interruptedStart, beginStart, clearStart } from "./recovery.js";
+import { compactDisplay } from "./quality.js";
+import { skinsFor } from "../three/index.js";
 import { load, persist } from "./storage.js";
 const labels = { bay: "Bucht", yard: "Werft" };
 const query = new URL(location.href);
+export const compact = compactDisplay(
+  navigator,
+  screen,
+  query.searchParams.get("quality"),
+);
+const skins = skinsFor(compact);
+document.documentElement.dataset.quality = compact ? "lite" : "full";
 const available = Object.keys(skins);
 let key =
   [query.searchParams.get("skin"), load("werkfeld.skin")].find((k) =>
     available.includes(k),
   ) ?? "bay";
+export const recovered = compact && key === "yard" && interruptedStart();
+if (compact) {
+  clearStart();
+  window.addEventListener("pagehide", clearStart);
+  if (recovered) {
+    key = "bay";
+    query.searchParams.set("skin", "bay");
+    history.replaceState(null, "", query);
+  }
+}
+let starting = false;
+function markStart(name) {
+  if (!compact || name !== "yard") return;
+  beginStart();
+  starting = true;
+}
+markStart(key);
+export function framePresented() {
+  if (!starting) return;
+  starting = false;
+  requestAnimationFrame(clearStart);
+}
 export let skin = skins[key];
 const next = () => available[(available.indexOf(key) + 1) % available.length];
 function refresh() {
@@ -41,6 +72,7 @@ export function bindSwitch(button, redraw) {
         return;
       }
     }
+    markStart(target);
     key = target;
     skin = skins[key];
     persist("werkfeld.skin", key);

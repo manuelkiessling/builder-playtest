@@ -26,12 +26,14 @@ export const catalog = [
 ];
 const raw = new Map(),
   templates = new Map();
-export function loadProps(url) {
-  const loader = import("three/addons/loaders/GLTFLoader.js").then(
-    ({ GLTFLoader }) => new GLTFLoader(),
-  );
-  return catalog.map(async (name) => {
-    const { scene } = await (await loader).loadAsync(url(name + ".glb"));
+export function loadProps(url, names, anisotropy) {
+  let loader;
+  const getLoader = () =>
+    (loader ??= import("three/addons/loaders/GLTFLoader.js").then(
+      ({ GLTFLoader }) => new GLTFLoader(),
+    ));
+  return names.map((name) => async () => {
+    const { scene } = await (await getLoader()).loadAsync(url(name + ".glb"));
     scene.traverse((o) => {
       if (!o.isMesh) return;
       if (o.morphTargetInfluences?.length) {
@@ -56,7 +58,7 @@ export function loadProps(url) {
         o.material.depthWrite = true;
         o.material.alphaTest = 0.19;
       }
-      if (o.material.map) o.material.map.anisotropy = 8;
+      if (o.material.map) o.material.map.anisotropy = anisotropy;
       if (o.material.alphaTest > 0) o.material.alphaToCoverage = true;
     });
     raw.set(name, scene);

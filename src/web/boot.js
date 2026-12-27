@@ -1,5 +1,6 @@
 import "./cockpit.css";
-import { skin } from "./theme.js";
+import { offerRecovery } from "./recovery.js";
+import { skin, compact } from "./theme.js";
 import "./style.css";
 import "./skins.css";
 
@@ -17,4 +18,7 @@ async function start() {
   }
   await import("./main.js");
 }
-start();
+start().catch((error) => {
+  if (compact && skin.prepare) offerRecovery();
+  throw error;
+});

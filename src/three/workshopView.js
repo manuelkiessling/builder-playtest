@@ -1,16 +1,17 @@
 import * as T from "three";
+import { renderSize } from "./resolution.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { V, group, sites } from "./art.js";
 import { machineView } from "./machine.js";
 import { parts, dirs } from "../core/index.js";
 
-export function workshopView(host, skin) {
+export function workshopView(host, skin, { compact = false } = {}) {
   let dirty = true,
     hover = -1,
     targets = [];
   let scene;
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 240),
-    renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+    renderer = new T.WebGLRenderer({ antialias: !compact, alpha: true });
   const canvas = renderer.domElement;
   host.append(canvas);
   renderer.shadowMap.enabled = true;
@@ -54,8 +55,17 @@ export function workshopView(host, skin) {
       bottom: -h / 2,
     });
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(1.7, devicePixelRatio));
-    renderer.setSize(innerWidth, innerHeight);
+    const [width, height] = renderSize(
+      innerWidth,
+      innerHeight,
+      devicePixelRatio,
+    );
+    // Keep pixel ratio at one. Pointer events, OrbitControls and DOM labels
+    // use CSS pixels and must never be rescaled to this smaller buffer.
+    if (canvas.width !== width || canvas.height !== height)
+      renderer.setSize(width, height, false);
+    canvas.style.width = innerWidth + "px";
+    canvas.style.height = innerHeight + "px";
   }
   function home() {
     focusZoom = 0;
@@ -73,12 +83,17 @@ export function workshopView(host, skin) {
   resize();
   home();
   function thumbnails() {
+    if (skin.thumbnail) return parts.map((_, id) => skin.thumbnail(id));
     const preview = new T.Scene(),
       pc = new T.OrthographicCamera(-0.9, 0.9, 0.9, -0.9, 0.01, 20);
-    skin.setup(preview);
+    const light = skin.setup(preview);
+    if (compact && light) light.castShadow = false;
     pc.position.set(2, 1.8, 3);
     pc.lookAt(0, 0, 0);
-    renderer.setSize(144, 144);
+    const size = Math.floor(
+      144 * Math.min(compact ? 1 : 1.7, devicePixelRatio),
+    );
+    renderer.setSize(size, size, false);
     const images = parts.map((p, id) => {
       const obj = skin.module3(id);
       preview.add(obj);

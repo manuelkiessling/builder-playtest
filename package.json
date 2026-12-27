@@ -6,7 +6,9 @@
     "test": "node --test",
     "dev": "vite",
     "build": "vite build --base=./ --outDir docs",
-    "visual": "node tools/visual-check.mjs"
+    "visual": "node tools/visual-check.mjs",
+    "check:display": "node tools/display-check.mjs",
+    "check:mobile": "node tools/mobile-check.mjs"
   },
   "keywords": [],
   "author": "",

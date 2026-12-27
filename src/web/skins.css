@@ -237,3 +237,15 @@
 [data-skin="yard"] button {
   transition: transform 0.15s;
 }
+#recovery {
+  position: fixed;
+  inset: auto 1rem 40%;
+  margin: auto;
+  max-width: 24rem;
+  padding: 1.25rem;
+  background: #171914;
+  color: #f4b655;
+  text-align: center;
+  font-weight: 700;
+  z-index: 10000;
+}

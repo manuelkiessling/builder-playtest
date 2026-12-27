@@ -36,8 +36,8 @@ function container(g, x, z, col) {
   for (let j = -13; j <= 13; j++)
     box(c, col, j * 0.21, 2.61, 0, 0.08, 0.05, 2.13);
 }
-export function landscape(scene) {
-  worklights(scene);
+export function landscape(scene, compact = false) {
+  worklights(scene, compact);
   const { concrete } = surfaces;
   scene.background = surfaces.sky ?? new T.Color(0x919495);
   scene.backgroundIntensity = 0.69;
@@ -50,7 +50,7 @@ export function landscape(scene) {
   const uv = pad.geometry.attributes.uv;
   for (let i = 0; i < uv.count; i++)
     uv.setXY(i, uv.getX(i) * 25, uv.getY(i) * 25);
-  wetSurface(pad.material, scene);
+  if (!compact) wetSurface(pad.material, scene);
   pad.receiveShadow = true;
   scene.add(pad);
   for (let x = -5; x <= 5; x++) {
@@ -162,13 +162,17 @@ export function landscape(scene) {
     }
   }
   batch(finish(g));
-  workshopProps(scene, sites);
+  workshopProps(scene, sites, compact);
 }
-export function coast({ height, stations, road, trees, sheds }, renderer) {
+export function coast(
+  { height, stations, road, trees, sheds },
+  renderer,
+  compact = false,
+) {
   const { meadow, sky, environment } = surfaces;
   const scene = new T.Scene(),
     g = group(scene),
-    sun = setup(scene);
+    sun = setup(scene, compact);
   Object.assign(sun.shadow.camera, {
     left: -23,
     right: 23,
@@ -176,7 +180,7 @@ export function coast({ height, stations, road, trees, sheds }, renderer) {
     bottom: -23,
     far: 110,
   });
-  sun.shadow.mapSize.set(2048, 2048);
+
   aim(scene, sun, sunOffset);
   scene.add(sun.target);
   scene.fog = new T.FogExp2(0xb3a99a, 0.0075);
@@ -218,7 +222,7 @@ export function coast({ height, stations, road, trees, sheds }, renderer) {
   geo.addGroup(0, pavement.length, 0);
   geo.addGroup(pavement.length, verge.length, 1);
   Object.assign(ground.material, surfaces.road, { flatShading: false });
-  wetSurface(ground.material);
+  if (!compact) wetSurface(ground.material);
   ground.material = [
     ground.material,
     new T.MeshStandardMaterial({ map: meadow ?? null, vertexColors: true }),
@@ -245,7 +249,7 @@ export function coast({ height, stations, road, trees, sheds }, renderer) {
     }
   }
   forest(scene, trees, height, renderer);
-  growVerge(scene, height, road);
+  if (!compact) growVerge(scene, height, road);
   roadside(scene, { height, trees, sheds, stations });
   for (const { x, z, resource, terminalX } of stations) {
     const terminal = group(g, terminalX, height(terminalX, z), z);

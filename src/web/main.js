@@ -22,7 +22,14 @@ import {
 import { raw, base, parts, goals } from "./labels.js";
 import { workshopView } from "../three/index.js";
 import { load, persist } from "./storage.js";
-import { skin, bindSwitch } from "./theme.js";
+import { watchContext } from "./recovery.js";
+import {
+  skin,
+  bindSwitch,
+  compact,
+  recovered,
+  framePresented,
+} from "./theme.js";
 import {
   Play,
   Undo2,
@@ -61,8 +68,9 @@ const $ = (s) => document.querySelector(s),
 const colors = ["#8198ae", "#ff9143", "#536876"],
   symbols = [Layers, Orbit, CircleDot],
   sym = (i) => icon(symbols[i], colors[i]);
-const display = workshopView($("#world"), skin);
+const display = workshopView($("#world"), skin, { compact });
 const { canvas, home, focusPart, renderer } = display;
+if (compact) watchContext(canvas);
 let thumbs = display.reskin(skin);
 function reskin() {
   thumbs = display.reskin(skin);
@@ -672,6 +680,7 @@ function loop(t) {
   requestAnimationFrame(loop);
   if (field) {
     field.frame(Math.max(0, (t - last) / 1000));
+    framePresented();
     last = t;
     return;
   }
@@ -692,6 +701,7 @@ function loop(t) {
   }
   const positions = display.draw();
   if (!positions) return;
+  framePresented();
   badges.forEach((b, i) => {
     let [x, y] = positions[i];
     let plan = $("#plan").getBoundingClientRect();
@@ -713,4 +723,5 @@ function loop(t) {
   });
 }
 update();
+if (recovered) notify("Werft-Start unterbrochen. Bucht geladen.");
 requestAnimationFrame(loop);

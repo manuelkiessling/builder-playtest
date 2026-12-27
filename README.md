@@ -2,11 +2,17 @@
 
 [Werft spielen](https://manuelkiessling.github.io/builder-playtest/?skin=yard) · [Bucht spielen](https://manuelkiessling.github.io/builder-playtest/?skin=bay)
 
-Oben rechts lässt sich die Darstellung auch während der Fahrt wechseln. Die Werft lädt beim ersten Aufruf rund 48 MB Grafikdaten. Die Bucht bleibt die leichte Standardansicht. Die Bedienung ist für Maus und Tastatur ausgelegt. Auf kleinen Displays gibt es Touch-Steuerung und ein kompaktes Pult.
+Oben rechts lässt sich die Darstellung auch während der Fahrt wechseln. Die Werft lädt beim ersten Aufruf am Desktop rund 48 MB Grafikdaten, auf dem iPhone rund 3,9 MB. Die Bucht bleibt die leichte Standardansicht. Die Bedienung ist für Maus und Tastatur ausgelegt. Auf kleinen Displays gibt es Touch-Steuerung und ein kompaktes Pult.
 
 Ein Experiment mit frei kombinierbaren Modulen in einer dreidimensionalen Inselwelt. Der Simulator kennt keine Fahrzeugklassen. Er wertet eine zusammenhängende Menge von Bauteilen aus.
 
 [Lichtvergleich mit sieben Ansichten](https://manuelkiessling.github.io/builder-playtest/review/) · [Bildprüfung selbst ausführen](BILDPRUEFUNG.md)
+
+## Auflösung und Geräte
+
+Die 3D-Ansicht beider Skins rendert mit höchstens 480 Pixeln auf der kurzen Seite. Bei 16∶9 sind das 854 × 480 Pixel, unabhängig von der Retina-Skalierung. Der Browser vergrößert das Bild auf die Fenstergröße. HTML-Bedienelemente, Menüs und Hinweise bleiben in Bildschirmauflösung. In die 3D-Szene eingebaute Instrumente haben dieselbe Auflösung wie die Spielwelt. Die Desktop-Werft behält ihre Materialien, Schatten, Spiegelungen und Bildfilter.
+
+Auf iPhone, iPad, Android und kleinen Touchgeräten startet die Werft automatisch mit kleineren Assets und vereinfachter Beleuchtung. Bei einem abgebrochenen Start kann derselbe Tab kurzzeitig zur Bucht zurückkehren. Die gespeicherte Konstruktion bleibt erhalten. Der [Direktlink zur Bucht](https://manuelkiessling.github.io/builder-playtest/?skin=bay) funktioniert auch ohne Zugriff auf den Sitzungsspeicher. [Die mobile Werft](https://manuelkiessling.github.io/builder-playtest/?skin=yard&quality=lite) lässt sich auch auf dem Desktop ausprobieren.
 
 ## Spielen
 
@@ -67,3 +73,10 @@ Node.js 22.12+ oder 24 verwenden. Mit npm ci installieren und npm run dev starte
 - [Recherche zu fotorealistischer Echtzeitgrafik](FOTOREALISMUS.md)
 - [Reproduzierbare Bildprüfung mit Fotoreferenzen](BILDPRUEFUNG.md)
 - [Modelle, Texturen und Lizenzen](ASSETS.md)
+
+
+### Browserprüfungen
+
+Nach `npm ci`, `npx playwright install chromium webkit` und `npm run build` prüfen `npm run check:display` und `npm run check:mobile` die gebaute Anwendung. Die erste Prüfung startet Chromium mit einem 4K-Fenster und prüft das Treffen eines 3D-Moduls sowie die Puffergröße in der Spielwelt. Die zweite startet WebKit mit dem iPhone-13-Pro-Max-Profil und prüft die Asset-Auswahl, beide Ausrichtungen, Skinwechsel, Einstieg und den Wiederanlauf. Das Profil simuliert kein iOS-Speicherlimit. Die Bildgalerie verwendet eigene feste Kameraauflösungen für reproduzierbare Vergleiche.
+
+Die kompakten Dateien liegen eingecheckt vor. Nur für die Neuberechnung nach Modelländerungen zusätzlich `npm --prefix tools/compact ci` und `npm --prefix tools/compact run build` ausführen. Anschließend den normalen Pages-Build erneuern.

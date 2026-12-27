@@ -72,7 +72,7 @@ WebGPU als getrennten Versuch mit denselben Eingabedaten aufsetzen. [WebGPURende
 
 ## Kosten, Messung und Reihenfolge
 
-Die 44 lokalen Werft-Dateien umfassen zusammen rund **47,6 MB**. Sie laden bei der ersten Wahl der Werft. Die originalen Testpanoramen bleiben außerhalb des Builds. Die Vergleichsseite enthält gerenderte Ausschnitte. Der tatsächliche Speicherverbrauch umfasst entpackte Texturen, Mipmaps, Geometrie sowie Licht- und Effektpuffer. Ein einziger 4096²-Textursatz aus drei RGBA8-Maps mit Mipmaps läge bereits bei **256 MiB**. Das sind Größenordnungen, keine gemessenen GPU-Belegungen. [MDN WebGL Best Practices](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices) empfiehlt unter anderem ein Speicherbudget pro Pixel, komprimierte Texturen und gebündelte Zeichenaufrufe.
+Die 44 lokalen Werft-Dateien für den Desktop umfassen zusammen rund **47,6 MB**. Sie laden bei der ersten Wahl der Werft. Die originalen Testpanoramen bleiben außerhalb des Builds. Die Vergleichsseite enthält gerenderte Ausschnitte. Der tatsächliche Speicherverbrauch umfasst entpackte Texturen, Mipmaps, Geometrie sowie Licht- und Effektpuffer. Ein einziger 4096²-Textursatz aus drei RGBA8-Maps mit Mipmaps läge bereits bei **256 MiB**. Das sind Größenordnungen, keine gemessenen GPU-Belegungen. [MDN WebGL Best Practices](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices) empfiehlt unter anderem ein Speicherbudget pro Pixel, komprimierte Texturen und gebündelte Zeichenaufrufe.
 
 | Schritt | Experiment | Abnahme |
 | --- | --- | --- |
@@ -87,3 +87,10 @@ Als **vorgeschlagenes Messziel** gelten 60 Bilder pro Sekunde bei 1920 × 1080 a
 ## Herkunft der eingebundenen Daten
 
 [Quellen, Mitwirkende und Aufbereitung](ASSETS.md) für alle Modelle, PBR-Materialien, HDR-Panoramen und Referenzaufnahmen. Die Dateien werden lokal ausgeliefert. Zur Spielzeit gibt es keine Anfrage an Poly Haven.
+
+
+## Laufzeitbudget
+
+Die interaktive 3D-Ansicht und ihre bildschirmbezogenen Effekte verwenden bei 16∶9 einen gemeinsamen Puffer von 854 × 480 Pixeln. 409.920 Pixel pro Frame entsprechen knapp fünf Prozent von 3840 × 2160. Schattenkarten, Modellgeometrie und die CPU-Arbeit für die Szene sind von der Ausgabeauflösung unabhängig. Eine entsprechende Vervielfachung der Bildrate ist daraus nicht ableitbar.
+
+Auf Mobilgeräten werden nur die 39 Dateien aus `yard/compact` geladen. Sie enthalten zwölf GLBs, neunzehn Materialbilder, ein verkleinertes HDR-Panorama und sieben vorberechnete Modulvorschauen. Die Farb- und Datenbilder inklusive eingebetteter Modelltexturen ergeben bei RGBA8 mit Mipmaps rechnerisch rund 30 MiB gegenüber 472 MiB am Desktop. Das ist eine Abschätzung nach Bildabmessungen. Sie enthält weder Decoder-Arbeitsspeicher noch Geometrien, Panorama, Shader, Vorschauen oder Renderziele. Der kompakte Renderer teilt sich Himmel und Umgebungslicht, verwendet 768² für die Sonne, vereinfacht die Vegetation und verzichtet auf Spiegelkamera, Multisampling und die nachgelagerte Effektkette.
