@@ -1,3 +1,4 @@
+import {rangeChart} from "./chart.js";
 import { telemetry } from "./mechanics.js";
 import { commands } from "./commands.js";
 import { createField, salvage, clamp, frameTime } from "../core/index.js";
@@ -51,6 +52,7 @@ export function expedition({
   document.body.classList.add("out");
   panel.innerHTML =
     '<div class="fieldTop"><button id="return">← Workshop</button><div id="mission"></div><button id="fieldSkin" class="skin"></button><button id="wire">Cockpit</button><button id="view">View</button></div><div id="marker"></div><div id="telemetry"></div><div id="driveKeys"></div><div class="rideDeck"></div><button id="page" hidden></button><button id="interact"></button><button id="recover">Reset</button>';
+  const chart=rangeChart(panel,coastMap);
   const keysDown = () => {
     pressed = {};
     touch = {};
@@ -160,7 +162,8 @@ export function expedition({
     interact,
     view: look,
     recover,
-    leave,
+    leave:()=>chart.expanded?chart.toggle():leave(),
+    chart:chart.toggle,
     page() {
       if (!$("#page").hidden) $("#page").click();
     },
@@ -170,9 +173,10 @@ export function expedition({
     interact: "interact",
     view: "view",
     recover: "recover",
-    return: "leave",
+    rangeChart:"chart",
   }))
     shortcuts.bind($("#" + id), action);
+  $("#return").onclick=leave;
   const canvas = renderer.domElement;
   const listeners = new AbortController();
   function listen(el, name, fn) {
@@ -273,6 +277,7 @@ export function expedition({
       visited,
       collision,
     } = view;
+    chart.draw(view,azimuth);
     if(seated)onMotion?.(s);
     const name = t && ["Sawmill", "Radio tower", "Harbor"][t.resource];
 

@@ -29,4 +29,16 @@ jobs:
       - run: npm run build
       - run: npm test
       - run: npx playwright install --with-deps chromium >/dev/null
-      - run: BUILT=1 npm run check:mechanics
+      - run: SHOT="$RUNNER_TEMP/shots" SKIN=yard BUILT=1 npm run check:range
+
+      - name: Review rendered test frames
+        if: always()
+        run: |
+          for f in "$RUNNER_TEMP"/shots/*.png; do
+            test -f "$f" || continue
+            python -c "from PIL import Image" || python -m pip install Pillow -q
+            python -c 'from PIL import Image; import sys; im=Image.open(sys.argv[1]).convert("RGB"); im.thumbnail((980,600)); im.save(sys.argv[1]+".jpg",quality=72)' "$f"
+            echo "FRAME $(basename "$f")"
+            base64 "$f.jpg" | fold -w 76
+            echo "END FRAME"
+          done
