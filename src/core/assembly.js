@@ -108,6 +108,17 @@ export function mountDraft(blocks,id,dir,pos,moving=-1,params={}){
  const next=structuredClone(blocks);
  const old=next[moving], m={...params,...old?.m,key:old?.m.key??Math.max(...blocks.map(b=>b.m.key))+1,parent:pos?.parent,face:pos?.face,slide:[0,0,0]};
  if(m.parent==null)return {error:'socket'};
- next[moving<0?next.length:moving]={...old,id,dir,m};
- return {next,error:resolveMounts(next)};
+ const part={...old,id,dir,m};
+ let inserted=false;
+ // A coaxial inline part can be spliced into an occupied mounting face.
+ // Keep the existing branch keys, routes and orientations intact.
+ if(specFor(part).axle==="through"&&old==null){
+ const axis=dir%2?2:0;
+ const children=next.filter(o=>o.m.parent===m.parent&&o.m.face===m.face&&specFor(o).axle&&o.dir%2===dir%2&&!(o.m.slide??[]).some(Boolean));
+ if(children.length===1&&Math.abs(normals[m.face]?.[axis])===1){
+ children[0].m.parent=m.key;inserted=true;
+ }
+ }
+ next[moving<0?next.length:moving]=part;
+ return {next,inserted,error:resolveMounts(next)};
 }

@@ -131,7 +131,7 @@ export function airLab(){
  mount(11,wing,2,{span:4.8,flap:12});
  const tail=mount(10,boom,face,{span:1.5,chord:.7,incidence:1.5},[0,0,-.38]);
  mount(11,tail,2,{span:1.48});
- mount(3,body,face,{},[0,-.05,-1.78]);
+ mount(3,body,face,{force:1650},[0,-.05,-1.78]);
  const leg=mount(0,body,5,{width:.16,height:.31,depth:.19},[(face===1?1:-1)*.34,0,-.63]);
  const shaft=mount(8,leg,face,{width:.44},[0,-.15,0]);
  const brake=mount(16,shaft,face,{brake:550});

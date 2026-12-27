@@ -111,7 +111,11 @@ const shop = createWorkshop(load(saveKey) ?? template);
 const metric=!!template?.blocks[0].m;
  let cutaway=false;
  function toggle(){if(metric){cutaway=!cutaway;if(cutaway&&parts[state.blocks[build.hand.edit]?.id]?.shell)build.idle();update();}}
- const panel=metric?precisionPanel({toggle,focus:i=>display.framePart(i),select:i=>{build.inspect(i);update();},tune:(i,p,pair)=>change(shop.tune(i,p,pair)),mirror:i=>change(shop.mirror(i))}):null;
+ const panel=metric?precisionPanel({toggle,place,preview:(i,patch,pair)=>{
+ const draft=shop.tune(i,patch,pair,true);
+ rebuild(Array.isArray(draft)?draft:state.blocks);
+ return Array.isArray(draft)?null:problems[draft];
+ },focus:i=>display.framePart(i),select:i=>{build.inspect(i);update();},tune:(i,p,pair)=>change(shop.tune(i,p,pair)),mirror:i=>change(shop.mirror(i))}):null;
  const trays = [
   { name: "Basics", start: 0, count: 7 },
   { name: "Engineering", start: 7, count: 6 },
@@ -224,6 +228,7 @@ function choose() {
 const key = (id) => "<kbd>" + shortcut("workshop", id) + "</kbd>";
 function help() {
   const rows = [
+    ...(metric?[["X","Cutaway · hide or restore fairings"]]:[]),
     ["T", "Cycle through parts trays"],
     ["1 – 7", "Pick up a part"],
     ["Drag", "Move a part · Release to attach"],
@@ -244,7 +249,7 @@ function help() {
   ];
   modal(
     "Controls",
-    '<p>Collect scrap metal, copper ore and rubber. Add a wheel at each end of the starter frame and a seat above the battery.</p><p><b>Drive</b> · Connect the motor, shafts and wheels side by side with parallel arrows. Fit steering hubs beside the wheels.</p><p><b>Chassis</b> · Follow the gearbox arrow from input to output. Feed the differential from behind. Fit brakes on shafts and suspension above wheels. Wire a selector to the gearbox and a momentary switch to the brakes.</p><p><b>Flight</b> · Point thrusters and wings forward. Place control surfaces behind the wings. Add free-rolling wheels to keep the frame off the runway.</p><p>Click a part to highlight connected mechanisms. Each lab saves separately.</p><div class="keyList">' +
+    (metric?'<p><b>Precision</b> · Select a mount, pick a part from the tray, then click a dot or a face. Change dimensions and offsets in the inspector. A red warning means the edit cannot fit.</p><p><b>Rolling gear</b> · Insert suspension, brakes and steering hubs in line between a shaft and a wheel. Ports must touch at their centres. Mirror a branch attached to the centre line to build the other side. Tune both sides together or switch off the checkbox.</p><p><b>Flight</b> · Face wings forward and attach a control surface at the rear. Set incidence on the wing. Balance the centre of lift against your payload.</p><p><b>Shells</b> · The chassis tray includes a passive fairing. Use recess to cover mechanical parts, then choose glass, trim or paint.</p><div class="keyList">':'<p>Collect scrap metal, copper ore and rubber. Add a wheel at each end of the starter frame and a seat above the battery.</p><p><b>Drive</b> · Connect the motor, shafts and wheels side by side with parallel arrows. Fit steering hubs beside the wheels.</p><p><b>Chassis</b> · Follow the gearbox arrow from input to output. Feed the differential from behind. Fit brakes on shafts and suspension above wheels. Wire a selector to the gearbox and a momentary switch to the brakes.</p><p><b>Flight</b> · Point thrusters and wings forward. Place control surfaces behind the wings. Add free-rolling wheels to keep the frame off the runway.</p><p>Click a part to highlight connected mechanisms. Each lab saves separately.</p><div class="keyList">') +
       rows
         .map(
           ([keys, label]) =>
@@ -513,14 +518,13 @@ function update() {
     input.bind(wiring, "cockpit");
     $("#context").prepend(wiring);
   }
-  panel?.(blocks,edit,cutaway,selected>=0);
+  panel?.(blocks,edit,cutaway,build.hand);
   rebuild();
   input.refresh();
 }
 
-function rebuild() {
+function rebuild(blocks=state.blocks) {
   const { edit, selected, moving, dir } = build.hand;
-  const { blocks } = state;
   display.rebuild({
     blocks,
     supply: outputs(blocks),
@@ -551,6 +555,7 @@ function paint(point, hit, carrying) {
     hit.index === undefined ? "" : parts[state.blocks[hit.index].id].name;
   const text = result
     ? {
+        insert:"Insert here · move attached parts",
         ready: carrying ? "Release to attach" : "Click to attach",
         stock: "Missing materials",
         blocked: "Blocked",

@@ -86,7 +86,7 @@ export function workshopView(
     controls.reset();
     camera.position.set(13, 17, 22);
     controls.target.set(0, 0.15, 0);
-    camera.zoom = metric?(wide?1.32:2.9):1;
+    camera.zoom = metric?(wide?1.21:2.64):1;
  if(metric){camera.position.set(17,9,21);controls.target.set(0,.64,0);}
     camera.updateProjectionMatrix();
     controls.update();

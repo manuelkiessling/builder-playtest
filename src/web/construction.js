@@ -27,7 +27,7 @@ export function construction(shop) {
   };
   function take(id, dir = parts[id].defaultDir) {
     if (parts[id].seat && seatOf(shop.snapshot().blocks)) return "seat";
-    hand = { ...empty(), selected: id, dir,anchor:hand.edit };
+    hand = { ...empty(), selected: id, dir,anchor:hand.edit>=0?hand.edit:hand.anchor };
   }
   function move(index) {
     const { blocks } = shop.snapshot();
@@ -68,10 +68,10 @@ else if (moving >= 0 || parts[id].seat || !(repeat || hand.repeat)) idle();
     if (!pos || id < 0) return;
     if (moving < 0 && shortage(state.stock, id).some(Boolean)) return "stock";
 if(state.blocks[0]?.m){
- const {next,error}=mountDraft(state.blocks,id,dir,pos,moving,hand.params);
+ const {next,error,inserted}=mountDraft(state.blocks,id,dir,pos,moving,hand.params);
  if(error)return error;
  const node=mechanisms(next).nodes.at(moving<0?-1:moving);
- return node.blocked?"blocked":node.issue??"ready";
+ return node.blocked?"blocked":node.issue??(inserted?"insert":"ready");
  }
     const blocks = state.blocks.filter((_, i) => i !== moving);
     const part = { id, pos, dir },

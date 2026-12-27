@@ -1,13 +1,14 @@
-import {mechanisms,parameters,specFor,dimensions,dirs,resolveMounts} from "../core/index.js";
+import {mechanisms,parameters,specFor,dimensions,dirs,sockets,mountDraft} from "../core/index.js";
 import {parts} from "./labels.js";
 import {issues} from "./mechanics.js";
 import "./precision.css";
 const units={torque:"N·m",brake:"N·m",spring:"N/m",damping:"N·s/m",power:"kW",force:"N",incidence:"°",steer:"°",flap:"°",finalDrive:"×",rake:"",slope:"",finish:""};
 const titles={finish:"Finish",width:"Width",height:"Height",depth:"Length",steer:"Steering lock",flap:"Deflection",spring:"Spring rate",finalDrive:"Final drive",rake:"Taper",inset:"Recess",slope:"Nose drop",force:"Thrust"};
-export function precisionPanel({select,tune,mirror,focus,toggle}){
+export function precisionPanel({select,tune,preview,place,mirror,focus,toggle}){
  const el=document.createElement("section");el.id="precision";document.body.append(el);
  let pair=true;
- function render(blocks,index,cutaway,holding){
+ function render(blocks,index,cutaway,hand){
+const holding=hand.selected>=0;
  const b=blocks[index],rig=mechanisms(blocks);
  const prev=el.dataset.key;el.dataset.key=index;
  const scroll=el.scrollTop;
@@ -18,9 +19,22 @@ export function precisionPanel({select,tune,mirror,focus,toggle}){
  function button(parent,title,fn){const btn=add("button",title,parent);btn.onclick=fn;return btn;}
  const top=add("div","");top.className="precisionBar";
  add("strong","Precision",top);
- button(top,cutaway?"X   Restore skin":"X   Cutaway",toggle).id="cutaway";
+ button(top,cutaway?"X   Show panels":"X   Cutaway",toggle).id="cutaway";
  if(!b){
  add("p",holding?"Choose a mounting point. Rotate with R.":"Pick a part or follow the mounts below. F zooms in. C fits the build.");
+ if(holding&&hand.anchor>=0){
+ const target=blocks[hand.anchor];
+ add("b",parts[target.id].name+" #"+target.m.key);
+ add("p","Attach "+parts[hand.selected].name+" on a face");
+ const faces=["Forward","Left","Rear","Right","Top","Bottom"];
+ const mounts=add("div","");mounts.className="neighbors";
+ for(const p of sockets(blocks,hand.moving,hand)){
+ const {error,inserted}=mountDraft(blocks,hand.selected,hand.dir,p,hand.moving,hand.params);
+ const btn=button(mounts,faces[p.face]+(inserted?" · Insert":""),()=>place(p));btn.disabled=!!error;
+ btn.dataset.face=p.face;
+ }
+ return;
+ }
  const list=add("div","");list.className="partList";
  blocks.forEach((p,i)=>{
  if(cutaway&&parts[p.id].shell)return;
@@ -47,8 +61,12 @@ export function precisionPanel({select,tune,mirror,focus,toggle}){
  const [min,max,step]=range;
  Object.assign(input,{type:"range",id:"tune-"+k,min,max,step,value});
  caption.htmlFor=input.id;
- input.oninput=()=>out.textContent=k==="finish"?["Paint","Glass","Trim"][+input.value]:input.value+" "+unit;
- input.oninput();input.onchange=()=>{if(tune(index,send(+input.value),pair)){input.value=value;input.oninput();}};
+ const feedback=add("em","",row);
+ const show=()=>out.textContent=k==="finish"?["Paint","Glass","Trim"][+input.value]:input.value+" "+unit;
+ show();
+ input.oninput=()=>{show();feedback.textContent=preview(index,send(+input.value),pair)??"";};
+ input.onchange=()=>{if(tune(index,send(+input.value),pair)){input.value=value;show();feedback.textContent="";}};
+ input.onpointercancel=()=>{input.value=value;input.oninput();};
  }
  for(const [k,range] of Object.entries(parameters(b)))control(k,titles[k]??k[0].toUpperCase()+k.slice(1),range,spec.param[k],v=>({[k]:v}));
  if(parent){

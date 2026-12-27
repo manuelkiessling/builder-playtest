@@ -38,7 +38,7 @@ export function fieldView(renderer, skin, map, blocks, initial, keyLabel) {
 
   const handles = group(rig, ...seat.pos);
   handles.rotation.y = (seat.dir * Math.PI) / 2;
-  handles.position.y += seat.m?.1:.5;if(seat.m)handles.scale.setScalar(.68);
+  handles.position.y += seat.m?.392:.5;if(seat.m)handles.scale.setScalar(.68);
   let sync;
   function panel(board, ctrl) {
     sync = skin.hardware(handles, board, ctrl, keyLabel);
@@ -104,7 +104,7 @@ export function fieldView(renderer, skin, map, blocks, initial, keyLabel) {
     camera.updateProjectionMatrix();
     const eye = actor.position
       .clone()
-      .add(V(0, seated ? (seat.m?.67:.89) : 1.55, 0).applyQuaternion(actor.quaternion));
+      .add(V(0, seated ? (seat.m?.798:.89) : 1.55, 0).applyQuaternion(actor.quaternion));
     camera.up.set(0, 1, 0);
     if (first && seated) {
       camera.up.applyQuaternion(actor.quaternion);

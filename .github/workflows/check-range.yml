@@ -3,7 +3,7 @@ on:
   push:
     branches: [precision-mounts]
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
   check:
@@ -26,11 +26,67 @@ jobs:
           path: ${{ runner.temp }}/revision
           retention-days: 1
       - run: npm ci
+      - run: npx --yes prettier@3.6.2 --write src/core/catalog.js src/core/index.js src/core/assembly.js src/core/structure.js src/core/mechanics.js src/core/ground.js src/core/dynamics.js src/core/bench.js src/core/fixtures.js src/core/workshop.js src/web/construction.js src/web/labels.js src/web/mechanics.js src/three/precision.js src/three/machine.js src/three/fieldView.js src/three/workshopView.js src/web/precision.js src/web/precision.css src/web/main.js src/web/commands.js package.json tools/precision-check.mjs src/web/wiring.js src/three/benchView.js src/core/field.js test/precision.test.js
       - run: npm run build
       - run: npm test
-        
+      - name: Save formatted sources and Pages build on test branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- src tools test package.json index.html docs
+          git diff --cached --stat | tail -10
+          git commit -m "Format changes and generate Pages assets"
+          git push origin HEAD:refs/heads/precision-mounts
+          echo "head=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        id: build
+    outputs:
+      head: ${{ steps.build.outputs.head }}
+  browser:
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    needs: check
+    timeout-minutes: 16
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [flight, workshop, precision]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.check.outputs.head }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Record browser job reference
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "job_id=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs --jq '.jobs[]|select(.name|contains("${{ matrix.suite }}"))|.id')" >> "$GITHUB_ENV"
+          echo "$GITHUB_SHA" > "$RUNNER_TEMP/revision"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.suite }}-${{ env.job_id }}
+          path: ${{ runner.temp }}/revision
+          retention-days: 1
+      - run: npm ci
       - run: npx playwright install --with-deps chromium >/dev/null
-      - run: SHOT="$RUNNER_TEMP/shots" SKIN=yard BUILT=1 npm run check:precision
+      - name: Browser checks
+        env:
+          BUILT: '1'
+        run: |
+          if [ "${{ matrix.suite }}" = flight ]; then
+            SHOT="$RUNNER_TEMP/shots" SKIN=yard npm run check:precision
+          elif [ "${{ matrix.suite }}" = precision ]; then
+            npm run check:precision
+          else
+            npm run check:input
+            npm run check:mechanics
+            npm run check:chassis
+            npm run check:feel
+          fi
 
       - name: Review rendered test frames
         if: always()

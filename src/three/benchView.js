@@ -66,7 +66,7 @@ export function benchView(
           .normalize()
           .multiplyScalar(110),
       );
-    camera.zoom = 1;
+    camera.zoom = blocks[0]?.m?(top?1:1.26):1;camera.updateProjectionMatrix();
     controls.update();
     change();
   }

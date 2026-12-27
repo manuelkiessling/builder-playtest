@@ -120,7 +120,7 @@ function commit(blocks){
  remember();state.blocks=blocks;return null;
  }
  return {
- tune(index,patch,pair=false){
+ tune(index,patch,pair=false,preview=false){
  const blocks=structuredClone(state.blocks),b=blocks[index];
  if(!b?.m)return "invalid";
  for(const [k,v] of Object.entries(patch)){
@@ -133,7 +133,7 @@ function commit(blocks){
  o.m={...o.m,...structuredClone(patch)};
  if(o!==b&&patch.slide)o.m.slide[0]*=-1;
  }
- return commit(blocks);
+ if(preview)return resolveMounts(blocks)??blocks;return commit(blocks);
  },
  mirror(index){
  const blocks=structuredClone(state.blocks),b=blocks[index];

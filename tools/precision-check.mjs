@@ -94,5 +94,24 @@ try {
  await loc("#precision").waitFor();
  await page.waitForTimeout(600);
  await shot("air");
+ if(process.env.SKIN!=="yard"){
+ await loc('a[href*="labor=blank"]').click();
+ await loc("#precision").waitFor();
+ await loc("[data-pick='1']").click();
+ await key("t");await key("2");
+ await loc("[data-face='1']").click();
+ await key("t");await key("t");await key("3");
+ await loc("[data-face='1']").click();
+ await key("Escape");await loc("[data-pick='2']").click();
+ await key("t");await key("t");await key("3");
+ const left=loc("[data-face='1']");
+ assert.match(await left.innerText(),/insert/i);
+ await left.click();await key("Escape");
+ await loc("[data-pick='2']").click();
+ await page.getByText("Mirror branch",{exact:true}).click();
+ await key("Escape");
+ assert.equal(await loc("[data-pick]").count(),7);
+ await page.reload();await loc("[data-pick='7']").waitFor();
+ }
  assert.deepEqual(errors,[]);
 }finally{await browser.close();await server.close();}

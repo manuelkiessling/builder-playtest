@@ -4,6 +4,28 @@ import { parts, dirs, stats, blocked } from "./structure.js";
 export const gravity = 9.81;
 
 import { transmission } from "./transmission.js";
+// Integrate a projected rectangle union. Each strip contributes the largest
+// local drag coefficient once, even with many nested shells. Lifting surfaces
+// carry their own drag polar and are excluded here.
+function projectedDrag(nodes,axis){
+ const u=(axis+1)%3,v=(axis+2)%3;
+ const rects=nodes.filter(n=>n.spec.drag>0).map(n=>({
+ x:n.arm[u]-n.size[u]/2,end:n.arm[u]+n.size[u]/2,
+ lo:n.arm[v]-n.size[v]/2,hi:n.arm[v]+n.size[v]/2,cd:n.spec.drag
+ }));
+ const edges=[...new Set(rects.flatMap(r=>[r.x,r.end]))].sort((a,b)=>a-b);
+ let area=0;
+ for(let j=1;j<edges.length;j++){
+ const strip=rects.filter(r=>r.x<edges[j]&&r.end>edges[j-1]);
+ const y=[...new Set(strip.flatMap(r=>[r.lo,r.hi]))].sort((a,b)=>a-b);
+ for(let i=1;i<y.length;i++){
+ let max=0;
+ for(const r of strip)if(r.lo<y[i]&&r.hi>y[i-1])max=Math.max(r.cd,max);
+ area+=max*(y[i]-y[i-1])*(edges[j]-edges[j-1]);
+ }
+ }
+ return area;
+}
 export function mechanisms(blocks) {
   const cells = new Map(blocks.map((b, i) => [b.pos.join(), i]));
   const nodes = blocks.map((b, i) => {
@@ -81,11 +103,10 @@ const metric=!!blocks[0]?.m;
         ((n.size[(k+1)%3]**2+n.size[(k+2)%3]**2)/12 + n.arm[(k + 1) % 3] ** 2 + n.arm[(k + 2) % 3] ** 2);
   }
 const wheels=nodes.filter(n=>n.spec.ground);
- const drag=[0,0,0];
+ const drag=metric?[0,1,2].map(axis=>projectedDrag(nodes,axis)):[0,0,0];
  if(metric){
  for(const n of nodes){
- const k=n.size;
- for(let i=0;i<3;i++)drag[i]+=k[(i+1)%3]*k[(i+2)%3]*n.spec.drag;
+
  if(n.spec.ground&&n.knuckle!=null){
  const axis=n.dir%2?0:2,side=2-axis;
  const fixed=wheels.filter(w=>w.knuckle==null&&w.dir%2===n.dir%2);
