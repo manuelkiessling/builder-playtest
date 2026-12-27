@@ -7,7 +7,15 @@ import { mountPanel } from "./instruments.js";
 import { writeValue } from "./analog.js";
 import { skin, bindSwitch } from "./theme.js";
 const $ = (s) => document.querySelector(s);
-export function expedition({ blocks, renderer, exit, reward, save, loan }) {
+export function expedition({
+  blocks,
+  renderer,
+  resolution,
+  exit,
+  reward,
+  save,
+  loan,
+}) {
   const game = createField(blocks, coastMap, names);
   let board = game.board,
     ctrl = game.controls,
@@ -50,6 +58,8 @@ export function expedition({ blocks, renderer, exit, reward, save, loan }) {
     ...pressed,
     ...Object.fromEntries(Object.values(touch).map((k) => [k, 1])),
   });
+  resolution.lastElementChild.hidden = true;
+  $("#fieldSkin").before(resolution);
   bindSwitch($("#fieldSkin"), reskin);
   function refreshSeat() {
     const a = game.snapshot().actor;

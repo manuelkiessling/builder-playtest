@@ -16,7 +16,7 @@ const browser = await (wk ? webkit : chromium).launch({
 try {
   const device = devices["iPhone 13 Pro Max"];
   const page = await browser.newPage(device);
-  page.setDefaultTimeout(75000);
+  page.setDefaultTimeout(180000);
   const errors = [],
     downloads = [];
   page.on("pageerror", (err) => {
@@ -42,7 +42,6 @@ try {
     page.evaluate(() => {
       const canvas = document.querySelector("#world canvas");
       return {
-        quality: document.documentElement.dataset.quality,
         skin: document.documentElement.dataset.skin,
         viewport: [innerWidth, innerHeight],
         buffer: [canvas.width, canvas.height],
@@ -51,7 +50,6 @@ try {
     });
   const layout = await inspect();
   console.log(layout);
-  assert.equal(layout.quality, "lite");
   assert.equal(layout.skin, "yard");
   assert.equal(Math.min(...layout.buffer), 480);
   await page.waitForFunction(
@@ -62,9 +60,23 @@ try {
   );
   const assets = downloads.filter((s) => s.includes("/yard/"));
   console.log(assets.length, "assets");
+  assert.equal(assets.length, 48);
+  await page.selectOption("#resolution", "textures");
+  console.log(await page.locator("dialog").innerText());
+  await page.getByText("Schließen", { exact: true }).tap();
   assert.ok(assets.some((s) => s.endsWith("old_tyre.glb")));
-  assert.ok(assets.every((s) => s.includes("/yard/compact/")));
-  assert.ok(!downloads.some((s) => s.includes("/pipeline-")));
+  assert.ok(assets.every((s) => s.includes("/compact/")));
+  for (const name of [
+    "fir_sapling_medium.glb",
+    "tree_small_02.webp",
+    "industrial_sunset_02.hdr",
+    "overhead_crane.glb",
+  ])
+    assert.ok(
+      assets.some((s) => s.endsWith(name)),
+      name,
+    );
+  assert.ok(downloads.some((s) => s.includes("/pipeline-")));
   if (process.env.SHOT)
     await page.screenshot({
       path: process.env.SHOT + "-home.png",
@@ -100,6 +112,8 @@ try {
       path: process.env.SHOT + "-field.png",
       scale: "css",
     });
+  await page.selectOption("#resolution", "360");
+  assert.equal((await inspect()).buffer[1], 360);
   await page.locator("#return").tap();
   await page.waitForSelector("#deploy:visible");
   assert.deepEqual(errors, []);
@@ -111,9 +125,10 @@ try {
     sessionStorage.setItem("werkfeld.startingYard", String(Date.now())),
   );
   await recovery.goto(base + "?skin=yard");
-  await recovery.waitForSelector("#skin[title]");
-  assert.equal(await recovery.locator("html").getAttribute("data-skin"), "bay");
-  assert.equal(new URL(recovery.url()).searchParams.get("skin"), "bay");
+  const retry = await recovery.waitForSelector("#recovery");
+  const url = new URL(await retry.getAttribute("href"));
+  assert.equal(url.searchParams.get("skin"), "yard");
+  assert.equal(url.searchParams.get("retry"), "270");
   assert.equal(requests.filter((s) => s.includes("/yard/")).length, 0);
   console.log("recovery OK");
   console.log("Passed");

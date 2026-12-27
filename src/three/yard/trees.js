@@ -73,7 +73,7 @@ function fallback(scene, trees, height) {
       0.53 + random() * 0.38,
     );
     for (let j = 0; j < 3; j++) {
-      tmp.scale.set(h * (0.38 + random() * 0.24), h, 1);
+      tmp.scale.set(h * (0.53 + random() * 0.22), h, 1);
       tmp.rotation.y = x * z + (j * Math.PI) / 3;
       tmp.updateMatrix();
       crowns.setMatrixAt(i * 3 + j, tmp.matrix);
@@ -85,79 +85,19 @@ function fallback(scene, trees, height) {
 }
 
 import { prop } from "./props.js";
-// Render a distant cutout from the same model and light as the near mesh.
-// One bake per world, no offline sprite dependency or simulation state.
-export function forest(scene, trees, height, renderer) {
-  const tree = prop("fir_sapling_medium");
-  if (!tree || !renderer) return fallback(scene, trees, height);
-  const h = tree.userData.size[1],
-    w = h * 0.64;
-  const stage = new T.Scene();
-  stage.environment = scene.environment;
-  stage.environmentRotation.copy(scene.environmentRotation);
-  stage.environmentIntensity = scene.environmentIntensity;
-  for (const o of scene.children)
-    if (o.isLight) {
-      const light = o.clone();
-      light.castShadow = false;
-      stage.add(light);
-    }
-  const camera = new T.OrthographicCamera(
-    -w / 2,
-    w / 2,
-    h / 2,
-    -h / 2,
-    0.1,
-    32,
-  );
-  camera.position.set(0, h / 2, 10);
-  stage.add(tree);
-  const target = new T.WebGLRenderTarget(512, 800, {
-    generateMipmaps: true,
-    minFilter: T.LinearMipmapLinearFilter,
-    samples: 4,
-  });
-  const alpha = renderer.getClearAlpha(),
-    prior = renderer.getRenderTarget();
-  renderer.setRenderTarget(target);
-  renderer.setClearAlpha(0);
-  renderer.render(stage, camera);
-  renderer.setRenderTarget(prior);
-  renderer.setClearAlpha(alpha);
-  const geo = new T.PlaneGeometry(w, h).translate(0, h / 2, 0);
-  const leaf = new T.MeshBasicMaterial({
-    map: target.texture,
-    side: T.DoubleSide,
-    alphaTest: 0.12,
-  });
-  const far = new T.Group();
-  for (let j = 0; j < 3; j++) {
-    const card = new T.Mesh(geo, leaf);
-    card.rotation.y = (j * Math.PI) / 3;
-    card.castShadow = true;
-    far.add(card);
-  }
-  for (const { x, z, h: heightMetres } of trees) {
-    const lod = new T.LOD();
-    lod.position.set(x, height(x, z) - 0.23, z);
-    lod.rotation.y = x * z;
-    const scale = heightMetres / h;
-    lod.scale.set(
-      scale * (1 + 0.21 * Math.sin(z)),
-      scale,
-      scale * (1 + 0.21 * Math.cos(x)),
-    );
-    const close = tree.clone();
-    close.visible = false;
-    lod.addLevel(close, 0);
-    lod.addLevel(far.clone(), 15, 0.12);
-    scene.add(lod);
-  }
+import { surfaces } from "./surfaces.js";
+import { conifers, stand } from "./canopy.js";
+export function forest(scene, trees, height) {
+  const tree = prop("fir_sapling_medium"),
+    map = surfaces.fir_sapling_medium;
+  if (!tree || !map) return fallback(scene, trees, height);
+  return conifers(scene, trees, height, tree, map);
 }
 
 // Irregular tufts with darker roots and pale seed heads where the asphalt
 // meets the verge. Short batches keep distant shadow and camera work local.
 export function verge(scene, height, road) {
+  const tufts = 515;
   let seed = 43021;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const material = new T.MeshStandardMaterial({
@@ -175,7 +115,7 @@ export function verge(scene, height, road) {
     const coords = [],
       colors = [];
     for (const side of [-1, 1]) {
-      for (let i = 0; i < 980; i++) {
+      for (let i = 0; i < tufts; i++) {
         const distance = rand() ** 1.5 * 8;
         const x = side * (4.97 + distance),
           z = start + rand() * 16;
@@ -194,7 +134,7 @@ export function verge(scene, height, road) {
             px = x + dx * 0.38,
             pz = z + dz * 0.38;
           const y = height(px, pz) - 0.02;
-          const width = 0.017 + rand() * 0.025,
+          const width = 0.008 + rand() * 0.014,
             angle = rand() * 6.28;
           const u = Math.sin(angle) * width,
             v = Math.cos(angle) * width;
@@ -222,4 +162,81 @@ export function verge(scene, height, road) {
     grass.receiveShadow = true;
     scene.add(grass);
   }
+}
+
+// Suckers and leaf clusters have no rigid trunk. Anchor the taller growth
+// to mapped trees. Leave all terminals, doors and intersections clear.
+export function understory(scene, { height, road, trees, sheds, stations }) {
+  const leaves = stand(scene, surfaces.tree_small_02, 0.942);
+  const grass = stand(scene, surfaces.grass_medium_01, 2.23);
+  const weed = stand(scene, surfaces.weed_plant_02, 4.015);
+  let seed = 81293;
+  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const palette = [
+    0xe0ceba, 0xfdd782, 0xbcc4a1, 0xc0ad8e, 0xffad6a, 0xadc2b1,
+  ].map((c) => new T.Color(c).multiplyScalar(1.52));
+  const clear = (x, z) =>
+    !road(x, z) &&
+    !stations.some((t) => Math.hypot(x - t.terminalX, z - t.z) < 3) &&
+    !sheds.some(([a, b]) => Math.abs(a - x) < 5.4 && Math.abs(z - b) < 5.4);
+  function shrub(x, z, h) {
+    const tint = palette[Math.floor(r() * palette.length)];
+    leaves(
+      x,
+      height(x, z) - h * 0.32,
+      z,
+      h,
+      h * (0.83 + r() * 0.43),
+      r() * 6.28,
+      tint,
+    );
+  }
+  for (const { x, z, h } of trees) {
+    if (!clear(x, z)) continue;
+    if (r() < 0.29) shrub(x, z, h * (0.78 + r() * 0.72));
+    for (let i = 0; i < 2; i++) {
+      const a = x + r() * 7 - 3.5,
+        b = z + r() * 7 - 3.5;
+      if (clear(a, b)) shrub(a, b, 0.62 + r() * 2.4);
+    }
+  }
+  // Alternate dense thickets and breaks along the main and side roads.
+  function bank(x, z, d) {
+    if (!clear(x, z)) return;
+    const density =
+      0.47 +
+      0.23 * Math.cos(x * 0.68 + z * 0.37) +
+      0.19 * Math.sin(0.28 * x - 0.41 * z);
+    if (d > 2.65 && r() < density ** 2 * 0.22) {
+      const h = (0.72 + r() * 1.85) * (0.5 + density);
+      shrub(x, z, h);
+      if (clear(x + 0.66, z + 1)) shrub(x + 0.66, z + 1, h * 0.68);
+    }
+    const size = (0.19 + r() * 0.6) * (0.35 + density) * Math.min(d + 0.13, 1);
+    const tint = palette[Math.floor(r() * 4)];
+    if (r() < 0.21)
+      weed(
+        x,
+        height(x, z) - 0.06,
+        z,
+        size * 0.74,
+        size * 0.43,
+        r() * 6.28,
+        tint,
+      );
+    else grass(x, height(x, z) - 0.055, z, size, size * 0.8, r() * 6.28, tint);
+  }
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 2400; i++) {
+      const d = r() ** 1.5 * 10;
+      bank(side * (5 + d), r() * 172 - 30, d);
+    }
+    for (const cross of [108, 124]) {
+      for (let i = 0; i < 1100; i++) {
+        const d = r() ** 1.6 * 7;
+        bank(r() * 132 - 66, cross + side * (5 + d), d);
+      }
+    }
+  }
+  for (const patch of [leaves, grass, weed]) patch.finish?.();
 }

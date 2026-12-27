@@ -249,3 +249,69 @@
   font-weight: 700;
   z-index: 10000;
 }
+#resolution {
+  width: max(6.1rem, 75px);
+  pointer-events: auto;
+  touch-action: manipulation;
+  font: inherit;
+  font-size: max(0.88rem, 12px);
+  font-weight: 680;
+  height: 3.1rem;
+  padding: 0 0.65rem;
+  cursor: pointer;
+  border-radius: 2rem;
+  border: 1px solid transparent;
+  color: var(--ink);
+  background-color: var(--surface, #fffef8);
+  box-shadow: var(--shadow);
+}
+[data-skin="yard"] #resolution {
+  border-color: var(--line);
+  border-radius: 5px;
+}
+#field #resolution {
+  height: 42px;
+}
+@media (max-width: 760px) {
+  header #resources {
+    position: static;
+    transform: none;
+  }
+  #resolution {
+    padding: 0 0.25rem;
+  }
+  #field #resolution {
+    position: absolute;
+    top: 53px;
+    left: 0;
+    height: 32px;
+  }
+}
+@media (max-width: 540px) {
+  header .brand {
+    display: none;
+  }
+  header .buttons {
+    gap: 4px;
+  }
+  header .resource {
+    padding: 0.7rem 0.48rem;
+  }
+  header #resources {
+    gap: 3px;
+  }
+  header #resolution {
+    height: 36px;
+  }
+}
+@media (max-width: 380px) {
+  header #resources .resource svg {
+    width: 1.05rem;
+  }
+  header .buttons button {
+    width: 3.1rem;
+  }
+  header #resolution {
+    font-size: 11px;
+  }
+}

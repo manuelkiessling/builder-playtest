@@ -11,7 +11,7 @@ export function fieldView(renderer, skin, map, blocks, initial, keyLabel) {
   const terrains = maps.get(map) ?? new Map();
   maps.set(map, terrains);
   if (!terrains.has(skin)) terrains.set(skin, skin.coast(map, renderer));
-  const { scene, sun } = terrains.get(skin);
+  const { scene, sun, updateVegetation } = terrains.get(skin);
   const { obstacles, height } = map;
   const camera = new T.PerspectiveCamera(62, 1, 0.05, 280);
   const rig = group(scene),
@@ -143,6 +143,7 @@ export function fieldView(renderer, skin, map, blocks, initial, keyLabel) {
     );
     const bearing = Math.atan2(rel.x, rel.z) - yaw;
     camera.updateMatrixWorld();
+    updateVegetation?.(camera);
     const mark =
       view.action === "approach" &&
       seatDistance > 4 &&

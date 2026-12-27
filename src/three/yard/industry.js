@@ -76,33 +76,30 @@ function fence(p, n, x, z, angle) {
     );
   }
 }
-export function workshopProps(scene, sites, compact = false) {
+export function workshopProps(scene, sites) {
   const { place: add, finish } = instances(scene);
   const root = group(scene);
-  if (!compact)
-    for (const sign of [-1, 1]) {
-      for (const z of [-18, 0, 9, 18])
-        facade(root, sign * 27, -0.28, z, (sign * Math.PI) / 2);
-    }
+  for (const sign of [-1, 1]) {
+    for (const z of [-18, 0, 9, 18])
+      facade(root, sign * 27, -0.28, z, (sign * Math.PI) / 2);
+  }
   for (let i = -1; i <= 1; i++) facade(root, i * 9, -0.08, -15, Math.PI);
   for (let i of [-1, 1]) {
-    if (!compact) {
-      fence(root, 12, 13 * i, 12, Math.PI / 2);
-      add("overhead_crane", i * 10, 1.78, -10, Math.PI / 2);
-      for (let x of [-1, 1])
-        for (let z of [-1, 1]) {
-          box(
-            root,
-            0x464339,
-            i * 10 + x * 1.41,
-            2.9,
-            -10 + z * 5.88,
-            0.27,
-            5.8,
-            0.29,
-          );
-        }
-    }
+    fence(root, 12, 13 * i, 12, Math.PI / 2);
+    add("overhead_crane", i * 10, 1.78, -10, Math.PI / 2);
+    for (let x of [-1, 1])
+      for (let z of [-1, 1]) {
+        box(
+          root,
+          0x464339,
+          i * 10 + x * 1.41,
+          2.9,
+          -10 + z * 5.88,
+          0.27,
+          5.8,
+          0.29,
+        );
+      }
     for (let j = 0; j < 4; j++)
       add("concrete_road_barrier", i * (5.1 + j * 1.56), 0, 7, 0.035 * j);
   }

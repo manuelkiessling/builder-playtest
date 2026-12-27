@@ -41,6 +41,8 @@ const photos = {
   factory_yard: [0.4, -0.14],
   rural_asphalt_road: [1.57, -0.08],
 };
+// Same stand of trees through a continuous walk from the road to the trunk.
+const approaches = { woodland: 30, verge: 15, needles: 5 };
 async function capture(name) {
   if (name in photos) {
     const [yaw, pitch] = photos[name];
@@ -93,12 +95,18 @@ async function capture(name) {
       for (let i = 0; i < 120; i++) game.advance(1 / 60);
     }
     const view = game.snapshot();
+    const offset = approaches[name];
+    if (offset) {
+      const x = -13.326 + offset * 0.55,
+        z = 30.406 - offset * Math.sqrt(1 - 0.55 ** 2);
+      Object.assign(view.actor, { x, z, y: coastMap.height(x, z) });
+    }
     const display = fieldView(renderer, skin, coastMap, blocks, view, keyLabel);
     display.panel(game.board, game.controls);
     display.present(view, 0, {
-      azimuth: 0,
-      pitch: first ? 0.17 : 0.285,
-      first,
+      azimuth: offset ? -Math.asin(0.55) : 0,
+      pitch: offset ? -0.12 : first ? 0.17 : 0.285,
+      first: first || !!offset,
       physical: first,
       page: 0,
     });
@@ -114,6 +122,7 @@ window.review = {
     "cockpit",
     "drive",
     "walk",
+    ...Object.keys(approaches),
   ],
   capture,
 };

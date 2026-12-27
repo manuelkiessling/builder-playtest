@@ -1,3 +1,5 @@
+import { textureSettings } from "./graphics.js";
+import { resolutionControl } from "./resolution.js";
 import { configure } from "./editor.js";
 import { expedition } from "./expedition.js";
 import {
@@ -23,13 +25,7 @@ import { raw, base, parts, goals } from "./labels.js";
 import { workshopView } from "../three/index.js";
 import { load, persist } from "./storage.js";
 import { watchContext } from "./recovery.js";
-import {
-  skin,
-  bindSwitch,
-  compact,
-  recovered,
-  framePresented,
-} from "./theme.js";
+import { skin, bindSwitch, graphics, retry, framePresented } from "./theme.js";
 import {
   Play,
   Undo2,
@@ -68,9 +64,18 @@ const $ = (s) => document.querySelector(s),
 const colors = ["#8198ae", "#ff9143", "#536876"],
   symbols = [Layers, Orbit, CircleDot],
   sym = (i) => icon(symbols[i], colors[i]);
-const display = workshopView($("#world"), skin, { compact });
+const resolution = resolutionControl(
+  retry,
+  (value) => display.setResolution(value),
+  () => textureSettings(modal, graphics),
+);
+$(".buttons").prepend(resolution);
+const display = workshopView($("#world"), skin, {
+  resolution: Number(resolution.value),
+  canvas: graphics.canvas,
+});
 const { canvas, home, focusPart, renderer } = display;
-if (compact) watchContext(canvas);
+watchContext(canvas);
 let thumbs = display.reskin(skin);
 function reskin() {
   thumbs = display.reskin(skin);
@@ -601,6 +606,7 @@ function enter(blocks, borrowed) {
   field = expedition({
     blocks,
     renderer,
+    resolution,
     loan: borrowed,
     save: borrowed ? saveDemo : () => saveBoard(blocks),
     reward(i) {
@@ -610,6 +616,8 @@ function enter(blocks, borrowed) {
       notify("+" + salvage + " × " + base[i] + " für die Werkbank");
     },
     exit() {
+      resolution.lastElementChild.hidden = false;
+      $(".buttons").prepend(resolution);
       field = null;
       display.enable(true);
       if (display.skin !== skin) reskin();
@@ -723,5 +731,5 @@ function loop(t) {
   });
 }
 update();
-if (recovered) notify("Werft-Start unterbrochen. Bucht geladen.");
+if (retry) notify("Werft nach Startabbruch mit 270p geladen.");
 requestAnimationFrame(loop);

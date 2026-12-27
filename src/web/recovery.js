@@ -24,10 +24,12 @@ export function offerRecovery() {
   if (document.querySelector("#recovery")) return;
   const link = document.createElement("a");
   const target = new URL(location.href);
-  target.searchParams.set("skin", "bay");
+  target.searchParams.set("retry", "270");
+  target.searchParams.set("skin", "yard");
   link.id = "recovery";
   link.href = target.href;
-  link.textContent = "Grafik unterbrochen · Bucht öffnen";
+  link.textContent =
+    "Grafik unterbrochen · Werft mit 270p und kleinen Texturen neu starten";
   document.body.append(link);
 }
 export function watchContext(canvas) {

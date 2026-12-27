@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { Group } from "three";
 import { createField, loan, quickTest, outputs } from "../src/core/index.js";
 import { coastMap } from "../src/world/coast.js";
-import { machineView, skins, skinsFor } from "../src/three/index.js";
+import { machineView, skins } from "../src/three/index.js";
 
 test("core and map data have no external, renderer or browser dependencies", () => {
   for (const layer of ["core", "world"]) {
@@ -67,7 +67,7 @@ function drive(pickSkin) {
 
 test("180 driving frames match headless playback with each skin and live replacements", () => {
   const reference = drive(() => undefined);
-  for (const skin of [...Object.values(skins), skinsFor(true).yard])
+  for (const skin of Object.values(skins))
     assert.deepEqual(
       drive(() => skin),
       reference,

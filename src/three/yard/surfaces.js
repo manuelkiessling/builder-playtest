@@ -1,7 +1,6 @@
 import * as T from "three";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { catalog, loadProps } from "./props.js";
-import { compactModels } from "./compact.js";
 
 // One quality profile for the lifetime of a page. Rotating a phone or changing
 // skins must never load a second copy of the texture set.
@@ -13,10 +12,10 @@ async function panorama(url) {
   return image;
 }
 
-async function load(progress, compact) {
-  const base = compact ? "yard/compact/" : "yard/";
+async function load(progress, textures) {
+  const base = textures === "compact" ? "yard/compact/" : "yard/";
   const url = (file) => new URL(base + file, document.baseURI).href;
-  const anisotropy = compact ? 2 : 8;
+  const anisotropy = 8;
   const texture = async (file, isColor) => {
     const t = await new T.TextureLoader().loadAsync(url(file));
     t.wrapS = t.wrapT = T.RepeatWrapping;
@@ -42,19 +41,28 @@ async function load(progress, compact) {
     paint: () => surface("rusty_painted_metal"),
     roof: () => surface("worn_corrugated_iron"),
   };
-  if (!compact)
-    jobs.environment = () => panorama(url("industrial_sunset_02.hdr"));
+  jobs.environment = () => panorama(url("industrial_sunset_02.hdr"));
+  for (const name of [
+    "fir_sapling_medium",
+    "tree_small_02",
+    "grass_medium_01",
+    "weed_plant_02",
+  ]) {
+    jobs[name] = async () => {
+      const map = await texture(name + ".webp", true);
+      map.wrapS = map.wrapT = T.ClampToEdgeWrapping;
+      map.anisotropy = 1;
+      return map;
+    };
+  }
   const tasks = [
     ...Object.entries(jobs).map(([name, job]) => async () => {
       surfaces[name] = await job();
     }),
-    ...loadProps(
-      url,
-      compact ? Object.keys(compactModels) : catalog,
-      anisotropy,
-    ),
+    ...loadProps(url, catalog, anisotropy),
   ];
   // Limit peak decoder memory, including the embedded WebP images in GLBs.
+  const total = tasks.length;
   let count = 0;
   async function run(task) {
     try {
@@ -62,13 +70,14 @@ async function load(progress, compact) {
     } catch (error) {
       console.warn("Werft", error);
     }
-    progress?.(++count / tasks.length);
+    progress?.(++count / total);
   }
-  if (compact) {
-    for (const task of tasks) await run(task);
-    surfaces.environment = surfaces.sky;
-  } else await Promise.all(tasks.map(run));
+  // Share the same queue and the same set of models across form factors.
+  async function worker() {
+    while (tasks.length > 0) await run(tasks.shift());
+  }
+  await Promise.all([worker(), worker(), worker()]);
 }
-export function prepare(progress, compact = false) {
-  return (ready ??= load(progress, compact));
+export function prepare(progress, textures = "full") {
+  return (ready ??= load(progress, textures));
 }

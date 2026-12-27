@@ -22,6 +22,10 @@ Der lokale Vite-Test verwendet Chromium und die echten Werft-Adapter ohne HUD. D
 - `index.html` zeigt die Bilder. Mit Vergleichslauf werden A und B pro Ansicht zufällig angeordnet. Erst wählen, das stärkste Indiz benennen, dann auflösen. Beobachtungen lassen sich lokal als JSON speichern. Bilder können in voller Größe geöffnet werden. Vor dem Auflösen verraten die Dateinamen der Einzelbilder die Zuordnung.
 - Die aufklappbaren Fotos sind Ausschnitte aus zwei unabhängigen echten HDR-Panoramen mit demselben Tonemapping. Sie zeigen andere Orte und Lichtverhältnisse. Besonders nützlich sind Übergänge von Asphalt zu Gras, Materialmaßstab, die Luft zwischen Vorder- und Hintergrund und die Form der Schatten. Für Rad, Sitz und Instrumente fehlen noch maßstäbliche Referenzaufnahmen unter derselben Beleuchtung.
 
+## Wald und Küstenstraße
+
+[Der Vergleich](https://manuelkiessling.github.io/builder-playtest/review/forest/) enthält fünf Paare bei 896 × 504. Mit `WIDTH=896 npm run visual -- visual-results/wald drive needles verge woodland cockpit` lässt sich die aktuelle Fassung nachstellen. Die drei Waldabstände beziehen sich auf die horizontale Entfernung zur selben Tanne. Besonders auf kahle Äste, Streifen in der Krone und den Horizont achten. Die Geometrie der Äste blendet über 16 m ein. Die Kronen und ihre Schatten bleiben bestehen. Die Bilder prüfen keine Framerate. Für Flimmern in Bewegung zusätzlich dieselbe Gruppe von der Straße aus anfahren, wenden und zurückfahren.
+
 ## Befunde der Iterationen
 
 | Sicht | Auffälligkeit | Eingriff | Weiter prüfen |

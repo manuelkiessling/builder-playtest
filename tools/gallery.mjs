@@ -12,6 +12,9 @@ const labels = {
   cockpit: "Instrumente und Straßenrand",
   drive: "Fahrt",
   walk: "Zu Fuß",
+  woodland: "Waldsaum · 30 m",
+  verge: "Baumgruppe · 15 m",
+  needles: "Unter den Ästen · 5 m",
 };
 export async function gallery(folder, report, previous) {
   let before;
@@ -37,7 +40,7 @@ export async function gallery(folder, report, previous) {
  input{width:min(90%,40em)}button{cursor:pointer} button:hover,button[aria-pressed=true]{color:#121618;background:#f4bd6c}
  details{margin-top:.8em}summary{cursor:pointer}</style>
  <main><small>WERKFELD &nbsp; / &nbsp; WERFT &nbsp; / &nbsp; ${report.width} × ${report.height}</small><h1>Bildprüfung</h1>
- ${before?'<p>Vergleiche A und B, bevor du die Zuordnung auflöst. Die Reihenfolge wird für jedes Paar neu ausgelost. Die Wahl bleibt lokal. Am Seitenende kannst du alle Beobachtungen als Datei speichern.</p>':''}
+ ${before ? "<p>Vergleiche A und B, bevor du die Zuordnung auflöst. Die Reihenfolge wird für jedes Paar neu ausgelost. Die Wahl bleibt lokal. Am Seitenende kannst du alle Beobachtungen als Datei speichern.</p>" : ""}
  <p>Erst das Bild in Originalgröße betrachten. Was verrät die Simulation zuerst? Dann Schatten und Auflage, Maßstab, Materialtrennung, Wiederholungen und Horizont anhand der Fotos prüfen. Pro Ansicht den stärksten Fehler festhalten und die nächste Änderung daran messen.</p>
  <p>Die Panoramen von Poly Haven zeigen andere Orte bei anderem Licht. Sie dienen als Referenz für reale Strukturen. Die <a href="report.json">Messwerte</a> prüfen nur die technische Ausgabe.</p>`,
   ];

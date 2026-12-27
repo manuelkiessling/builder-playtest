@@ -10,6 +10,9 @@ Die GLBs basieren auf den 1K-glTF-Dateien. Die Aufbereitung mit glTF Transform, 
 | Modell | [Concrete Road Barrier](https://polyhaven.com/a/concrete_road_barrier) | Amal Kumar |
 | Modell | [Covered Car](https://polyhaven.com/a/covered_car) | MP |
 | Modell | [Fir Sapling Medium](https://polyhaven.com/a/fir_sapling_medium) | Rob Tuytel, Rico Cilliers |
+| Vegetationsatlas | [Tree Small 02](https://polyhaven.com/a/tree_small_02) | Rico Cilliers |
+| Vegetationsatlas | [Grass Medium 01](https://polyhaven.com/a/grass_medium_01) | Rob Tuytel, Rico Cilliers |
+| Vegetationsatlas | [Weed Plant 02](https://polyhaven.com/a/weed_plant_02) | Rob Tuytel, Rico Cilliers |
 | Modell | [Grass Medium 02](https://polyhaven.com/a/grass_medium_02) | Rico Cilliers |
 | Modell | [Industrial Storage Cart](https://polyhaven.com/a/industrial_storage_cart) | Jule Bielitz |
 | Modell | [Metal Jerrycan Green](https://polyhaven.com/a/metal_jerrycan_green) | Ulan Cabanilla |
@@ -45,6 +48,8 @@ Die GLBs basieren auf den 1K-glTF-Dateien. Die Aufbereitung mit glTF Transform, 
 
 [Three.js](https://github.com/mrdoob/three.js) und die Add-ons für glTF, HDR, SMAA und Farbausgabe stehen unter MIT. [N8AO](https://github.com/N8python/n8ao) liefert die Umgebungsverdeckung. Die exakten Paketversionen stehen in package-lock.json. Die projektspezifischen Shader, die Montagegeometrie und die Anordnung der Werft befinden sich in [src/three/yard](src/three/yard).
 
-## Mobilpaket
+## Vegetation und Texturstufen
 
-Die Dateien in [public/yard/compact](public/yard/compact) sind kleinere Ableitungen derselben oben aufgeführten Quellen. [Die Aufbereitung](tools/compact/build.mjs) vereinfacht Geometrien und skaliert Texturen vor dem Download. Die Vorschauen sind [Renderings der sieben Spielmodule](tools/compact/icons.mjs).
+[Die Atlas-Erzeugung](tools/bake-foliage.mjs) rendert Fir Sapling Medium und die drei weiteren Pflanzen in je 16 Schichten. Sie erwartet pro Modell ein Verzeichnis mit dessen Asset-ID und dem entpackten 1K-glTF einschließlich Texturen. Aufruf über `node tools/bake-foliage.mjs /pfad/zu/den/modellen` mit Playwright Chromium oder gesetztem `CHROMIUM`.
+
+[Die Aufbereitung](tools/compact/build.mjs) erzeugt aus denselben Quelldateien die [kleinere Texturstufe](public/yard/compact). Sie skaliert auch eingebettete Bilder und beide HDR-Panoramen. Netzgeometrien und Modellvarianten bleiben erhalten.

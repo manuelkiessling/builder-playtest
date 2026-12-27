@@ -1,34 +1,28 @@
+import { graphicsProfile } from "./graphics.js";
 import { interruptedStart, beginStart, clearStart } from "./recovery.js";
-import { compactDisplay } from "./quality.js";
-import { skinsFor } from "../three/index.js";
+import { skins } from "../three/index.js";
 import { load, persist } from "./storage.js";
 const labels = { bay: "Bucht", yard: "Werft" };
 const query = new URL(location.href);
-export const compact = compactDisplay(
-  navigator,
-  screen,
-  query.searchParams.get("quality"),
-);
-const skins = skinsFor(compact);
-document.documentElement.dataset.quality = compact ? "lite" : "full";
+export const retry = query.searchParams.get("retry") === "270";
+if (retry) {
+  query.searchParams.delete("retry");
+  history.replaceState(null, "", query);
+}
 const available = Object.keys(skins);
 let key =
   [query.searchParams.get("skin"), load("werkfeld.skin")].find((k) =>
     available.includes(k),
   ) ?? "bay";
-export const recovered = compact && key === "yard" && interruptedStart();
-if (compact) {
-  clearStart();
-  window.addEventListener("pagehide", clearStart);
-  if (recovered) {
-    key = "bay";
-    query.searchParams.set("skin", "bay");
-    history.replaceState(null, "", query);
-  }
+export const interrupted = key === "yard" && interruptedStart();
+window.addEventListener("pagehide", clearStart);
+export let graphics;
+export function measureGraphics() {
+  graphics = graphicsProfile(retry);
 }
 let starting = false;
 function markStart(name) {
-  if (!compact || name !== "yard") return;
+  if (name !== "yard") return;
   beginStart();
   starting = true;
 }
@@ -65,6 +59,7 @@ export function bindSwitch(button, redraw) {
       button.textContent = "…";
       await skins[target].prepare(
         (p) => (button.textContent = Math.floor(100 * p) + " %"),
+        graphics.textures,
       );
       button.disabled = false;
       if (!button.isConnected || !button.getClientRects().length) {

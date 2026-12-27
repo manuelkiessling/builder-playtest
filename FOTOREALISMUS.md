@@ -7,7 +7,7 @@ Wir behalten Three.js r180 mit WebGL 2 als Basis. Der nächste Qualitätsnachwei
 
 ## Was der laufende Versuch zeigt
 
-Die Werft ersetzt Modelle, Montagebewegung, Figur, Cockpitoberflächen, HUD, Umgebung und Licht. Die Sonne wirft dynamische Schatten. Eine HDR-Aufnahme liefert Himmelslicht und Reflexionen. AgX bildet den Helligkeitsumfang auf den Bildschirm ab. Beton und rostiger Stahl verwenden getrennte Farbdaten, Normalen sowie eine gepackte Textur für Umgebungsverdeckung, Rauheit und Metallanteil. Die Vegetation verwendet ein 3D-Modell in der Nähe und daraus gerenderte Flächen in der Entfernung. Instanzierte Sträucher und Grasbüschel ergänzen den Straßenrand. Dieselbe Karte liefert beiden Darstellungen die Kollisionskörper.
+Die Werft ersetzt Modelle, Montagebewegung, Figur, Cockpitoberflächen, HUD, Umgebung und Licht. Die Sonne wirft dynamische Schatten. Eine HDR-Aufnahme liefert Himmelslicht und Reflexionen. AgX bildet den Helligkeitsumfang auf den Bildschirm ab. Beton und rostiger Stahl verwenden getrennte Farbdaten, Normalen sowie eine gepackte Textur für Umgebungsverdeckung, Rauheit und Metallanteil. Die Vegetation behält geschichtete Kronen und ergänzt 3D-Geometrie im Nahbereich. Instanzierte Sträucher und Grasbüschel ergänzen den Straßenrand. Dieselbe Karte liefert beiden Darstellungen die Kollisionskörper.
 
 Die Werft kombiniert 23 glTF-Modelldateien mit prozeduralen Teilen. Sichtbare Naben, Schrauben und Befestigungen schließen die Übergänge an den modularen Zellen. Die Reifengeometrie bleibt starr. Rahmen, Instrumente, Spielfigur und deren Bewegung sind noch erkennbar stilisiert. Der [Bildvergleich](BILDPRUEFUNG.md) beschreibt die Befunde und die nächsten Versuche.
 
@@ -72,7 +72,7 @@ WebGPU als getrennten Versuch mit denselben Eingabedaten aufsetzen. [WebGPURende
 
 ## Kosten, Messung und Reihenfolge
 
-Die 44 lokalen Werft-Dateien für den Desktop umfassen zusammen rund **47,6 MB**. Sie laden bei der ersten Wahl der Werft. Die originalen Testpanoramen bleiben außerhalb des Builds. Die Vergleichsseite enthält gerenderte Ausschnitte. Der tatsächliche Speicherverbrauch umfasst entpackte Texturen, Mipmaps, Geometrie sowie Licht- und Effektpuffer. Ein einziger 4096²-Textursatz aus drei RGBA8-Maps mit Mipmaps läge bereits bei **256 MiB**. Das sind Größenordnungen, keine gemessenen GPU-Belegungen. [MDN WebGL Best Practices](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices) empfiehlt unter anderem ein Speicherbudget pro Pixel, komprimierte Texturen und gebündelte Zeichenaufrufe.
+Die 48 lokalen Werft-Dateien umfassen je nach Texturauflösung rund **48,5 oder 21,4 MB**. Sie laden bei der ersten Wahl der Werft. Die originalen Testpanoramen bleiben außerhalb des Builds. Die Vergleichsseite enthält gerenderte Ausschnitte. Der tatsächliche Speicherverbrauch umfasst entpackte Texturen, Mipmaps, Geometrie sowie Licht- und Effektpuffer. Ein einziger 4096²-Textursatz aus drei RGBA8-Maps mit Mipmaps läge bereits bei **256 MiB**. Das sind Größenordnungen, keine gemessenen GPU-Belegungen. [MDN WebGL Best Practices](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices) empfiehlt unter anderem ein Speicherbudget pro Pixel, komprimierte Texturen und gebündelte Zeichenaufrufe.
 
 | Schritt | Experiment | Abnahme |
 | --- | --- | --- |
@@ -91,6 +91,10 @@ Als **vorgeschlagenes Messziel** gelten 60 Bilder pro Sekunde bei 1920 × 1080 a
 
 ## Laufzeitbudget
 
-Die interaktive 3D-Ansicht und ihre bildschirmbezogenen Effekte verwenden bei 16∶9 einen gemeinsamen Puffer von 854 × 480 Pixeln. 409.920 Pixel pro Frame entsprechen knapp fünf Prozent von 3840 × 2160. Schattenkarten, Modellgeometrie und die CPU-Arbeit für die Szene sind von der Ausgabeauflösung unabhängig. Eine entsprechende Vervielfachung der Bildrate ist daraus nicht ableitbar.
+Bei 16∶9 belegt der Renderpuffer mit 960p rund 1,64 Millionen Pixel. 480p reduziert das auf etwa 410.000 Pixel. Der Aufwand für Modelle, Materialtexturen und Schattenkarten bleibt gleich.
 
-Auf Mobilgeräten werden nur die 39 Dateien aus `yard/compact` geladen. Sie enthalten zwölf GLBs, neunzehn Materialbilder, ein verkleinertes HDR-Panorama und sieben vorberechnete Modulvorschauen. Die Farb- und Datenbilder inklusive eingebetteter Modelltexturen ergeben bei RGBA8 mit Mipmaps rechnerisch rund 30 MiB gegenüber 472 MiB am Desktop. Das ist eine Abschätzung nach Bildabmessungen. Sie enthält weder Decoder-Arbeitsspeicher noch Geometrien, Panorama, Shader, Vorschauen oder Renderziele. Der kompakte Renderer teilt sich Himmel und Umgebungslicht, verwendet 768² für die Sonne, vereinfacht die Vegetation und verzichtet auf Spiegelkamera, Multisampling und die nachgelagerte Effektkette.
+Beide Texturstufen enthalten je 23 GLBs, 19 Materialbilder, vier Pflanzenatlanten und zwei HDR-Panoramen. Die 114 Farb- und Datenbilder einschließlich der eingebetteten Texturen benötigen rechnerisch rund 504 beziehungsweise 104 MiB bei RGBA8 mit Mipmaps. Die Abschätzung schließt Geometrie, HDR, Decoder, Schatten und Effektpuffer aus.
+
+Vor der ersten Asset-Anfrage testet der Loader einen Upload von 1 MiB mit Mipmap-Erzeugung und synchronisierendem Lesen eines Pixels. Nach dem Aufwärmen zählt der Median aus drei Durchläufen. Der Wert beschreibt diesen einzelnen Vorgang. Freies VRAM lässt sich im Browser nicht zuverlässig abfragen.
+
+Im Automatikmodus führen höchstens 4 GB gemeldeter Gerätespeicher, eine maximale Texturkante bis 4096 Pixel, ein fehlgeschlagener Test oder mehr als 25 ms beim Upload zur kleineren Texturstufe. Fehlt die RAM-Angabe auf einem Mobilgerät, greift ebenfalls die kleinere Stufe. Die Grenzwerte sind vorläufige Heuristiken. Auf einem Desktop mit unbekannter Speichermenge entscheiden die WebGL-Ergebnisse. Beim manuellen Wiederanlauf nach einem Startabbruch gelten für diesen Start 270p und kleine Texturen.

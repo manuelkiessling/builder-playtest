@@ -30,7 +30,7 @@ export function aim(scene, sun, direction) {
   scene.environmentRotation.set(-e.x, -e.y, -e.z);
   scene.backgroundRotation.copy(scene.environmentRotation);
 }
-export function setup(scene, compact = false) {
+export function setup(scene) {
   const { environment } = surfaces;
   scene.environment = environment ?? null;
   scene.environmentIntensity = 0.69;
@@ -49,7 +49,7 @@ export function setup(scene, compact = false) {
     near: 1,
     far: 60,
   });
-  sun.shadow.mapSize.setScalar(compact ? 768 : 2048);
+  sun.shadow.mapSize.setScalar(2048);
   sun.shadow.normalBias = 0.008;
   sun.shadow.bias = -0.000115;
   sun.shadow.radius = 2.1;
@@ -59,7 +59,7 @@ export function setup(scene, compact = false) {
 
 // A pair of floodlights on the edge of the service bay. Physical locations
 // are fixed in the world so the moving subject and camera can leave the light.
-export function worklights(scene, compact = false) {
+export function worklights(scene) {
   for (const [x, z, candela, tint] of [
     [5, 2.52, 77, 0xffd69f],
     [-5.7, 3.8, 31, 0xc0e1ff],
@@ -116,7 +116,7 @@ export function worklights(scene, compact = false) {
     const lamp = new T.SpotLight(tint, candela, 12, 0.64, 0.7, 2);
     lamp.position.set(x, 2.61, z);
     lamp.target.position.set(x * 0.15, 0.49, 0);
-    lamp.castShadow = !compact && x > 0;
+    lamp.castShadow = x > 0;
     lamp.shadow.mapSize.set(1024, 1024);
     lamp.shadow.camera.near = 0.35;
     lamp.shadow.bias = -0.00022;

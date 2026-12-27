@@ -5,13 +5,21 @@ import { V, group, sites } from "./art.js";
 import { machineView } from "./machine.js";
 import { parts, dirs } from "../core/index.js";
 
-export function workshopView(host, skin, { compact = false } = {}) {
+export function workshopView(
+  host,
+  skin,
+  { resolution = 960, canvas: surface } = {},
+) {
   let dirty = true,
     hover = -1,
     targets = [];
   let scene;
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 240),
-    renderer = new T.WebGLRenderer({ antialias: !compact, alpha: true });
+    renderer = new T.WebGLRenderer({
+      canvas: surface,
+      antialias: true,
+      alpha: true,
+    });
   const canvas = renderer.domElement;
   host.append(canvas);
   renderer.shadowMap.enabled = true;
@@ -59,6 +67,7 @@ export function workshopView(host, skin, { compact = false } = {}) {
       innerWidth,
       innerHeight,
       devicePixelRatio,
+      resolution,
     );
     // Keep pixel ratio at one. Pointer events, OrbitControls and DOM labels
     // use CSS pixels and must never be rescaled to this smaller buffer.
@@ -83,16 +92,12 @@ export function workshopView(host, skin, { compact = false } = {}) {
   resize();
   home();
   function thumbnails() {
-    if (skin.thumbnail) return parts.map((_, id) => skin.thumbnail(id));
     const preview = new T.Scene(),
       pc = new T.OrthographicCamera(-0.9, 0.9, 0.9, -0.9, 0.01, 20);
-    const light = skin.setup(preview);
-    if (compact && light) light.castShadow = false;
+    skin.setup(preview);
     pc.position.set(2, 1.8, 3);
     pc.lookAt(0, 0, 0);
-    const size = Math.floor(
-      144 * Math.min(compact ? 1 : 1.7, devicePixelRatio),
-    );
+    const size = Math.floor(144 * Math.min(1.7, devicePixelRatio));
     renderer.setSize(size, size, false);
     const images = parts.map((p, id) => {
       const obj = skin.module3(id);
@@ -323,6 +328,11 @@ export function workshopView(host, skin, { compact = false } = {}) {
     draw,
     resetRig,
     reskin,
+    setResolution(value) {
+      resolution = value;
+      resize();
+      dirty = true;
+    },
     get skin() {
       return skin;
     },

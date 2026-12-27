@@ -49,6 +49,10 @@ console.log(motion.z, supply.modules)
 
 `npm test` prüft unter anderem die Imports der Schichten und vergleicht 180 Fahrtzustände ohne Ansicht, mit beiden Modellsätzen und bei einem Wechsel während der Fahrt. Für WebGL, Texturen und Shader gibt es zusätzlich [den Bildvergleich](BILDPRUEFUNG.md). Die Quelltextprüfung ist eine Leitplanke für statisch erkennbare Abhängigkeiten. Sie ersetzt keine Prüfung des Datenflusses bei neuen Schnittstellen.
 
-## Geräteprofile
+## Grafik und Speicher
 
-Der Web-Client wählt vor dem Laden einmalig ein Ressourcenprofil. `skinsFor` bindet die passenden Präsentationsadapter. Die mobile Werft nutzt denselben Modulkatalog, die gleichen Anschlüsse und Animationen mit einem getrennten Dateisatz. Die Seite bleibt bis zum nächsten Laden bei diesem Profil, damit eine Drehung des Geräts keine zweite Kopie des Asset-Pakets erzeugt. Die [Auflösungsberechnung](src/three/resolution.js) trennt CSS-Koordinaten von interner Auflösung und bleibt unabhängig von der Qualität der Modelle. Der Startschutz liegt ausschließlich im Web-Client und nutzt eine Markierung im Tab mit zwei Minuten Gültigkeit. Ein normaler Seitenwechsel oder die erste erfolgreiche Darstellung entfernt die Markierung.
+Beide Geräteklassen verwenden denselben Adapter. Der [Web-Client](src/web/graphics.js) wählt die Texturauflösung vor dem ersten Asset-Abruf. Der [WebGL-Test](src/three/probe.js) verwendet die spätere Spielfläche. Die Texturstufe bestimmt nur das Basisverzeichnis im Asset-Loader. Der Renderer bekommt keine Geräteklasse übergeben.
+
+Die [Auflösungsberechnung](src/three/resolution.js) trennt CSS-Koordinaten und interne Pixel. Der Auflösungswechsel passt den gemeinsamen Renderer und die bildschirmbezogenen Effektpuffer an. Beide Szenen, die Steuerung und der Simulationszustand bleiben erhalten.
+
+Die Küstenansicht kann mit `updateVegetation(camera)` die Instanzen für die aktuelle Kamera vorbereiten. Die Werft behält die räumlich geschichtete Krone und ihren Schatten bei und ergänzt im Nahbereich echte Äste und Nadeln. Die Sichtbarkeit fließt weder in die Karte noch in Kollisionen ein.

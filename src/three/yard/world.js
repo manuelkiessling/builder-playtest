@@ -1,5 +1,6 @@
+import { ridge } from "./ridge.js";
 import { wetSurface } from "./pavement.js";
-import { forest, verge as growVerge } from "./trees.js";
+import { forest, understory, verge as growVerge } from "./trees.js";
 // Werft. All assets use metres, +Z forward and the same slot origin as Bucht.
 import * as T from "three";
 import { prop } from "./props.js";
@@ -36,8 +37,8 @@ function container(g, x, z, col) {
   for (let j = -13; j <= 13; j++)
     box(c, col, j * 0.21, 2.61, 0, 0.08, 0.05, 2.13);
 }
-export function landscape(scene, compact = false) {
-  worklights(scene, compact);
+export function landscape(scene) {
+  worklights(scene);
   const { concrete } = surfaces;
   scene.background = surfaces.sky ?? new T.Color(0x919495);
   scene.backgroundIntensity = 0.69;
@@ -50,7 +51,7 @@ export function landscape(scene, compact = false) {
   const uv = pad.geometry.attributes.uv;
   for (let i = 0; i < uv.count; i++)
     uv.setXY(i, uv.getX(i) * 25, uv.getY(i) * 25);
-  if (!compact) wetSurface(pad.material, scene);
+  wetSurface(pad.material, scene);
   pad.receiveShadow = true;
   scene.add(pad);
   for (let x = -5; x <= 5; x++) {
@@ -162,17 +163,13 @@ export function landscape(scene, compact = false) {
     }
   }
   batch(finish(g));
-  workshopProps(scene, sites, compact);
+  workshopProps(scene, sites);
 }
-export function coast(
-  { height, stations, road, trees, sheds },
-  renderer,
-  compact = false,
-) {
+export function coast({ height, stations, road, trees, sheds }, renderer) {
   const { meadow, sky, environment } = surfaces;
   const scene = new T.Scene(),
     g = group(scene),
-    sun = setup(scene, compact);
+    sun = setup(scene);
   Object.assign(sun.shadow.camera, {
     left: -23,
     right: 23,
@@ -222,7 +219,7 @@ export function coast(
   geo.addGroup(0, pavement.length, 0);
   geo.addGroup(pavement.length, verge.length, 1);
   Object.assign(ground.material, surfaces.road, { flatShading: false });
-  if (!compact) wetSurface(ground.material);
+  wetSurface(ground.material);
   ground.material = [
     ground.material,
     new T.MeshStandardMaterial({ map: meadow ?? null, vertexColors: true }),
@@ -248,8 +245,10 @@ export function coast(
       }
     }
   }
-  forest(scene, trees, height, renderer);
-  if (!compact) growVerge(scene, height, road);
+  const updateVegetation = forest(scene, trees, height);
+  ridge(scene, surfaces.fir_sapling_medium);
+  growVerge(scene, height, road);
+  understory(scene, { height, road, trees, sheds, stations });
   roadside(scene, { height, trees, sheds, stations });
   for (const { x, z, resource, terminalX } of stations) {
     const terminal = group(g, terminalX, height(terminalX, z), z);
@@ -303,5 +302,5 @@ export function coast(
     );
   }
   batch(finish(g));
-  return { scene, sun };
+  return { scene, sun, updateVegetation };
 }

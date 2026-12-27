@@ -14,9 +14,9 @@ export {
 } from "./modules.js";
 export const exhaust = 0xff9949;
 let draw;
-export async function prepare(progress) {
+export async function prepare(progress, textures) {
   await Promise.all([
-    prepareAssets(progress),
+    prepareAssets(progress, textures),
     import("./pipeline.js").then((m) => (draw = m.render)),
   ]);
 }
