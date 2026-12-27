@@ -611,3 +611,369 @@ dialog h2 {
     flex-wrap: wrap;
   }
 }
+#actions {
+  display: grid;
+  gap: 0.58rem;
+}
+#test,
+#deploy {
+  height: 3.26rem;
+  width: auto;
+  min-width: 10.4rem;
+  font-size: 1rem;
+  padding: 0 0.78rem;
+}
+#test {
+  background: #fffef8;
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+#test:hover {
+  background: #ffe5cb;
+}
+#deploy,
+#interact {
+  background: #ff692f;
+  color: white;
+  box-shadow: 0 4px #b94318;
+}
+#deploy:hover {
+  background: #fb581a;
+}
+#field,
+.out header,
+.out #tools,
+.out #labels,
+.out #plan,
+.out footer {
+  display: none;
+}
+.out #field {
+  display: block;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  color: white;
+  --pad: clamp(43px, 6.7vh, 65px);
+}
+#field button {
+  pointer-events: auto;
+  font-size: 14px;
+  min-height: 42px;
+  padding: 0 14px;
+}
+.fieldTop,
+#telemetry,
+#driveKeys,
+#interact,
+#extra,
+#recover {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fieldTop {
+  top: max(env(safe-area-inset-top), 17px);
+  left: 2vw;
+  right: 2vw;
+}
+#mission,
+#telemetry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  background: #102633e8;
+  border-radius: 20px;
+  padding: 11px 16px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+#mission {
+  margin: auto;
+}
+#mission b {
+  color: #7dffdc;
+  font-size: 20px;
+}
+#telemetry {
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+#field #driveKeys {
+  display: grid;
+  grid-template-columns: repeat(3, var(--pad));
+  bottom: 5vh;
+  left: 4vw;
+  gap: 6px;
+}
+#field [data-key] {
+  width: var(--pad);
+  height: var(--pad);
+  background: #172d40dc;
+  color: white;
+  border: 1px solid #fff9;
+  border-radius: 15px;
+  font-size: 17px;
+}
+#field button.held {
+  background: var(--accent);
+  transform: translateY(3px);
+}
+#driveKeys button:first-child {
+  grid-column: 2;
+}
+#driveKeys button:nth-child(2) {
+  grid-column: 1;
+}
+#interact {
+  right: 4vw;
+  bottom: 5vh;
+}
+#extra {
+  right: 4vw;
+  bottom: calc(5vh + 58px);
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+}
+#recover {
+  right: 2vw;
+  top: 80px;
+}
+#field #recover {
+  background: #182d3bbf;
+  color: white;
+  font-size: 12px;
+  min-height: 34px;
+}
+dialog * {
+  touch-action: pan-y;
+}
+dialog.mapping {
+  width: min(490px, 96vw);
+}
+.matrix {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  padding-bottom: 15px;
+}
+.matrix button,
+.matrix button:last-child {
+  padding: 0;
+  height: 40px;
+  border-radius: 8px;
+  background: #e6eeef;
+  color: #304454;
+}
+.matrix button.positive {
+  background: #126656;
+  color: white;
+}
+.matrix button.negative {
+  background: #cf4f18;
+  color: white;
+}
+@media (max-width: 950px) {
+  nav button {
+    width: 5.7rem;
+  }
+  #actions {
+    gap: 0.65rem;
+  }
+}
+@media (max-width: 720px) and (orientation: portrait) {
+  nav button {
+    width: 12.8vw;
+    font-size: clamp(7px, 2.1vw, 10px);
+  }
+  nav img {
+    width: 12vw;
+  }
+  #actions {
+    display: flex;
+    gap: 1.2rem;
+  }
+  #deploy,
+  #test {
+    width: 14rem;
+    font-size: 1.26rem;
+    height: 4.7rem;
+  }
+}
+@media (max-width: 650px) {
+  .fieldTop {
+    gap: 5px;
+  }
+  #field button {
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  #telemetry,
+  #mission {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+  #telemetry {
+    top: 119px;
+  }
+  #mission {
+    position: absolute;
+    top: 55px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  #return {
+    margin-right: auto;
+  }
+  #field #recover {
+    top: 72px;
+    right: 2vw;
+    min-height: 32px;
+    font-size: 10px;
+  }
+  .out #notice {
+    top: 155px;
+  }
+}
+@media (max-height: 500px) {
+  #telemetry {
+    top: 62px;
+    font-size: 11px;
+    padding: 7px 12px;
+  }
+  .fieldTop {
+    top: 9px;
+  }
+  #recover {
+    top: 62px;
+  }
+  #field button {
+    font-size: 12px;
+  }
+  #actions {
+    gap: 0.34rem;
+  }
+  #test,
+  #deploy {
+    height: 3rem;
+  }
+}
+.fieldTop button {
+  color: var(--ink);
+}
+#field #interact {
+  opacity: 1;
+}
+#field #interact:disabled {
+  background: #374957e6;
+  box-shadow: none;
+}
+#marker {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  background: #193241ef;
+  color: white;
+  border: 1px solid #ffffff50;
+  border-radius: 12px;
+  padding: 7px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#marker:after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: calc(50% - 5px);
+  border: solid transparent;
+  border-width: 6px 5px 0;
+  border-top-color: #193241;
+}
+#field #marker:empty {
+  display: none;
+}
+dialog.mapping .mode {
+  float: right;
+  width: auto;
+  padding: 0.22rem 0.6rem;
+  font-size: 12px;
+  margin: 0;
+  color: #285850;
+  background: #e4eeea;
+  border-radius: 5px;
+}
+dialog.mapping section {
+  clear: both;
+}
+dialog.mapping .mode.latched {
+  background: #ffd293;
+  color: #643007;
+}
+dialog.mapping small {
+  letter-spacing: 0.04em;
+}
+#field #extra button {
+  position: relative;
+}
+#field #extra button small {
+  position: absolute;
+  bottom: 2px;
+  color: #a6e2d6;
+  letter-spacing: 0;
+  font-size: 9px;
+}
+@media (max-width: 420px) {
+  #field #recover {
+    font-size: 9px;
+    padding: 0 6px;
+  }
+  #mission {
+    font-size: 11px;
+  }
+}
+@media (orientation: landscape) and (max-width: 650px) {
+  #mission {
+    position: static;
+    transform: none;
+    top: auto;
+    margin: 0 auto;
+  }
+  #return {
+    margin: 0;
+  }
+  #telemetry {
+    top: 62px;
+  }
+  #field #recover {
+    top: 62px;
+  }
+}
+#field #extra button {
+  width: max(55px, var(--pad));
+  padding-bottom: 8px;
+}
+#field #extra button small {
+  color: white;
+  bottom: 4px;
+  font-size: 8px;
+}
+@media (max-width: 365px) and (orientation: portrait) {
+  #field #recover {
+    top: 69px;
+    right: 5px;
+    font-size: 8px;
+  }
+  #mission {
+    left: 45%;
+  }
+  #field #extra button {
+    width: 45px;
+  }
+  #field #extra {
+    right: 2vw;
+    gap: 4px;
+  }
+}

@@ -48,6 +48,13 @@ export const parts = [
     force: 36,
     info: "Leichter Schub in Pfeilrichtung. Kombiniere mehrere Rotoren.",
   },
+  {
+    name: "Steuersitz",
+    cost: [1, 1, 0],
+    mass: 1,
+    seat: true,
+    info: "Gibt dir in der Welt Kontrolle über die angeschlossenen Module. Halte den Platz darüber frei.",
+  },
 ];
 export const goals = [
   {
@@ -118,6 +125,8 @@ export function shopping(goal, blocks, stock) {
   return { missing, deficit: cost.map((x, i) => Math.max(0, x - stock[i])) };
 }
 export function blocked(blocks, b) {
+  if (parts[b.id].seat)
+    return blocks.some((other) => same(other.pos, add(b.pos, [0, 1, 0])));
   if (b.id < 3) return false;
   const end = add(
     b.pos,
@@ -125,7 +134,7 @@ export function blocked(blocks, b) {
   );
   return blocks.some((other) => same(other.pos, end));
 }
-export function stats(blocks) {
+export function stats(blocks, signals) {
   let mass = 0,
     power = 0,
     load = 0,
@@ -134,7 +143,7 @@ export function stats(blocks) {
     let p = parts[b.id];
     mass += p.mass;
     power += p.power || 0;
-    load += p.load || 0;
+    load += (p.load || 0) * (signals ? Math.abs(signals.get(b) || 0) : 1);
     center = add(
       center,
       b.pos.map((x) => x * p.mass),
@@ -149,17 +158,18 @@ export function stats(blocks) {
     rate: load ? Math.min(power / load, 1) : 1,
   };
 }
-export function step(blocks, s, dt) {
-  let { rate, center, mass } = stats(blocks),
+export function step(blocks, s, dt, signals) {
+  let { rate, center, mass } = stats(blocks, signals),
     a = [0, -9.81, 0],
     yaw = 0;
   s.light = 0;
   for (let b of blocks) {
     let p = parts[b.id];
     if (blocked(blocks, b)) continue;
-    s.light += (p.light || 0) * rate;
+    const drive = signals ? signals.get(b) || 0 : 1;
+    s.light += (p.light || 0) * rate * drive;
     if (!p.force || (p.ground && (s.y > 0.01 || b.pos[1] !== 0))) continue;
-    let f = dirs[b.dir].map((x) => (x * p.force * rate) / mass);
+    let f = dirs[b.dir].map((x) => (x * p.force * rate * drive) / mass);
     a = add(a, f);
     yaw += (b.pos[2] - center[2]) * f[0] - (b.pos[0] - center[0]) * f[2];
   }

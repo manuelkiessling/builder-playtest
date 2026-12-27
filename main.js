@@ -1,3 +1,5 @@
+import { expedition, configure } from "./expedition.js";
+import { seatOf, loan, active } from "./signals.js";
 import "./style.css";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -222,7 +224,7 @@ function choose() {
 function help() {
   modal(
     "Deine erste Maschine",
-    "<p><b>1 · Ziel wählen.</b> Tippe auf das Bauziel. Der Plan zeigt den Bedarf für einen möglichen Aufbau.</p><p><b>2 · Einsammeln.</b> Tippe auf eine Fundstelle auf der Insel. Jede Ladung ergibt automatisch drei Bausteine. Die Vorräte oben zeigen deine Bestände.</p><p><b>3 · Verbinden.</b> Wähle unten ein Modul, dann einen hellen Anschluss. Ziehen geht auch. Tippe auf ein montiertes Teil, um es zu drehen oder auszubauen.</p><p><b>4 · Ausprobieren.</b> Die Pfeile zeigen die Schubrichtung. Für den ersten Versuch setze je ein Rad außen links und rechts an den Träger. Ein Akku speist alle verbundenen Teile.</p><p>Ansicht mit einem Finger drehen, mit zwei Fingern zoomen und verschieben. Am PC mit Maus, Rad und rechter Maustaste. 1–6 wählen, R drehen, Z zurück, C zentrieren, Leertaste testen.</p>",
+    "<p><b>1 · Ziel wählen.</b> Tippe auf das Bauziel. Der Plan zeigt den Bedarf für einen möglichen Aufbau.</p><p><b>2 · Einsammeln.</b> Tippe auf eine Fundstelle auf der Insel. Jede Ladung ergibt automatisch drei Bausteine. Die Vorräte oben zeigen deine Bestände.</p><p><b>3 · Verbinden.</b> Wähle unten ein Modul, dann einen hellen Anschluss. Ziehen geht auch. Tippe auf ein montiertes Teil, um es zu drehen oder auszubauen.</p><p><b>4 · Ausprobieren.</b> Die Pfeile zeigen die Schubrichtung. Für den ersten Versuch setze je ein Rad außen links und rechts an den Träger. Ein Akku speist alle verbundenen Teile.</p><p><b>5 · In die Welt.</b> Baue einen Steuersitz und wähle „In die Welt“. Unter Signale kannst du steuern, welches Modul auf welche Taste reagiert. Alternativ steht ein Leihaufbau bereit.</p><p>Ansicht mit einem Finger drehen, mit zwei Fingern zoomen und verschieben. Am PC mit Maus, Rad und rechter Maustaste. 1–7 wählen, R drehen, Z zurück, C zentrieren, Leertaste testen.</p>",
   );
 }
 $("#help").onclick = help;
@@ -293,6 +295,8 @@ function focusPart() {
 }
 function select(id) {
   if (sim) return;
+  if (id === 6 && seatOf(state.blocks))
+    return notify("Ein Steuersitz ist bereits montiert.");
   moving = -1;
   selected = id;
   edit = -1;
@@ -330,8 +334,8 @@ function turn() {
   if (edit >= 0) {
     remember();
     let b = state.blocks[edit];
-    b.dir = (b.dir + 1) % (id === 2 ? 4 : 6);
-  } else dir = (dir + 1) % (id === 2 ? 4 : 6);
+    b.dir = (b.dir + 1) % (id === 2 || id === 6 ? 4 : 6);
+  } else dir = (dir + 1) % (id === 2 || id === 6 ? 4 : 6);
   sound();
   update();
 }
@@ -358,7 +362,7 @@ function place(pos) {
   if (moving < 0 && shortage(selected).some(Boolean))
     return notify("Sammle zuerst die markierten Rohstoffe.");
   remember();
-  if (moving >= 0) state.blocks[moving] = { pos, id: selected, dir };
+  if (moving >= 0) state.blocks[moving] = { ...state.blocks[moving], pos, dir };
   else {
     state.stock = state.stock.map((n, i) => n - parts[selected].cost[i]);
     state.blocks.push({ pos, id: selected, dir });
@@ -512,7 +516,16 @@ function update() {
   if ($("#move")) $("#move").onclick = moveBlock;
   if ($("#remove")) $("#remove").onclick = remove;
   if ($("#cancel")) $("#cancel").onclick = cancel;
-  $("#test").innerHTML = sim ? icon(Square) + " Stopp" : icon(Play) + " Testen";
+  $("#test").innerHTML = sim
+    ? icon(Square) + " Stopp"
+    : icon(Play) + " Schnelltest";
+  $("#deploy").hidden = !!sim;
+  if (edit >= 0 && id === 6) {
+    let wiring = document.createElement("button");
+    wiring.textContent = "Signale";
+    wiring.onclick = () => configure(blocks, update);
+    $("#context").prepend(wiring);
+  }
   rebuild();
 }
 const templates = parts.map((p, i) => module3(i));
@@ -640,7 +653,7 @@ function showTarget(i) {
 }
 const ray = new T.Raycaster();
 function tap(e) {
-  if (sim) return;
+  if (field || sim) return;
   let j = nearest(e);
   if (j >= 0) return place(targets[j].p);
   ray.setFromCamera(
@@ -809,10 +822,71 @@ function finish() {
     [["Bauziel wählen", choose]],
   );
 }
+let field = null;
+function enter(blocks, borrowed) {
+  cancel();
+  controls.enabled = false;
+  last = performance.now();
+  field = expedition({
+    blocks,
+    renderer,
+    loan: borrowed,
+    save,
+    reward(i) {
+      state.stock[i] += 6;
+      save();
+      sound(1100);
+      notify("+6 × " + base[i] + " für die Werkbank");
+    },
+    exit() {
+      field = null;
+      controls.enabled = true;
+      home();
+      update();
+    },
+  });
+}
+function launch() {
+  const b = state.blocks,
+    seat = seatOf(b);
+  const choices = [];
+  let status;
+  if (!seat) {
+    status =
+      "Dein Aufbau braucht einen Steuersitz. Setze ihn auf einen freien Anschluss, etwa auf den Akku. Lass darüber Platz.";
+    choices.push(["Steuersitz wählen", () => select(6)]);
+  } else if (blocked(b, seat)) {
+    status = "Der Steuersitz ist verdeckt. Versetze das Modul direkt darüber.";
+  } else {
+    status = b.some(active)
+      ? "Die Belegung folgt zunächst deiner Anordnung. Du kannst sie jederzeit unter Signale ändern."
+      : "Der Sitz ist bereit. Für Bewegung oder Licht fehlen noch aktive Module.";
+    choices.push(
+      ["Mit meinem Aufbau starten", () => enter(b, false)],
+      [
+        "Signale belegen",
+        () =>
+          configure(b, () => {
+            update();
+            launch();
+          }),
+      ],
+    );
+  }
+  choices.push(["Leihaufbau ausprobieren", () => enter(loan(), true)]);
+  modal(
+    "Küstenstraße",
+    "<p>" +
+      status +
+      "</p><p><b>E</b> einsteigen und aussteigen · <b>C</b> Sicht wechseln · Blick durch Ziehen drehen. Auf dem Handy die eingeblendeten Tasten nutzen. Unter Signale wählst du pro Modul Halten oder Schalter.</p><p>Folge dem Pfeil und sammle an den gelben Stationen zu Fuß Material. Der Leihaufbau lässt deinen Entwurf unverändert.</p>",
+    choices,
+  );
+}
+$("#deploy").onclick = launch;
 $("#test").onclick = toggle;
 onkeydown = (e) => {
   let k = e.key.toLowerCase();
-  if (dialog.open || e.repeat) return;
+  if (field || $("dialog[open]") || e.repeat) return;
   if (k === " ") {
     e.preventDefault();
     toggle();
@@ -822,7 +896,7 @@ onkeydown = (e) => {
     if (k === "escape") finish();
     return;
   }
-  if ("123456".includes(k) && k.length === 1) select(+k - 1);
+  if ("1234567".includes(k) && k.length === 1) select(+k - 1);
   if (k === "r") turn();
   if (k === "c") home();
   if (k === "escape") cancel();
@@ -832,6 +906,11 @@ onkeydown = (e) => {
 controls.addEventListener("change", () => (dirty = true));
 function loop(t) {
   requestAnimationFrame(loop);
+  if (field) {
+    field.frame(Math.max(0, (t - last) / 1000));
+    last = t;
+    return;
+  }
   if (sim) {
     let dt = Math.min(0.09, (t - last) / 1000);
     last = t;

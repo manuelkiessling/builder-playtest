@@ -38,7 +38,7 @@ export function box(g, c, x, y, z, w, h, d, r = 0) {
     z,
   );
 }
-function tube(g, c, x, y, z, r, h, top = r, N = 16) {
+export function tube(g, c, x, y, z, r, h, top = r, N = 16) {
   let k = ["c", r, h, top, N];
   return mesh(
     g,
@@ -138,6 +138,18 @@ export function module3(id) {
     }
     tube(f, metal, 0, 0.22, 0, 0.14, 0.22, 0.11);
   }
+  if (id === 6) {
+    box(g, metal, 0, -0.34, 0, 0.92, 0.3, 0.92, 0.06);
+    box(g, ink, 0, -0.15, 0, 0.78, 0.2, 0.77, 0.06);
+    box(g, orange, 0, 0.2, -0.37, 0.82, 0.92, 0.19, 0.07).rotation.x = -0.13;
+    box(g, black, 0, 0.25, -0.258, 0.6, 0.62, 0.12, 0.04);
+    for (let i of [-1, 1]) {
+      box(g, ink, i * 0.41, 0, 0, 0.11, 0.44, 0.77, 0.035);
+      box(g, orange, i * 0.41, 0.24, 0.18, 0.13, 0.06, 0.33);
+      tube(g, metal, i * 0.41, 0.36, 0.25, 0.037, 0.24);
+      box(g, black, i * 0.41, 0.49, 0.25, 0.106, 0.12, 0.1, 0.02);
+    }
+  }
   return g;
 }
 export function setup(scene) {
@@ -158,7 +170,7 @@ export function setup(scene) {
   sun.shadow.bias = -0.0002;
   scene.add(sun);
 }
-function batch(g) {
+export function batch(g) {
   let bins = new Map();
   g.updateMatrixWorld();
   g.traverse((o) => {
