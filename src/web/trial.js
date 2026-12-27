@@ -8,9 +8,9 @@ export function trial(d, blocks, getBoard, stop) {
   const panel = document.createElement("div");
   panel.className = "trial";
   const instruction =
-    "Verbinde den Hubregler nur mit den acht linken Rotoren (vom Sitz aus). Bring alle acht im Live-Test auf mindestens 60 % Leistung.";
+    "Connect the Lift dial only to the eight rotors on the left as seen from the seat. Run all eight at 60% power or more in the live test.";
   panel.innerHTML =
-    "<strong>Aufgabe</strong><span></span><button>Start</button>";
+    "<strong>Task</strong><span></span><button>Start</button>";
   panel.querySelector("span").textContent = instruction;
   d.querySelector(".cabHead").after(panel);
   const main = d.querySelector(".cabMain");
@@ -56,7 +56,7 @@ export function trial(d, blocks, getBoard, stop) {
     lock(false);
     started = performance.now();
     const end = panel.querySelector("button");
-    end.textContent = "Aufgabe abbrechen";
+    end.textContent = "Cancel task";
     end.onclick = () => finish(false);
   };
   function finish(success) {
@@ -67,23 +67,23 @@ export function trial(d, blocks, getBoard, stop) {
     const form = document.createElement("dialog");
     form.className = "trialResult";
     form.innerHTML =
-      '<h2>Alle acht laufen</h2><p></p><div></div><p>Die Angaben bleiben lokal. Du kannst sie als JSON speichern.</p><button id="exportTrial">Ergebnis herunterladen</button><button id="endTrial">Zurück zum Aufbau</button>';
-    if (!success) form.querySelector("h2").textContent = "Aufgabe abgebrochen";
+      '<h2>All eight rotors are running</h2><p></p><div></div><p>Your answers stay on this device. Download them as JSON to keep a copy.</p><button id="exportTrial">Download results</button><button id="endTrial">Back to build</button>';
+    if (!success) form.querySelector("h2").textContent = "Task canceled";
     stop();
     form.querySelector("p").textContent =
       (result.totalMs / 1000).toFixed(1) +
       " s · " +
       result.actions +
-      " Eingaben · " +
+      " Inputs · " +
       result.wrong +
-      " Fehlverbindungen";
+      " incorrect connections";
     for (const [key, label] of [
-      ["fun", "Wie viel Spaß hat es gemacht?"],
-      ["control", "Wie gut konntest du die Wirkung vorhersagen?"],
-      ["effort", "Wie anstrengend war die Bedienung?"],
+      ["fun", "How much fun was it?"],
+      ["control", "How well could you predict the result?"],
+      ["effort", "How demanding were the controls?"],
     ]) {
       const row = document.createElement("fieldset");
-      row.innerHTML = "<legend>" + label + "</legend><span>Gar nicht</span>";
+      row.innerHTML = "<legend>" + label + "</legend><span>Not at all</span>";
       for (let i = 1; i <= 5; i++) {
         const button = document.createElement("button");
         button.textContent = i;
@@ -97,7 +97,7 @@ export function trial(d, blocks, getBoard, stop) {
         };
         row.append(button);
       }
-      row.insertAdjacentText("beforeend", "Sehr");
+      row.insertAdjacentText("beforeend", "Very");
       form.querySelector("div").append(row);
     }
     form.querySelector("#exportTrial").onclick = () => {

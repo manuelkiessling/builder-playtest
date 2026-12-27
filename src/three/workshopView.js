@@ -229,7 +229,7 @@ export function workshopView(
           b = supply.modules[i];
         if (
           (a.network >= 0 && a.network === b.network) ||
-          a.panel === i ||
+          a.strut===i || b.strut===edit || a.panel === i ||
           b.panel === edit
         ) {
           const line = pointerBox.clone();
@@ -241,6 +241,7 @@ export function workshopView(
       if (!test && parts[id].directions > 1) {
         const a = arrow.clone();
         a.position.set(0, 0.12, 0.17);
+        if(parts[id].ratios){a.setDirection(V(1,0,0));a.position.set(0,0.32,0)}
         if (supply.modules[i].blocked) a.setColor(0xff352e);
         else if (supply.modules[i].issue) a.setColor(0xff932d);
         a.traverse((m) => (m.raycast = () => {}));
@@ -264,6 +265,7 @@ export function workshopView(
       if (parts[selected].directions > 1) {
         const guide = arrow.clone();
         guide.position.set(0, 0.12, 0.17);
+        if(parts[selected].ratios){guide.setDirection(V(1,0,0));guide.position.set(0,0.32,0)}
         previewObj.add(guide);
       }
       previewObj.visible = false;

@@ -4,9 +4,9 @@ import { load, persist } from "./storage.js";
 
 const key = "werkfeld.textures";
 const labels = {
-  auto: "Automatisch",
-  full: "Hoch",
-  compact: "Speichersparend",
+  auto: "Automatic",
+  full: "High",
+  compact: "Low memory",
 };
 export function chooseTextures({
   mode,
@@ -42,16 +42,16 @@ export function graphicsProfile(retry) {
 
 export function textureSettings(modal, profile) {
   const { ram, uploadMs, maxSize, textures, mode } = profile;
-  const memory = ram ? ram + " GB gemeldet" : "keine RAM-Angabe";
+  const memory = ram ? ram + " GB reported" : "RAM unknown";
   const speed =
     uploadMs === null
-      ? "nicht messbar"
-      : uploadMs.toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " ms";
+      ? "unavailable"
+      : uploadMs.toLocaleString("en-US", { maximumFractionDigits: 1 }) + " ms";
   modal(
-    "Texturen der Werft",
-    `<p>Aktiv · <b>${labels[textures]}</b></p>
-    <p>${memory} · WebGL bis ${maxSize} px<br>Texturtest mit 1 MiB · ${speed}</p>
-    <p>Die Auswahl lädt die Werkbank neu. Dein Bauplan bleibt erhalten. Modelle, Licht und Effekte bleiben gleich.</p>`,
+    "Shipyard textures",
+    `<p>Active · <b>${labels[textures]}</b></p>
+    <p>${memory} · WebGL limit ${maxSize} px<br>1 MiB texture test · ${speed}</p>
+    <p>Changing this setting reloads the workshop. Your build, models, lighting and effects stay the same.</p>`,
     Object.entries(labels).map(([id, label]) => [
       label + (mode === id ? " ✓" : ""),
       () => {

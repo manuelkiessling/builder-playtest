@@ -68,7 +68,7 @@ async function load(progress, textures) {
     try {
       await task();
     } catch (error) {
-      console.warn("Werft", error);
+      console.warn("Shipyard", error);
     }
     progress?.(++count / total);
   }

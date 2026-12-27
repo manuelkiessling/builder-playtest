@@ -4,19 +4,38 @@ on:
     branches: [chassis-lab]
 permissions:
   contents: read
+  actions: read
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Record job reference
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "job_id=$(gh api repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs --jq '.jobs[0].id')" >> "$GITHUB_ENV"
+          echo "$GITHUB_SHA" > "$RUNNER_TEMP/revision"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: check-${{ env.job_id }}
+          path: ${{ runner.temp }}/revision
+          retention-days: 1
       - run: npm ci
       - run: npm run build
       - run: npm test
+        id: tests
+        continue-on-error: true
       - run: npx playwright install --with-deps chromium
-      - run: npm run check:mechanics && npm run check:feel && npm run check:input
+      - name: Browser checks
         env:
           BUILT: '1'
+        run: |
+          status=0
+          for suite in mechanics feel input; do npm run check:$suite || status=1; done
+          exit "$status"
+      - run: test '${{ steps.tests.outcome }}' = success

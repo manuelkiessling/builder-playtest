@@ -60,6 +60,8 @@ export function machineView(root, blocks, mode, initial, skin) {
       light,
       jet,
       contact,
+      baseY:o.position.y,
+      ...Object.fromEntries(["output","opposite","pinion","coil","piston","padA","padB"].map(name=>[name,o.getObjectByName(name)])),
       spindle: o.getObjectByName("spindle"),
       knuckle: o.getObjectByName("knuckle"),
       hinge: o.getObjectByName("hinge"),
@@ -76,6 +78,22 @@ export function machineView(root, blocks, mode, initial, skin) {
           o.getObjectByName("axle").rotation.x += spin * dt;
       }
       const drive = nodes[i];
+      const {extension=0,rpmPorts,drive:command}=supply.modules[i];
+      if(kind==="wheel")o.position.y=drive.baseY-extension;
+      if(drive.coil){
+        drive.coil.scale.y=1+extension/0.68;
+        drive.piston.position.y=-extension;
+      }
+      if(drive.padA){
+        drive.padA.position.x=0.1-0.025*(command||0);
+        drive.padB.position.x=-drive.padA.position.x;
+      }
+      if(rpmPorts &&drive.opposite){
+        const scale=dt*Math.PI/30*(blocks[i].dir>=2?-1:1);
+        drive.output.rotation.x+=rpmPorts[0]*scale;
+        drive.opposite.rotation.x+=rpmPorts[1]*scale;
+        if(drive.pinion)drive.pinion.rotation.z-=rpmPorts[2]*scale*(blocks[i].dir%2?-1:1);
+      }
       if (drive.spindle)
         drive.spindle.rotation.x +=
           (omega ?? 0) * dt * (blocks[i].dir >= 2 ? -1 : 1);
@@ -109,8 +127,8 @@ export function machineView(root, blocks, mode, initial, skin) {
       }
     });
     const [dx, dy, dz] = s.offset ?? [0, 0, 0];
-    root.position.set(s.x + dx, ground + s.y + dy, s.z + dz);
-    root.rotation.set(-(s.pitch ?? 0), s.angle, s.roll ?? 0, "YXZ");
+    root.position.set(s.x + dx, ground + s.y + dy+(s.ride||0), s.z + dz);
+    root.rotation.set(-(s.pitch ?? 0)-(s.tiltZ||0), s.angle, (s.roll ?? 0)+(s.tiltX||0), "YXZ");
   }
   function snap(index, invalidate) {
     const o = nodes[index].o,

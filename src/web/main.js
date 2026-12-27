@@ -101,16 +101,23 @@ const example = Object.hasOwn(labs, labId) ? labs[labId] : null;
 const template = example
   ? { goal: 3, stock: [40, 40, 40], won: [], blocks: example.build() }
   : undefined;
-const saveKey = example ? "technik-1-" + labId : "werkfeld2";
+const previousFlight=labId==="flug" && query.get("stand")==="1";
+const saveKey = !example?"werkfeld2":labId==="flug"&&!previousFlight?"technik-2-flug":"technik-1-"+labId;
+const legacyFlight=labId==="flug"&&!previousFlight&&load("technik-1-flug");
 const shop = createWorkshop(load(saveKey) ?? template);
-let page = example ? 1 : 0;
+const trays=[
+  {name:"Basics",start:0,count:7},
+  {name:"Engineering",start:7,count:6},
+  {name:"Chassis",start:13,count:4},
+];
+let page=labId==="fahrwerk"?2:example?1:0;
 function labLinks() {
   return (
     '<div class="labs">' +
-    [["", "Eigener Bau"], ...Object.entries(labs).map(([k, v]) => [k, v.label])]
+    [["", "My build"], ...Object.entries(labs).map(([k, v]) => [k, v.label])]
       .map(([key, title]) => {
         const url = new URL(location.href);
-        url.searchParams.delete("studie");
+        url.searchParams.delete("studie");url.searchParams.delete("stand");
         if (key) url.searchParams.set("labor", key);
         else url.searchParams.delete("labor");
         return (
@@ -124,7 +131,7 @@ function labLinks() {
         );
       })
       .join("") +
-    "</div>"
+    "</div>"+(legacyFlight?'<a class="previousFlight" href="?skin='+skin.id+'&labor=flug&stand=1">Open previous flight build</a>':"")
   );
 }
 const build = construction(shop);
@@ -178,7 +185,7 @@ dialog.addEventListener("keydown", (e) => {
 });
 function modal(title, body, actions = []) {
   dialog.innerHTML = "<small>Werkfeld</small><h2>" + title + "</h2>" + body;
-  for (let [name, fn] of [...actions, ["Schließen", () => {}]]) {
+  for (let [name, fn] of [...actions, ["Close", () => {}]]) {
     let b = document.createElement("button");
     b.innerHTML = name;
     b.onclick = () => {
@@ -191,8 +198,8 @@ function modal(title, body, actions = []) {
 }
 function choose() {
   modal(
-    "Bauziel wählen",
-    "<p>Der Plan empfiehlt Teile. Du kannst jedes Ziel auch anders lösen.</p>",
+    "Choose a goal",
+    "<p>The parts list is a suggestion. You can reach each goal in your own way.</p>",
     goals.map((g, i) => [
       g.name + (state.won.includes(i) ? " ✓" : "") + " · " + g.hint,
       () => {
@@ -205,34 +212,34 @@ function choose() {
 const key = (id) => "<kbd>" + shortcut("workshop", id) + "</kbd>";
 function help() {
   const rows = [
-    ["T", "Basis und Technik wechseln"],
-    ["1 – 7", "Modul aufnehmen"],
-    ["Ziehen", "Teil versetzen · Loslassen baut ein"],
-    ["R / ⇧ R", "Am Zeiger drehen / zurückdrehen"],
-    ["Mausrad", "Beim Ziehen drehen · sonst zoomen"],
-    ["⇧ + Mausrad", "In der Vorschau oder am Zeiger drehen"],
-    ["G / Q", "Versetzen / gleiches Modul aufnehmen"],
-    ["⇧ + Klick", "Weiteres Exemplar bauen"],
-    ["⇧ + P", "Serie ein- oder ausschalten"],
-    ["Entf", "Ausbauen und Kosten zurückerhalten"],
-    ["Esc / Rechtsklick", "Abbrechen"],
-    ["Strg oder ⌘ + Z", "Rückgängig · mit ⇧ wiederholen"],
-    ["Alt + Ziehen", "Kamera auch über Bauteilen drehen"],
-    ["Mittlere / rechte Taste", "Ansicht verschieben"],
-    ["F / C", "Teil fokussieren / Ansicht zurücksetzen"],
-    ["B / Leertaste", "Bauziel / Schnelltest"],
-    ["Tab / Enter", "Cockpit / in die Welt"],
+    ["T", "Cycle through parts trays"],
+    ["1 – 7", "Pick up a part"],
+    ["Drag", "Move a part · Release to attach"],
+    ["R / ⇧ R", "Rotate under the pointer / reverse"],
+    ["Scroll", "Rotate while dragging · Zoom otherwise"],
+    ["⇧ + Scroll", "Rotate the preview or hovered part"],
+    ["G / Q", "Move / pick matching part"],
+    ["⇧ + Click", "Place another copy"],
+    ["⇧ + P", "Toggle repeat placement"],
+    ["Del", "Remove and refund materials"],
+    ["Esc / Right-click", "Cancel"],
+    ["Ctrl or ⌘ + Z", "Undo · Add ⇧ to redo"],
+    ["Alt + Drag", "Orbit even over parts"],
+    ["Middle / right mouse button", "Pan view"],
+    ["F / C", "Focus part / Reset view"],
+    ["B / Space", "Goal / Quick test"],
+    ["Tab / Enter", "Cockpit / enter world"],
   ];
   modal(
-    "Bedienung",
-    '<p>Für die erste Fahrt Schrott, Kupfererz und Kautschuk sammeln. An jedes Ende ein Rad setzen, auf den Akku einen Sitz. Pfeile zeigen die Richtung.</p><p><b>Technik</b> · Motor, Wellen und Räder nebeneinander mit parallelen Pfeilen einbauen. Lenkmodule direkt neben die Räder setzen. Für Auftrieb Düsen und Tragflächen nach vorn richten, die Klappen hinten an die Flächen stecken. Ein Klick zeigt gekoppelte Teile. Antrieb und Flug sind getrennt gespeicherte Bauplätze.</p><div class="keyList">' +
+    "Controls",
+    '<p>Collect scrap metal, copper ore and rubber. Add a wheel at each end of the starter frame and a seat above the battery.</p><p><b>Drive</b> · Connect the motor, shafts and wheels side by side with parallel arrows. Fit steering hubs beside the wheels.</p><p><b>Chassis</b> · Follow the gearbox arrow from input to output. Feed the differential from behind. Fit brakes on shafts and suspension above wheels. Wire a selector to the gearbox and a momentary switch to the brakes.</p><p><b>Flight</b> · Point thrusters and wings forward. Place control surfaces behind the wings. Add free-rolling wheels to keep the frame off the runway.</p><p>Click a part to highlight connected mechanisms. Each lab saves separately.</p><div class="keyList">' +
       rows
         .map(
           ([keys, label]) =>
             "<kbd>" + keys + "</kbd><span>" + label + "</span>",
         )
         .join("") +
-      "</div><p>Beim Bauen zählt zuerst das Teil in der Hand, dann das unter der Maus, sonst die Auswahl. Ein Teil lässt sich auch anklicken und über die Werkzeugleiste bearbeiten.</p><p><b>Touch</b> · Teil antippen, „Versetzen“ wählen und Anschluss antippen. Ein Finger dreht die Ansicht. Zwei Finger verschieben und zoomen.</p><p><b>Cockpit</b> · Umschalt und Ziehen markiert. Enter verbindet. Mit + und − die Stärke ändern. Strg/⌘ + I kehrt die Wirkung um. F2 benennt um. Belegte Taste drücken zum Testen, Esc zurück, Strg/⌘ + S speichert.</p>",
+      "</div><p>Commands act on the part in your hand, then the part under the pointer, then the selection. Click a part for more tools.</p><p><b>Touch</b> · Tap a part, choose Move and tap an attachment point. Drag to orbit. Use two fingers to pan and pinch to zoom.</p><p><b>Cockpit</b> · Shift-drag to select. Enter connects the selection. Use + or − to adjust gain, Ctrl/⌘ + I to invert and F2 to rename. Press a bound key to test, Esc to return and Ctrl/⌘ + S to save.</p>",
   );
 }
 $("#audio").innerHTML = icon(Volume2);
@@ -248,11 +255,11 @@ $("#home").innerHTML = icon(Scan);
 $("#reset").innerHTML = icon(RotateCcw);
 $("#reset").onclick = () =>
   modal(
-    "Neu beginnen?",
-    "<p>Der Aufbau und die Vorräte werden zurückgesetzt.</p>",
+    "Start over?",
+    "<p>This resets your build and supplies.</p>",
     [
       [
-        "Neu beginnen",
+        "Start over",
         () => {
           shop.reset(template);
           cancel();
@@ -275,7 +282,7 @@ function collect(i) {
   sound(1020);
   badges[i].animate([{ scale: "1" }, { scale: "1.12" }, { scale: "1" }], 250);
   notify(
-    raw[i] + " → +" + harvest + " " + ["Platten", "Leitungen", "Dichtungen"][i],
+    raw[i] + " → +" + harvest + " " + ["Plates", "Wires", "Seals"][i],
   );
   update();
 }
@@ -283,10 +290,10 @@ function shortage(id) {
   return missingFor(state.stock, id);
 }
 const problems = {
-  support: "Dieses Teil hält den Aufbau zusammen.",
-  seat: "Ein Steuersitz ist bereits montiert.",
-  stock: "Sammle zuerst die markierten Rohstoffe.",
-  socket: "Kein freier Anschluss.",
+  support: "Removing this part would split the build.",
+  seat: "A pilot seat is already installed.",
+  stock: "Collect the highlighted resources first.",
+  socket: "No free attachment point.",
 };
 function change(issue, tone = 560) {
   if (issue) {
@@ -353,7 +360,7 @@ function update() {
         (b.onclick = () => {
           if (!sim) {
             home();
-            notify(raw[i] + " sammeln → " + base[i]);
+            notify( "Collect " + raw[i] + " → " + base[i]);
             badges[i].animate(
               [{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }],
               { duration: 500, iterations: 3 },
@@ -362,7 +369,7 @@ function update() {
         }),
     );
   $("#plan").innerHTML =
-    '<div class="row"><small>Bauziel ' +
+    '<div class="row"><small>Goal ' +
     (won.includes(goal) ? "✓" : "") +
     "</small></div><button>" +
     g.name +
@@ -370,12 +377,12 @@ function update() {
     "</button><p>" +
     (example && goal === 3
       ? example.label +
-        " · Tab zum Testen" +
+        " · Tab to test" +
         (seatOf(blocks)?.board ? "" : " · " + example.hint)
       : g.hint) +
     '</p><div class="details">' +
     (missing.length
-      ? "<hr><small>Vorschlag</small><p>" +
+      ? "<hr><small>Suggested parts</small><p>" +
         [...new Set(missing)]
           .map(
             (id) =>
@@ -384,10 +391,10 @@ function update() {
           .join(" + ") +
         "</p>" +
         (deficit.some(Boolean)
-          ? '<div class="row"><span class="muted">Fehlt</span>' +
+          ? '<div class="row"><span class="muted">Missing</span>' +
             chip(deficit) +
             "</div>"
-          : "<b>Alles vorhanden</b>")
+          : "<b>All parts ready</b>")
       : '<hr><div class="row">' +
         icon(Zap) +
         " " +
@@ -401,12 +408,12 @@ function update() {
   if (blocks.some((b) => blocked(blocks, b)))
     $("#plan").insertAdjacentHTML(
       "beforeend",
-      '<p class="warn">Ausgang blockiert · Modul drehen</p>',
+      '<p class="warn">Blocked · Rotate the part</p>',
     );
   else if (s.load > s.power)
     $("#plan").insertAdjacentHTML(
       "beforeend",
-      '<p class="warn">Strom reicht für ' + Math.round(s.rate * 100) + " %</p>",
+      '<p class="warn">Available power ' + Math.round(s.rate * 100) + "%</p>",
     );
   $("#plan").insertAdjacentHTML(
     "beforeend",
@@ -415,9 +422,9 @@ function update() {
   input.bind($("#plan button"), "goal");
   badges.forEach((b, i) => b.classList.toggle("needed", need[i] > 0));
   $("#shelf").innerHTML =
-    "<span>T</span>" + icon(Layers) + (page ? "Basis" : "Technik");
+    "<span>T</span>" + icon(Layers) + trays[(page+1)%trays.length].name;
   document.querySelectorAll("nav [data-part]").forEach((b, i) => {
-    b.hidden = Math.floor(i / 7) !== page;
+    b.hidden=i<trays[page].start||i>=trays[page].start+trays[page].count;
     b.className =
       (i === selected ? "active " : "") +
       (shortage(i).some(Boolean) ? "low" : "");
@@ -430,25 +437,25 @@ function update() {
   const hint =
     id < 0
       ? deficit.some(Boolean)
-        ? "Rohstoffe sammeln"
-        : "Modul wählen"
+        ? "Collect resources"
+        : "Choose a part"
       : edit >= 0
-        ? "Ziehen zum Versetzen"
+        ? "Drag to move"
         : moving >= 0
-          ? "Neuen Anschluss wählen"
-          : "Anschluss wählen";
+          ? "Choose a new attachment point"
+          : "Choose an attachment point";
   context.innerHTML =
     id < 0
       ? icon(Move3d) +
         hint +
-        '<span class="desktopHints"><kbd>1–7</kbd> Bauen · Teil ziehen · ' +
+        '<span class="desktopHints"><kbd>1–'+trays[page].count+'</kbd> Build · Drag to move · ' +
         key("help") +
-        " Hilfe</span>"
+        " Help</span>"
       : "<b>" +
         parts[id].name +
         "</b>" +
         (edit < 0 && need.some(Boolean)
-          ? "Fehlt " + chip(need)
+          ? "Missing " + chip(need)
           : '<span class="contextTip">' + hint + "</span>");
   function tool(id, cmd, symbol, label = "", arg) {
     const button = document.createElement("button");
@@ -474,20 +481,20 @@ function update() {
       );
     }
     if (edit >= 0) {
-      tool("move", "move", Move3d, "Versetzen", edit);
+      tool("move", "move", Move3d, "Move", edit);
       if (!parts[id].seat) tool("copy", "copy", Copy, "", edit);
       tool("focusPart", "focus", Focus, "", edit);
       tool("remove", "remove", Trash2, "", edit);
     } else if (moving < 0 && !parts[id].seat) {
-      const again = tool("repeat", "repeat", Repeat2, "Serie");
+      const again = tool("repeat", "repeat", Repeat2, "Repeat");
       again.setAttribute("aria-pressed", String(repeat));
-      again.title = "Mehrfach platzieren · alternativ Umschalt halten";
+      again.title = "Repeat placement or hold Shift";
     }
     tool("cancel", "cancel", X);
   }
   $("#test").innerHTML = sim
-    ? icon(Square) + " Stopp"
-    : icon(Play) + " Schnelltest";
+    ? icon(Square) + " Stop"
+    : icon(Play) + " Quick test";
   $("#deploy").hidden = $("#cockpit").hidden = !!sim;
   if (edit >= 0 && parts[id].seat) {
     let wiring = document.createElement("button");
@@ -533,13 +540,13 @@ function paint(point, hit, carrying) {
     hit.index === undefined ? "" : parts[state.blocks[hit.index].id].name;
   const text = result
     ? {
-        ready: carrying ? "Loslassen zum Einbauen" : "Klick zum Einbauen",
-        stock: "Material fehlt",
-        blocked: "Ausgang blockiert",
+        ready: carrying ? "Release to attach" : "Click to attach",
+        stock: "Missing materials",
+        blocked: "Blocked",
         ...issues,
       }[result]
     : carrying
-      ? "Zum Anschluss ziehen"
+      ? "Drag to an attachment point"
       : selected < 0
         ? name
         : "";
@@ -566,11 +573,12 @@ const input = workshopInput({
   actions: {
     palette: select,
     hotkey(i) {
-      const id = page * 7 + i;
+      if(i>=trays[page].count)return;
+      const id = trays[page].start+i;
       if (parts[id]) select(id);
     },
     shelf() {
-      page = 1 - page;
+      page=(page+1)%trays.length;
       update();
     },
     collect,
@@ -631,7 +639,7 @@ parts.forEach((p, i) => {
   const b = document.createElement("button");
   b.innerHTML =
     "<span>" +
-    ((i % 7) + 1) +
+    (i>=13?i-12:1+i%7) +
     '</span><img draggable="false" src="' +
     thumbs[i] +
     '">' +
@@ -692,34 +700,34 @@ function finish() {
   update();
   const fault = s.modules.find((m) => m.issue);
   let tip = state.blocks.some((b) => blocked(state.blocks, b))
-    ? "Ein anderes Modul verdeckt einen Ausgang. Drehe oder versetze das rot markierte Teil."
+    ? "Another part blocks the output. Rotate or move the part highlighted in red."
     : fault
       ? issues[fault.issue]
       : rate < 1
-        ? "Die Verbraucher erhalten nur " +
+        ? "Power supply limited to " +
           Math.round(rate * 100) +
-          " % Leistung. Ein weiterer Akku hilft."
+          " %. Add another battery."
         : s.offCenter
-          ? "Die Kraft greift seitlich an. Verteile den Schub gleichmäßig um den Schwerpunkt."
+          ? "Thrust is off-center. Balance it around the center of mass."
           : win
-            ? "Probiere das nächste Ziel mit deinem bestehenden Aufbau."
+            ? "Try another goal with this build."
             : seatOf(state.blocks)
-              ? "Teste die Steuerung mit Tab im Cockpit. Im Schnelltest stehen Lenkung und Klappen auf neutral."
-              : "Prüfe die Pfeile, das Gewicht und den Bodenkontakt.";
+              ? "Press Tab to test the controls. Quick test leaves steering and control surfaces in neutral."
+              : "Check the arrows, weight and ground contact.";
   modal(
-    win ? "Ziel erreicht!" : "Test beendet",
+    win ? "Goal reached!" : "Test complete",
     "<p>" +
       s.range.toFixed(1) +
-      " m Strecke · " +
+      " m from start · " +
       s.height.toFixed(1) +
-      " m Höhe · " +
+      " m peak altitude · " +
       s.light.toFixed(1) +
-      " Lichtleistung</p><p>" +
+      " full-power lights</p><p>" +
       tip +
       "</p>",
     [
-      ...(seatOf(state.blocks) ? [["Im Cockpit testen", openCockpit]] : []),
-      ["Bauziel wählen", choose],
+      ...(seatOf(state.blocks) ? [["Test in cockpit", openCockpit]] : []),
+      ["Choose a goal", choose],
     ],
   );
 }
@@ -787,7 +795,7 @@ function enter(blocks, borrowed) {
       shop.reward(i);
       save();
       sound(1100);
-      notify("+" + salvage + " × " + base[i] + " für die Werkbank");
+      notify("+" + salvage + " × " + base[i] + " for the workshop");
     },
     exit() {
       resolution.lastElementChild.hidden = false;
@@ -808,18 +816,18 @@ function launch() {
   let status;
   if (issue === "noSeat") {
     status =
-      "Dein Aufbau braucht einen Steuersitz. Setze ihn auf einen freien Anschluss, etwa auf den Akku. Lass darüber Platz.";
-    choices.push(["Steuersitz wählen", () => select(6)]);
+      "Add a pilot seat to an open attachment point, such as the top of the battery. Leave space above it.";
+    choices.push(["Select pilot seat", () => select(6)]);
   } else if (issue === "noHeadroom") {
-    status = "Der Steuersitz ist verdeckt. Versetze das Modul direkt darüber.";
+    status = "The pilot seat is blocked. Move the part directly above it.";
   } else {
     status = b.some(active)
-      ? "Die Belegung folgt zunächst deiner Anordnung. Du kannst sie jederzeit im Cockpit ändern."
-      : "Der Sitz ist bereit. Für Bewegung oder Licht fehlen noch aktive Module.";
+      ? "The initial controls follow your layout. Change them in the cockpit editor."
+      : "The seat is ready. Add powered parts for motion or lighting.";
     choices.push(
-      ["Mit meinem Aufbau starten", () => enter(b, false)],
+      ["Use my build", () => enter(b, false)],
       [
-        "Cockpit bauen",
+        "Edit cockpit",
         () =>
           configure(
             b,
@@ -834,14 +842,14 @@ function launch() {
     );
   }
   choices.push(
-    ["Leihaufbau ausprobieren", () => enter(demo, true)],
-    ["Rotorlabor · 17 Rotoren", openLab],
+    ["Try a loaner", () => enter(demo, true)],
+    ["Rotor lab · 17 rotors", openLab],
   );
   modal(
-    "Küstenstraße",
+    "Coast road",
     "<p>" +
       status +
-      "</p><p><b>E</b> einsteigen und aussteigen · <b>C</b> Sicht wechseln · Blick durch Ziehen drehen. Auf dem Handy die eingeblendeten Tasten nutzen. Im Cockpit verbindest du Instrumente mit Modulen.</p><p>Folge dem Pfeil und sammle an den gelben Stationen zu Fuß Material. Der Leihaufbau lässt deinen Entwurf unverändert.</p>",
+      "</p><p><b>E</b> get in or out · <b>C</b> change view · Drag to look around. On touchscreens, use the on-screen controls. Connect controls to parts in the cockpit editor.</p><p>Follow the arrow and collect supplies on foot at yellow markers. Using a loaner keeps your build intact.</p>",
     choices,
   );
 }
@@ -860,11 +868,11 @@ function loop(t) {
     display.present(s, dt);
     $("#readout").textContent =
       s.range.toFixed(1) +
-      " m Strecke · " +
+      " m from start · " +
       s.height.toFixed(1) +
-      " m Höhe · " +
+      " m peak altitude · " +
       Math.round(s.rate * 100) +
-      " % Strom";
+      " % power";
 
     if (s.done) finish();
   }
@@ -893,7 +901,7 @@ function loop(t) {
   });
 }
 update();
-if (retry) notify("Werft nach Startabbruch mit 270p geladen.");
+if (retry) notify("Shipyard restarted at 270p after an interrupted launch.");
 requestAnimationFrame(loop);
 
 if (new URL(location.href).searchParams.get("labor") === "rotoren")

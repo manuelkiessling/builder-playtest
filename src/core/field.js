@@ -19,7 +19,7 @@ export function createField(blocks, map, names) {
   const { stations, height, bounds, obstacles } = map;
   const seat = seatOf(blocks),
     heading = (seat.dir * Math.PI) / 2;
-  const s = motion(-heading);
+  let s = motion(-heading);
   const actor = { x: 0, y: 0, z: 0, yaw: 0, seated: false, walking: false };
   const size = Math.max(2, ...blocks.map((b) => Math.hypot(...b.pos)));
   const rig = mechanisms(blocks);
@@ -38,7 +38,7 @@ export function createField(blocks, map, names) {
     const p = transform(axes, [x, y + 0.5, z]);
     return {
       x: p[0] + s.x + s.offset[0],
-      y: p[1] + s.y + s.offset[1] - 0.5,
+      y: p[1] + s.y + (s.ride||0) + s.offset[1] - 0.5,
       z: p[2] + s.z + s.offset[2],
     };
   }
@@ -98,7 +98,7 @@ export function createField(blocks, map, names) {
     return false;
   }
   function recover() {
-    Object.assign(s, motion(-heading));
+    s=motion(-heading);
     s.offset = originOffset(s, rig.center);
     dismount();
     supply = outputs(blocks, ctrl.signals, s, rig);

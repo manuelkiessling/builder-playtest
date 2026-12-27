@@ -109,3 +109,20 @@ export function relativeToSeat(b, seat) {
   const [fx, , fz] = dirs[seat.dir];
   return { left: x * fz - z * fx, front: x * fx + z * fz, up };
 }
+
+export function stoppingTest(blocks,board,throttle,brake){
+  const bench=testBench(blocks,board);
+  bench.input.key(throttle,true);
+  let frame;
+  for(let i=0;i<180;i++)frame=bench.advance(1/60);
+  const entry=frame.speed;
+  bench.input.key(throttle,false);
+  bench.input.key(brake,true);
+  let distance=0,ticks=0;
+  while(frame.speed>0.1&&ticks<360){
+    const {x,z}=frame.motion;
+    frame=bench.advance(1/60); ticks++;
+    distance+=Math.hypot(frame.motion.x-x,frame.motion.z-z);
+  }
+  return {entry,distance,seconds:ticks/60,stopped:entry>0.1&&frame.speed<=0.1};
+}

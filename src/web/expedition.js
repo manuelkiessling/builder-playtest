@@ -50,7 +50,7 @@ export function expedition({
   const panel = $("#field");
   document.body.classList.add("out");
   panel.innerHTML =
-    '<div class="fieldTop"><button id="return">← Werkbank</button><div id="mission"></div><button id="fieldSkin" class="skin"></button><button id="wire">Cockpit</button><button id="view">Sicht</button></div><div id="marker"></div><div id="telemetry"></div><div id="driveKeys"></div><div class="rideDeck"></div><button id="page" hidden></button><button id="interact"></button><button id="recover">Zurücksetzen</button>';
+    '<div class="fieldTop"><button id="return">← Workshop</button><div id="mission"></div><button id="fieldSkin" class="skin"></button><button id="wire">Cockpit</button><button id="view">View</button></div><div id="marker"></div><div id="telemetry"></div><div id="driveKeys"></div><div class="rideDeck"></div><button id="page" hidden></button><button id="interact"></button><button id="recover">Reset</button>';
   const keysDown = () => {
     pressed = {};
     touch = {};
@@ -97,7 +97,7 @@ export function expedition({
     if (!pages.includes(page)) page = pages[0] ?? 0;
     $("#page").hidden = !seated || pages.length <= 1;
     $("#page").textContent =
-      "Pult " + (pages.indexOf(page) + 1) + " / " + pages.length + " ›";
+      "Panel " + (pages.indexOf(page) + 1) + " / " + pages.length + " ›";
     $("#page").onclick = () => {
       for (const c of board) ctrl.release(c);
       grips.clear();
@@ -273,7 +273,7 @@ export function expedition({
       visited,
       collision,
     } = view;
-    const name = t && ["Sägewerk", "Funkmast", "Hafen"][t.resource];
+    const name = t && ["Sawmill", "Radio tower", "Harbor"][t.resource];
 
     const physical = first && seated && innerWidth >= 860;
     $(".rideDeck").hidden = physical;
@@ -288,23 +288,23 @@ export function expedition({
       mission.lastElementChild.textContent =
         name + " · " + Math.round(stationDistance) + " m";
     } else {
-      $("#mission").textContent = "Alle Vorräte geborgen";
+      $("#mission").textContent = "All supplies collected";
     }
     const actions = {
-      enter: "Einsteigen",
-      exit: "Aussteigen",
-      collect: "Bergen +" + salvage,
-      land: "Erst landen",
-      stop: "Erst anhalten",
-      approach: "Zum Sitz · " + Math.round(seatDistance) + " m",
+      enter: "Get in",
+      exit: "Get out",
+      collect: "Collect +" + salvage,
+      land: "Land first",
+      stop: "Stop first",
+      approach: "Seat · " + Math.round(seatDistance) + " m",
     };
     const sign = $("#marker");
     sign.textContent = visible
       ? mark
-        ? "Steuersitz"
+        ? "Pilot seat"
         : view.action === "collect"
-          ? "Material aufnehmen"
-          : name + " · zu Fuß bergen"
+          ? "Collect supplies"
+          : name + " · collect on foot"
       : "";
     if (visible) {
       sign.style.left = x * 100 + "%";
@@ -316,7 +316,7 @@ export function expedition({
     );
     const attitude = seated ? measures(s, true) : "";
     $("#telemetry").textContent =
-      (loan ? "Leihaufbau · " : "") +
+      (loan ? "Loaner · " : "") +
       (seated
         ? Math.round(speed * 3.6) +
           " km/h · " +
@@ -327,12 +327,12 @@ export function expedition({
           power +
           " kW" +
           (attitude ? " · " + attitude : "")
-        : "Zu Fuß · Blick ziehen") +
+        : "On foot · Drag to look around") +
       " · " +
       visited +
       "/" +
       coastMap.stations.length +
-      (collision ? " · Hindernis" : "");
+      (collision ? " · Obstacle" : "");
   }
   return { frame };
 }

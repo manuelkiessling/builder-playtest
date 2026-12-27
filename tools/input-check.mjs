@@ -152,7 +152,7 @@ async function check(browser, touch) {
     await page.mouse.move(...right);
     await press("f");
     await page.mouse.move(w / 2, h / 2);
-    assert.match(await get("#partCue").textContent(), /Rad/);
+    assert.match(await get("#partCue").textContent(), /Wheel/);
     await press("c");
     await page.mouse.move(400, 270);
     await page.keyboard.down("Alt");
@@ -191,7 +191,7 @@ async function check(browser, touch) {
     await press("Escape");
     await get("dialog[open]").waitFor({ state: "hidden" });
     await press("Enter");
-    await page.getByText("Leihaufbau ausprobieren", { exact: true }).click();
+    await page.getByText("Try a loaner", { exact: true }).click();
     await get("#telemetry:not(:empty)").waitFor();
     await press("Tab");
     await get(".builder[open]").waitFor();
