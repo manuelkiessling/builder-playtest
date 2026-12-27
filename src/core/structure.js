@@ -1,4 +1,4 @@
-import {specFor,portNeighbor} from "./assembly.js";
+import { specFor, portNeighbor } from "./assembly.js";
 import { parts } from "./catalog.js";
 export { parts, goals } from "./catalog.js";
 export const dirs = [
@@ -41,10 +41,13 @@ export function shopping(goal, blocks, stock) {
 export function blocked(blocks, b) {
   const { clearance } = parts[b.id];
   if (!clearance) return false;
- if(b.m){
- const dir=clearance==="above"?[0,1,0]:dirs[b.dir].map(v=>clearance==="back"?-v:v);
- return portNeighbor(blocks,b,dir)!==undefined;
- }
+  if (b.m) {
+    const dir =
+      clearance === "above"
+        ? [0, 1, 0]
+        : dirs[b.dir].map((v) => (clearance === "back" ? -v : v));
+    return portNeighbor(blocks, b, dir) !== undefined;
+  }
   if (clearance === "above")
     return blocks.some((other) => same(other.pos, add(b.pos, [0, 1, 0])));
 
@@ -71,7 +74,7 @@ export function stats(blocks, signals) {
     load = 0,
     center = [0, 0, 0];
   for (let b of blocks) {
-    let p=specFor(b);
+    let p = specFor(b);
     mass += p.mass;
     power += p.power || 0;
     load += (p.load || 0) * Math.abs(demandFor(b, signals));
