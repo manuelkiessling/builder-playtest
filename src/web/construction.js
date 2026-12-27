@@ -115,9 +115,7 @@ export function construction(shop) {
     inspect,
     take,
     move,
-    anchor(index) {
-      if (hand.selected >= 0) hand.anchor = index;
-    },
+    anchor(index){if(hand.selected>=0)hand.anchor=index;},
     copy,
     turn,
     remove,

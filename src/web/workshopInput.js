@@ -20,6 +20,9 @@ export function workshopInput({
   const pick = (e) => (e && onStage(e) ? display.pick(e) : {});
   function refresh() {
     if (enabled() !== "workshop") return;
+    if(point&&!gesture&&document.elementFromPoint(point.clientX,point.clientY)?.closest("#precision")){
+ paint(null,{},false);return;
+ }
     const hit = pick(point);
     const placing = hand().selected >= 0;
     display.hover(!placing ? hit.index : undefined);
@@ -93,17 +96,10 @@ export function workshopInput({
     }
   }
   canvas.addEventListener("pointerdown", (e) => start(e), true);
-  canvas.addEventListener("dblclick", (e) => {
-    if (
-      enabled() !== "workshop" ||
-      hand().selected >= 0 ||
-      e.altKey ||
-      e.button !== 0
-    )
-      return;
-    const index = pick(e).index;
-    if (index != null) actions.focus(index);
-  });
+ canvas.addEventListener("dblclick",e=>{
+ if(enabled()!=="workshop"||hand().selected>=0||e.altKey||e.button!==0)return;
+ const index=pick(e).index;if(index!=null)actions.focus(index);
+ });
   canvas.addEventListener("pointerleave", () => {
     if (!gesture && enabled() === "workshop") {
       point = null;

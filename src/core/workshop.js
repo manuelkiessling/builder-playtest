@@ -1,4 +1,4 @@
-import { kitDraft, fitsInterface } from "./guides.js";
+import {kitDraft, fitsInterface} from "./guides.js";
 import {
   branchKeys,
   resolveMounts,
@@ -105,14 +105,7 @@ export function createWorkshop(saved = initialBuild()) {
       if (moving < 0 && shortage(state.stock, id).some(Boolean)) return "stock";
       const { error, next } = mountDraft(blocks, id, dir, pos, moving, params);
       if (error) return error;
-      if (
-        !fitsInterface(
-          blocks.find((p) => p.m.key === pos.parent),
-          next[moving < 0 ? blocks.length : moving],
-          pos.face,
-        )
-      )
-        return "interface";
+      if(!fitsInterface(blocks.find(p=>p.m.key===pos.parent),next[moving<0?blocks.length:moving],pos.face))return "interface";
       remember();
       state.blocks = next;
       if (moving < 0)
@@ -153,14 +146,11 @@ export function createWorkshop(saved = initialBuild()) {
     return null;
   }
   return {
-    assemble(index, name) {
-      const draft = kitDraft(state, index, name);
-      if (draft.error) return draft.error;
-      remember();
-      state.blocks = draft.blocks;
-      state.stock = draft.stock;
-      return null;
-    },
+    assemble(index,name){
+ const draft=kitDraft(state,index,name);
+ if(draft.error)return draft.error;
+ remember();state.blocks=draft.blocks;state.stock=draft.stock;return null;
+ },
     tune(index, patch, pair = false, preview = false) {
       const blocks = structuredClone(state.blocks),
         b = blocks[index];

@@ -5,13 +5,7 @@ import { renderSize } from "./resolution.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { V, group, sites } from "./art.js";
 import { machineView } from "./machine.js";
-import {
-  parts,
-  dirs,
-  dimensions,
-  mountDraft,
-  branchKeys,
-} from "../core/index.js";
+import { parts, dirs, dimensions, mountDraft, branchKeys } from "../core/index.js";
 
 export function workshopView(
   host,
@@ -51,12 +45,8 @@ export function workshopView(
   controls.minPolarAngle = 0.12;
   controls.minZoom = 0.65;
   controls.maxZoom = 18;
-  let current = [],
-    transition,
-    locked = false,
-    localKey,
-    draftAt;
-  controls.addEventListener("start", () => (transition = null));
+  let current=[],transition,locked=false,localKey,draftAt;
+  controls.addEventListener("start",()=>transition=null);
   const owned = [];
   controls.enableDamping = true;
   controls.dampingFactor = 0.16;
@@ -94,61 +84,41 @@ export function workshopView(
     canvas.style.width = innerWidth + "px";
     canvas.style.height = innerHeight + "px";
   }
-  function bounds(scope) {
-    const box = new T.Box3();
-    for (const b of current) {
-      if (scope?.keys && !scope.keys.has(b.m.key)) continue;
-      const center = V(...b.pos);
-      center.y += skin.mountHeight ?? 0.54;
-      const size = V(...dimensions(b));
-      box.union(new T.Box3().setFromCenterAndSize(center, size));
-    }
-    const center = box.getCenter(V()),
-      extent = box.getSize(V());
-    const length = Math.max(extent.x, extent.z, extent.y);
-    const zoom = T.MathUtils.clamp(
-      Math.min(camera.right * 0.57, camera.top * 0.92) /
-        Math.max(length * 0.535, 0.35),
-      0.66,
-      scope?.detail != null ? 15 : scope?.branch != null ? 10 : 4,
-    );
-    return { center, zoom };
-  }
-  function home() {
-    transition = null;
-    controls.reset();
-    const { center, zoom } = bounds();
-    camera.zoom = zoom;
-    controls.target.copy(center);
-    camera.position.copy(center).add(V(17, 9, 21));
-    camera.updateProjectionMatrix();
-    controls.update();
-    dirty = true;
-  }
-  function frameScope(scope) {
-    const { center, zoom } = bounds(scope);
-    transition = {
-      center,
-      zoom,
-      start: performance.now(),
-      from: controls.target.clone(),
-      old: camera.zoom,
-    };
-    dirty = true;
-  }
-  function ease() {
-    if (!transition) return;
-    const { from, old, center, zoom, start } = transition;
-    const t = Math.min(1, (performance.now() - start) / 290),
-      k = t * t * (3 - 2 * t);
-    const delta = camera.position.clone().sub(controls.target);
-    controls.target.lerpVectors(from, center, k);
-    camera.position.copy(controls.target).add(delta);
-    camera.zoom = old * (zoom / old) ** k;
-    camera.updateProjectionMatrix();
-    if (t === 1) transition = null;
-    dirty = true;
-  }
+  function bounds(scope){
+ const box=new T.Box3();
+ for(const b of current){
+ if(scope?.keys&&!scope.keys.has(b.m.key))continue;
+ const center=V(...b.pos);center.y+=skin.mountHeight??.54;
+ const size=V(...dimensions(b));
+ box.union(new T.Box3().setFromCenterAndSize(center,size));
+ }
+ const center=box.getCenter(V()),extent=box.getSize(V());
+ const length=Math.max(extent.x,extent.z,extent.y);
+ const zoom=T.MathUtils.clamp(Math.min(camera.right*.57,camera.top*.92)/Math.max(length*.535,.35),.66,scope?.detail!=null?15:scope?.branch!=null?10:4);
+ return {center,zoom};
+ }
+ function home(){
+ transition=null;controls.reset();
+ const {center,zoom}=bounds();camera.zoom=zoom;
+ controls.target.copy(center);camera.position.copy(center).add(V(17,9,21));
+ camera.updateProjectionMatrix();controls.update();dirty=true;
+ }
+ function frameScope(scope){
+ const {center,zoom}=bounds(scope);
+ transition={center,zoom,start:performance.now(),from:controls.target.clone(),old:camera.zoom};
+ dirty=true;
+ }
+ function ease(){
+ if(!transition)return;
+ const {from,old,center,zoom,start}=transition;
+ const t=Math.min(1,(performance.now()-start)/290),k=t*t*(3-2*t);
+ const delta=camera.position.clone().sub(controls.target);
+ controls.target.lerpVectors(from,center,k);
+ camera.position.copy(controls.target).add(delta);
+ camera.zoom=old*(zoom/old)**k;camera.updateProjectionMatrix();
+ if(t===1)transition=null;
+ dirty=true;
+ }
   window.addEventListener("resize", () => {
     resize();
     dirty = true;
@@ -228,38 +198,23 @@ export function workshopView(
     opacity: 0.46,
     depthWrite: false,
   });
-  const previewGroup = new T.Group(),
-    previewOwned = [];
-  const kitMaterial = new T.MeshStandardMaterial({
-    color: 0x5cf5c5,
-    transparent: true,
-    opacity: 0.57,
-    depthWrite: false,
-    roughness: 0.5,
-  });
-  function kitPreview(added) {
-    for (const item of previewOwned.splice(0)) item.dispose();
-    previewGroup.clear();
-    previewGroup.removeFromParent();
-    dirty = true;
-    if (!added) return;
-    ghosts.add(previewGroup);
-    for (const b of added) {
-      const obj = precisionMesh(b, skin, previewOwned);
-      obj.traverse((n) => {
-        if (n.isMesh) {
-          n.material = kitMaterial;
-          n.castShadow = false;
-        }
-      });
-      obj.position.set(...b.pos);
-      obj.position.y += skin.mountHeight ?? 0.54;
-      obj.quaternion.setFromUnitVectors(V(0, 0, 1), V(...dirs[b.dir]));
-      if (b.dir === 2) obj.rotation.set(0, Math.PI, 0);
-      previewGroup.add(obj);
-    }
-  }
-  let previewObj;
+  const previewGroup=new T.Group(),previewOwned=[];
+ const kitMaterial=new T.MeshStandardMaterial({color:0x5cf5c5,transparent:true,opacity:.57,depthWrite:false,roughness:.5});
+ function kitPreview(added){
+ for(const item of previewOwned.splice(0))item.dispose();
+ previewGroup.clear();previewGroup.removeFromParent();dirty=true;
+ if(!added)return;
+ ghosts.add(previewGroup);
+ for(const b of added){
+ const obj=precisionMesh(b,skin,previewOwned);
+ obj.traverse(n=>{if(n.isMesh){n.material=kitMaterial;n.castShadow=false;}});
+ obj.position.set(...b.pos);obj.position.y+=skin.mountHeight??.54;
+ obj.quaternion.setFromUnitVectors(V(0,0,1),V(...dirs[b.dir]));
+ if(b.dir===2)obj.rotation.set(0,Math.PI,0);
+ previewGroup.add(obj);
+ }
+ }
+ let previewObj;
   let machine;
   function rebuild({
     blocks,
@@ -270,19 +225,12 @@ export function workshopView(
     dir,
     positions,
     cutaway,
-    params,
-    scope,
-    anchor,
+    params,scope,anchor,
   }) {
-    current = blocks;
-    locked = anchor >= 0;
-    localKey = undefined;
-    kitPreview();
-    if (!machine) home();
-    const movingKeys =
-      moving >= 0 ? branchKeys(blocks, blocks[moving].m.key) : new Set();
-    draftAt = (p) =>
-      p && mountDraft(blocks, selected, dir, p, moving, params).next;
+ current=blocks;locked=anchor>=0;localKey=undefined;kitPreview();
+ if(!machine)home();
+ const movingKeys=moving>=0?branchKeys(blocks,blocks[moving].m.key):new Set();
+ draftAt=p=>p&&mountDraft(blocks,selected,dir,p,moving,params).next;
     for (const item of owned.splice(0)) item.dispose();
     dirty = true;
     renderer.shadowMap.needsUpdate = true;
@@ -297,7 +245,7 @@ export function workshopView(
     blocks.forEach(({ id }, i) => {
       const o = machine.node(i);
       if (edit === i) o.add(highlight);
-      else if (edit >= 0 && !scope?.keys) {
+      else if (edit >= 0&&!scope?.keys) {
         const a = supply.modules[edit],
           b = supply.modules[i];
         if (
@@ -312,13 +260,12 @@ export function workshopView(
           o.add(line);
         }
       }
-      if (
-        movingKeys.has(blocks[i].m.key) ||
-        (scope?.keys && !scope.keys.has(blocks[i].m.key)) ||
-        (cutaway && parts[id].shell && i !== edit)
-      )
+      if (movingKeys.has(blocks[i].m.key)||(scope?.keys&&!scope.keys.has(blocks[i].m.key)) || (cutaway && parts[id].shell && i !== edit))
         o.visible = false;
-      if (parts[id].directions > 1 && i === edit && !parts[id].shell) {
+      if (
+        parts[id].directions > 1 &&
+        (i === edit && !parts[id].shell)
+      ) {
         const a = arrow.clone();
         a.position.set(0, 0.12, 0.17);
         if (parts[id].ratios) {
@@ -336,15 +283,14 @@ export function workshopView(
         const t = group(ghosts, ...p);
         t.position.y += skin.mountHeight ?? 0.54;
         t.add(dot.clone(), border.clone());
-        t.scale.setScalar(0.36);
-        t.visible = locked;
+        t.scale.setScalar(.36);t.visible=locked;
         targets.push({ p, t });
       }
-      previewObj = precisionMesh(
-        { id: selected, dir, m: blocks[moving]?.m ?? params ?? {} },
-        skin,
-        owned,
-      );
+      previewObj=precisionMesh(
+            { id: selected, dir, m: blocks[moving]?.m ?? params ?? {} },
+            skin,
+            owned,
+          );
       previewObj.traverse((m) => {
         if (m.isMesh) {
           m.material = translucent;
@@ -394,27 +340,16 @@ export function workshopView(
     return [((p.x + 1) * innerWidth) / 2, ((1 - p.y) * innerHeight) / 2];
   }
   function nearest(e) {
-    let best = 22,
-      j = -1,
-      near = 76,
-      key;
-    if (!locked) {
-      for (const { t, p } of targets) {
-        const [x, y] = screen(t.position),
-          d = Math.hypot(x - e.clientX, y - e.clientY);
-        if (d < near) {
-          near = d;
-          key = p.parent;
-        }
-      }
-      if (localKey !== key) {
-        localKey = key;
-        for (const { p, t } of targets) t.visible = key === p.parent;
-        dirty = true;
-      }
-    }
+    let best=22,j=-1,near=76,key;
+ if(!locked){
+ for(const {t,p} of targets){
+ const [x,y]=screen(t.position),d=Math.hypot(x-e.clientX,y-e.clientY);
+ if(d<near){near=d;key=p.parent;}
+ }
+ if(localKey!==key){localKey=key;for(const {p,t} of targets)t.visible=key===p.parent;dirty=true;}
+ }
     targets.forEach(({ t }, i) => {
-      if (!t.visible) return;
+      if(!t.visible)return;
       let [x, y] = screen(t.position),
         d = Math.hypot(x - e.clientX, y - e.clientY);
       if (d < best) {
@@ -429,15 +364,14 @@ export function workshopView(
     hover = i;
     dirty = true;
     previewObj.visible = i >= 0;
-    if (i >= 0) previewObj.position.copy(targets[i].t.position);
-    const next = draftAt(i >= 0 ? targets[i].p : null);
-    current.forEach((b, j) => {
-      const o = machine.node(j);
-      if (!o.visible) return;
-      o.position.set(...(next?.[j]?.pos ?? b.pos));
-      o.position.y += skin.mountHeight ?? 0.54;
-    });
-    renderer.shadowMap.needsUpdate = true;
+    if(i>=0)previewObj.position.copy(targets[i].t.position);
+ const next=draftAt(i>=0?targets[i].p:null);
+ current.forEach((b,j)=>{
+ const o=machine.node(j);
+ if(!o.visible)return;
+ o.position.set(...(next?.[j]?.pos??b.pos));o.position.y+=skin.mountHeight??.54;
+ });
+ renderer.shadowMap.needsUpdate=true;
   }
   const ray = new T.Raycaster();
 
@@ -472,8 +406,7 @@ export function workshopView(
   controls.addEventListener("change", () => (dirty = true));
   function draw() {
     if (borrowed) return;
-    ease();
-    controls.update();
+    ease();controls.update();
     if (!dirty) return;
     dirty = false;
     camera.updateMatrixWorld();
@@ -525,16 +458,9 @@ export function workshopView(
       controls.enabled = value;
     },
     hover: hoverPart,
-    frameScope,
-    kitPreview,
+    frameScope,kitPreview,
     showTarget(pos) {
-      showTarget(
-        pos
-          ? targets.findIndex(
-              (t) => t.p.parent === pos.parent && t.p.face === pos.face,
-            )
-          : -1,
-      );
+      showTarget(pos?targets.findIndex(t=>t.p.parent===pos.parent&&t.p.face===pos.face):-1);
     },
     previewStatus(reason) {
       const color =
