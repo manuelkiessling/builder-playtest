@@ -8,8 +8,8 @@ import { advanceDrive, frameTime, motion, outputs } from "./simulation.js";
 
 // Draft routes can be tuned during a run. Recreate the controller only
 // when instruments themselves change. No fuel, rewards or saved pose.
-export function testBench(blocks, board) {
-  const ctrl = controller(board, blocks);
+export function testBench(blocks, board, nodes) {
+  const ctrl = controller(board, blocks, nodes);
   let rig = mechanisms(blocks);
   const heading = (-seatOf(blocks).dir * Math.PI) / 2;
   function initial() {
@@ -27,6 +27,7 @@ export function testBench(blocks, board) {
     };
   }
   return {
+    logic: ctrl.logic,
     input: ctrl.input,
     snapshot,
     contribution: ctrl.contribution,
@@ -35,7 +36,7 @@ export function testBench(blocks, board) {
         module = frame.supply.modules[index],
         spec = specFor(b);
       const inputs = [];
-      for (const control of board) {
+      for (const control of ctrl.channels) {
         const routes = control.outputs.filter((route) => route.to === b.uid);
         if (routes.length)
           inputs.push({
@@ -74,7 +75,7 @@ export function testBench(blocks, board) {
     advance(seconds) {
       if (blocks.length !== rig.nodes.length) rig = mechanisms(blocks);
       const dt = frameTime(seconds),
-        signals = ctrl.advance(dt);
+        signals = ctrl.advance(dt, state);
       for (let i = 0; i < 4; i++)
         advanceDrive(blocks, rig, state, dt / 4, signals, true);
       return snapshot();
@@ -100,9 +101,9 @@ export function pulse(
   blocks,
   board,
   keys,
-  { preload = [], seconds = 0, takeoff = false } = {},
+  { preload = [], seconds = 0, takeoff = false, nodes } = {},
 ) {
-  const bench = testBench(blocks, board);
+  const bench = testBench(blocks, board, nodes);
   for (const key of preload) bench.input.key(key, true);
   let airborneAt;
   for (let tick = 0; tick < seconds * 60; tick++) {
@@ -123,8 +124,8 @@ export function relativeToSeat(b, seat) {
   return { left: x * fz - z * fx, front: x * fx + z * fz, up };
 }
 
-export function stoppingTest(blocks, board, throttle, brake) {
-  const bench = testBench(blocks, board);
+export function stoppingTest(blocks, board, throttle, brake, nodes) {
+  const bench = testBench(blocks, board, nodes);
   bench.input.key(throttle, true);
   let frame;
   for (let i = 0; i < 180; i++) frame = bench.advance(1 / 60);

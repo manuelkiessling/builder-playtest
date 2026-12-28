@@ -244,17 +244,19 @@ export function createWorkshop(saved = initialBuild()) {
         })
       )
         return false;
-      const board = seatOf(draft).board;
+      const { board, logic } = seatOf(draft);
+      const seat = seatOf(state.blocks);
       if (
         board &&
-        JSON.stringify(board) !== JSON.stringify(seatOf(state.blocks).board)
+        (JSON.stringify(board) !== JSON.stringify(seat.board) ||
+          JSON.stringify(logic) !== JSON.stringify(seat.logic))
       )
         remember();
       draft.forEach((b, i) => {
         if (b.uid) state.blocks[i].uid = b.uid;
       });
 
-      if (board) seatOf(state.blocks).board = structuredClone(board);
+      if (board) Object.assign(seat, structuredClone({ board, logic }));
       return true;
     },
   };

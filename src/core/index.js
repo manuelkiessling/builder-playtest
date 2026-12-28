@@ -14,3 +14,5 @@ export * from "./assembly.js";
 export { restingLoads } from "./ground.js";
 
 export * from "./guides.js";
+export * from "./logic.js";
+export * from "./circuits.js";

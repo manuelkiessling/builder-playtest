@@ -239,7 +239,7 @@ export function createField(blocks, map, names) {
     const dt = frameTime(seconds);
     hit -= dt;
     if (!actor.seated) ctrl.reset();
-    const signals = ctrl.advance(dt);
+    const signals = actor.seated ? ctrl.advance(dt, s) : ctrl.signals;
     let impact = false;
     for (let i = 0; i < 4; i++) {
       if (drive(dt / 4, signals)) impact = true;

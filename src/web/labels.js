@@ -103,6 +103,7 @@ export const keyLabel = (k) =>
     arrowleft: "←",
   })[k] || k.toUpperCase();
 export function sources(type) {
+  if (type === "output") return { axis: "Signal" };
   const l = types[type].axis;
   if (type === "toggle") return { axis: "On" };
   if (type === "stages")

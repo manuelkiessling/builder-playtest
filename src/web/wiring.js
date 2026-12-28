@@ -59,7 +59,7 @@ export function wiring(
   d,
   blocks,
   view,
-  { getBoard, current, checkpoint, choose, onRouting },
+  { getBoard, current, checkpoint, choose, onRouting, process },
 ) {
   const $ = (s) => d.querySelector(s),
     stage = $(".stage"),
@@ -152,7 +152,7 @@ export function wiring(
     }
     if (!control) {
       const first = incoming(p)[0];
-      if (first) choose(first.slot);
+      if (first) choose(first.slot ?? first.id);
       else return;
     }
     selected = new Set([p.id]);
@@ -338,6 +338,12 @@ export function wiring(
           inspect();
         }).className = "cut";
         group.append(actions);
+        if (
+          process &&
+          control.type !== "output" &&
+          set.every((o) => o.source === set[0].source)
+        )
+          action(group, "Process signal →", () => process(control, set));
         box.append(group);
       }
       if (individual) {
@@ -365,7 +371,7 @@ export function wiring(
         row.textContent = "Also connected to";
         for (const c of others)
           action(row, c.name, () => {
-            choose(c.slot);
+            choose(c.slot ?? c.id);
             select(list);
           });
         box.append(row);
@@ -402,7 +408,7 @@ export function wiring(
       !testing &&
       !drag &&
       control?.outputs.length &&
-      control.keys.some(Boolean)
+      control.keys?.some(Boolean)
     ) {
       guide.textContent =
         control.keys.filter(Boolean).map(keyLabel).join(" / ") +

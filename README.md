@@ -54,6 +54,8 @@ Mit Home kehrst du an den Start zurück. `npm run check:range` prüft den Ladevo
 
 ## Cockpit bauen
 
+Mit **Tab → Signals** kannst du Sensoren, Kennlinien und Regelkreise verkabeln. [Anleitung und Messwerte für Lenkung, Tempomat und Rolldämpfung](SIGNALE.md)
+
 [17 Rotoren in der Bucht](https://manuelkiessling.github.io/builder-playtest/?skin=bay&labor=rotoren) · [17 Rotoren in der Werft](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=rotoren) · [Freiwilliger Spieltest](https://manuelkiessling.github.io/builder-playtest/?skin=bay&labor=rotoren&studie=1) · [Recherche und Messprotokoll](SPIELGEFUEHL.md)
 
 Das **Rotor lab** findest du auch unter **Enter world**. Es hat einen eigenen lokalen Speicherstand. Im Spieltest startest du immer mit einem frischen Labor und kannst das Ergebnis auf Wunsch als JSON herunterladen.

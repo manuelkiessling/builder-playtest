@@ -1,4 +1,5 @@
 import {
+  buses,
   roadLab,
   trailLab,
   dartLab,
@@ -98,7 +99,9 @@ export function describe(blocks) {
     warnings.push("Frame on ground · Fit wheels to reduce friction");
   if (seat?.board) {
     const linked = new Set(
-      seat.board.flatMap((c) => c.outputs.map((o) => o.to)),
+      [...seat.board, ...buses(seat.logic)].flatMap((c) =>
+        c.outputs.map((o) => o.to),
+      ),
     );
     if (nodes.some((n) => n.spec.load && !linked.has(blocks[n.i].uid)))
       warnings.push("Unassigned parts · Connect them in the cockpit editor");

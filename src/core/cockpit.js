@@ -1,3 +1,4 @@
+import { buses, circuit, processor } from "./logic.js";
 import { parts, dirs, stats } from "./structure.js";
 import { suggest, active, seatOf } from "./signals.js";
 
@@ -186,12 +187,17 @@ export function read(v, source) {
       return v.y;
   }
 }
-export function controller(board, blocks) {
+export function controller(board, blocks, nodes = circuit(blocks)) {
   const values = new Map(),
     signals = new Map(),
     pressed = new Set();
   const targets = new Map(blocks.filter(active).map((b) => [b.uid, b]));
+  const channels = [...board, ...buses(nodes)];
+  const logic = processor(nodes, blocks, board, (c, source) =>
+    read(values.get(c), source),
+  );
   function reset() {
+    logic.reset();
     pressed.clear();
     for (const c of board)
       values.set(
@@ -230,7 +236,7 @@ export function controller(board, blocks) {
       }
     }
   }
-  function advance(dt) {
+  function advance(dt, state) {
     for (const b of blocks) signals.set(b, 0);
     for (const c of board) {
       const v = values.get(c);
@@ -263,11 +269,13 @@ export function controller(board, blocks) {
       }
       v.delta = Math.sign(v.y - v.prev);
       v.prev = v.y;
+    }
+    logic.advance(state, dt);
+    for (const c of channels)
       for (const o of c.outputs) {
         const b = targets.get(o.to);
-        if (b) signals.set(b, signals.get(b) + read(v, o.source) * o.gain);
+        if (b) signals.set(b, signals.get(b) + contribution(c, o));
       }
-    }
     for (const [b, out] of signals)
       signals.set(b, clamp(out, parts[b.id].signed ? -1 : 0));
     return signals;
@@ -301,7 +309,11 @@ export function controller(board, blocks) {
   }
   const input = { key, grab, set, release, value, reset };
   function contribution(control, route) {
-    return read(values.get(control), route.source) * route.gain;
+    const signal =
+      control.type === "output"
+        ? (logic.values.get(control.id) ?? 0)
+        : read(values.get(control), route.source);
+    return signal * route.gain;
   }
-  return { input, key, advance, reset, signals, contribution };
+  return { input, key, advance, reset, signals, contribution, logic, channels };
 }

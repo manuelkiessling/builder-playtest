@@ -1,7 +1,7 @@
-import { pulse, stoppingTest, parts } from "../core/index.js";
+import { routesFor, pulse, stoppingTest, parts } from "../core/index.js";
 import { keyLabel } from "./labels.js";
 
-export function pulsePanel(blocks, getBoard) {
+export function pulsePanel(blocks, getBoard, getNodes) {
   const results = new Map();
   return (host, control) => {
     const keys = control.keys.filter(Boolean);
@@ -17,7 +17,9 @@ export function pulsePanel(blocks, getBoard) {
         .map((b) => b.uid),
     );
     const throttle = getBoard().find(
-      (c) => c.type === "lever" && c.outputs.some((o) => actuators.has(o.to)),
+      (c) =>
+        c.type === "lever" &&
+        routesFor(c, getNodes()).some((o) => actuators.has(o.to)),
     )?.keys[0];
     const flight = blocks.some((b) => parts[b.id].area);
     const takeoff = flight && control.type === "stick";
@@ -42,7 +44,9 @@ export function pulsePanel(blocks, getBoard) {
     }
     const target = (cap) =>
       blocks.findIndex(
-        (b) => parts[b.id][cap] && control.outputs.some((o) => o.to === b.uid),
+        (b) =>
+          parts[b.id][cap] &&
+          routesFor(control, getNodes()).some((o) => o.to === b.uid),
       );
     const wired = (cap) => target(cap) >= 0;
     const braking = throttle && wired("brake") && !keys.includes(throttle);
@@ -65,7 +69,13 @@ export function pulsePanel(blocks, getBoard) {
       button.onclick = () => {
         let summary;
         if (braking) {
-          const test = stoppingTest(blocks, getBoard(), throttle, key);
+          const test = stoppingTest(
+            blocks,
+            getBoard(),
+            throttle,
+            key,
+            getNodes(),
+          );
           summary =
             test.entry <= 0.1
               ? "No initial speed"
@@ -79,6 +89,7 @@ export function pulsePanel(blocks, getBoard) {
             preload: seconds ? [throttle] : [],
             seconds,
             takeoff,
+            nodes: getNodes(),
           });
           const angle = Math.round((frame.turn * 180) / Math.PI);
           const deflection = (cap, name, sign) => {

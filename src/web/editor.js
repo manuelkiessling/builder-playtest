@@ -1,4 +1,5 @@
-import { commands } from "./commands.js";
+import { signalEditor } from "./signalEditor.js";
+import { commands, keyCommand } from "./commands.js";
 import { trial } from "./trial.js";
 import { pulsePanel } from "./pulse.js";
 import { skin, framePresented } from "./theme.js";
@@ -6,12 +7,15 @@ import { panel, wiring } from "./wiring.js";
 import "./wiring.css";
 import {
   seatOf,
+  buses,
+  circuit,
+  insertPath,
   instrument,
   testBench,
   layout,
   propose,
 } from "../core/index.js";
-import { types, keyboard, keyLabel, names } from "./labels.js";
+import { types, keyboard, keyLabel, names, sources } from "./labels.js";
 import { face, tile, paint, attach } from "./instruments.js";
 
 const options = (items, selected) =>
@@ -41,6 +45,8 @@ export function configure(
 ) {
   const seat = seatOf(blocks);
   let board = layout(blocks, names),
+    nodes = circuit(blocks),
+    showSignals = false,
     chosen = board[0]?.slot ?? 0,
     ctrl,
     testing = false,
@@ -56,6 +62,7 @@ export function configure(
   d.className = "builder";
   d.innerHTML = `
   <div class="cabHead"><div><small>${lab ? "Rotor lab" : borrowed ? "Loaner" : "Pilot seat"} / Werkfeld</small><h2>Edit cockpit</h2></div>
+  <button id="signals">Signals</button>
   <button id="backBoard" title="Undo · Ctrl Z">↶ Undo</button><button id="redoBoard" title="Redo · Ctrl Shift Z">↷</button>
   <button id="runBoard"></button>
   <button id="leave">Cancel</button><button id="commitMap">Save</button></div>
@@ -68,9 +75,39 @@ export function configure(
   document.body.append(d);
   const rows = () =>
     Math.max(2, ...board.map((c) => 1 + Math.floor(c.slot / 4)));
-  const current = () => board.find((c) => c.slot === chosen);
+  const channels = () => [...board, ...buses(nodes)];
+  const current = () => channels().find((c) => (c.slot ?? c.id) === chosen);
+  const graph = signalEditor(d, blocks, {
+    checkpoint,
+    refresh: render,
+    board: () => board,
+    nodes: () => nodes,
+    wire(id) {
+      chosen = id;
+      toggle(false);
+    },
+    reset: () => {
+      snapshot = ctrl.reset();
+    },
+  });
+  $("#signals").hidden = study;
+  $("#signals").onclick = () => toggle(!showSignals);
+  function toggle(on, id) {
+    showSignals = on;
+    if (id) graph.select(id);
+    render(true);
+    d.scrollTop = 0;
+  }
+  function process(c, routes) {
+    checkpoint();
+    const bus = insertPath(nodes, c, routes, c.name);
+    chosen = bus.id;
+    showSignals = true;
+    graph.select(bus.id, true);
+    render();
+  }
   function checkpoint() {
-    undo.push({ board: structuredClone(board), chosen });
+    undo.push(structuredClone({ board, nodes, chosen }));
     redo = [];
     $("#redoBoard").disabled = true;
     if (undo.length > 40) undo.shift();
@@ -121,15 +158,21 @@ export function configure(
         },
       )
     : null;
-  const comparison = pulsePanel(blocks, () => board);
-  function render() {
-    ctrl = testBench(blocks, board);
+  const comparison = pulsePanel(
+    blocks,
+    () => board,
+    () => nodes,
+  );
+  function render(keep = false) {
+    if (typeof chosen === "string" && !current()) chosen = board[0]?.slot ?? 0;
+    if (!keep) ctrl = testBench(blocks, board, nodes);
     snapshot = ctrl.snapshot();
     if (!view) {
       view = preview($(".stage"), $(".orbit"), skin, blocks, snapshot);
       if (lab) view.reset(true);
       patch = wiring(d, blocks, view, {
-        getBoard: () => board,
+        getBoard: channels,
+        process: study ? null : process,
         onRouting: observe,
         current,
         checkpoint,
@@ -213,9 +256,17 @@ export function configure(
       } else if (c) attach(el, c, ctrl.input);
       slots.append(el);
     }
-    inspect();
-    patch.sync(testing, ctrl);
-    patch.update(snapshot, ctrl, 0);
+    $(".cabMain").hidden = showSignals;
+    $("#signals").textContent = showSignals
+      ? "3D wiring"
+      : "Signals" + (nodes.length ? " · " + nodes.length : "");
+    d.classList.toggle("signalsOpen", showSignals);
+    graph.sync(showSignals, testing, ctrl);
+    if (!showSignals) {
+      inspect();
+      patch.sync(testing, ctrl);
+      patch.update(snapshot, ctrl, 0);
+    }
   }
   function inspect() {
     let right = $(".inspector"),
@@ -225,6 +276,13 @@ export function configure(
         "<small>Empty slot " +
         (chosen + 1) +
         "</small><h3>What do you want to control?</h3><p>Choose a control below the panel. Connect its output to one or more parts.</p><p>Controls cost no materials.</p>";
+      return;
+    }
+    if (c.type === "output") {
+      right.innerHTML =
+        '<small>Signal output</small><h3></h3><button id="editSignal">Edit signal</button><p>Click a part or drag a cable to route this signal. Other connections add to its value.</p><div id="links"></div>';
+      right.querySelector("h3").textContent = c.name;
+      $("#editSignal").onclick = () => toggle(true, c.id);
       return;
     }
     let t = types[c.type];
@@ -271,6 +329,13 @@ export function configure(
           "</select>"
         : "") +
       '<div class="sep"></div><small>02 · Wiring</small><div id="links"></div>';
+    for (const n of nodes)
+      if (n.type === "control" && n.control === c.uid && c.uid) {
+        const button = document.createElement("button");
+        button.textContent = "Edit signal · " + sources(c.type)[n.source];
+        button.onclick = () => toggle(true, n.id);
+        $("#links").before(button);
+      }
     comparison(right, c);
     $("#titleInput").value = c.name;
     let edited = false;
@@ -369,7 +434,8 @@ export function configure(
       for (const c of board)
         paint($('[data-slot="' + c.slot + '"]'), c, ctrl.input.value(c));
     }
-    patch.update(snapshot, ctrl, dt);
+    if (showSignals) graph.update(snapshot, dt);
+    else patch.update(snapshot, ctrl, dt);
     framePresented();
     observe?.(snapshot, testing);
     previous = t;
@@ -383,19 +449,21 @@ export function configure(
   $("#recommend").onclick = () => {
     checkpoint();
     board = propose(blocks, names);
+    nodes = [];
     chosen = 0;
     render();
   };
   function restore(from, to) {
     if (!from.length) return;
-    to.push({ board: structuredClone(board), chosen });
-    ({ board, chosen } = from.pop());
+    to.push(structuredClone({ board, nodes, chosen }));
+    ({ board, nodes, chosen } = from.pop());
     testing = move = false;
     render();
   }
   let committed = false;
   function commit() {
     seat.board = board;
+    seat.logic = nodes;
     committed = true;
     d.close();
   }
@@ -412,14 +480,16 @@ export function configure(
     rename: () => $("#titleInput")?.select(),
     stronger: () => patch.adjust(5),
     weaker: () => patch.adjust(-5),
-    remove: () => patch.unlink(),
+    remove: () => (showSignals ? graph.remove() : patch.unlink()),
     connect: () => patch.connect(),
     all: () => patch.all(),
     invert: () => patch.invert(),
     top: () => view.reset(true),
     centre: () => view.reset(),
     cancel() {
+      if (showSignals && graph.cancel()) return;
       if (testing) return run();
+      if (showSignals) return toggle(false);
       if (move) {
         move = false;
         render();
@@ -491,6 +561,22 @@ export function configure(
       e.target.matches("button:focus-visible,select")
     )
       return;
+    if (showSignals) {
+      if (graph.key(e)) return;
+      if (
+        [
+          "connect",
+          "stronger",
+          "weaker",
+          "all",
+          "invert",
+          "rename",
+          "top",
+          "centre",
+        ].includes(keyCommand("cockpit", e))
+      )
+        return;
+    }
     if (shortcuts.key(e) || e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key.toLowerCase();
     if (
@@ -499,7 +585,7 @@ export function configure(
       keyboard.includes(k) &&
       board.some((c) => c.keys.includes(k))
     ) {
-      if (!current()?.keys.includes(k))
+      if (current()?.type !== "output" && !current()?.keys.includes(k))
         chosen = board.find((c) => c.keys.includes(k)).slot;
       testing = true;
       move = false;
@@ -516,6 +602,7 @@ export function configure(
   d.onclose = () => {
     window.removeEventListener("keydown", keyDown);
     window.removeEventListener("keyup", keyUp);
+    graph.dispose();
     view.dispose();
     window.removeEventListener("blur", reset);
     cancelAnimationFrame(frame);
