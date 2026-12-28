@@ -134,3 +134,22 @@ footer nav [data-part="11"] {
   border-left: 3px solid #6ddb94;
   font-weight: 650;
 }
+
+#plan #blueprint {
+  width: auto;
+  margin: 0 0 0 auto;
+  border: 1px solid #87999a80;
+  padding: 0.4rem 0.55rem;
+  font-size: max(0.81rem, 11px);
+  letter-spacing: 0;
+  gap: 0.35rem;
+  min-height: 30px;
+}
+#plan #blueprint svg {
+  width: 1.15em;
+  height: 1.15em;
+}
+#plan #blueprint:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}

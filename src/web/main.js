@@ -31,7 +31,7 @@ import {
 } from "../core/index.js";
 import { raw, base, parts, goals } from "./labels.js";
 import { workshopView } from "../three/index.js";
-import { buildKey, load, persist } from "./storage.js";
+import { buildKey, buildSlot, load, persist } from "./storage.js";
 import { watchContext } from "./recovery.js";
 import { skin, bindSwitch, graphics, retry, framePresented } from "./theme.js";
 import {
@@ -43,6 +43,7 @@ import {
   Repeat2,
   Scan,
   RotateCcw,
+  FileClock,
   Volume2,
   VolumeX,
   ChevronDown,
@@ -100,8 +101,8 @@ const query = new URL(location.href).searchParams;
 const labId = workspaceId(query.get("labor")),
   example = labs[labId];
 const template = initialBuild(example.build());
-const saveKey = buildKey(labId, example.revision);
-const shop = createWorkshop(load(saveKey) ?? template);
+const slot = buildSlot(buildKey(labId, example.revision), template);
+const shop = createWorkshop(slot.initial);
 const scope = focusStack();
 let cutaway = false;
 function home() {
@@ -218,7 +219,7 @@ let state = shop.snapshot(),
   timeout;
 function save() {
   state = shop.snapshot();
-  persist(saveKey, state);
+  slot.save(state);
 }
 function saveBoard(blocks) {
   shop.saveCockpit(blocks);
@@ -333,17 +334,67 @@ $("#redo").innerHTML = icon(Redo2);
 $("#home").innerHTML = icon(Scan);
 
 $("#reset").innerHTML = icon(RotateCcw);
-$("#reset").onclick = () =>
-  modal("Start over?", "<p>This resets your build and supplies.</p>", [
-    [
-      "Start over",
-      () => {
-        shop.reset(template);
-        cutaway = false;
-        home();
-      },
-    ],
-  ]);
+const hasBlueprint = labId !== "blank";
+function resetBuild(next) {
+  input.release();
+  shop.reset(next);
+  cutaway = false;
+  home();
+}
+function blueprints() {
+  const current = shop.snapshot();
+  const sameBuild = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const official = sameBuild(current, template);
+  const previous = slot.previous;
+  function restore(next, message) {
+    if (!slot.replace(current, next)) {
+      modal(
+        "Couldn’t save a backup",
+        "<p>Your build is unchanged. Check that this site can store data in your browser and that there’s enough space.</p>",
+      );
+      return;
+    }
+    resetBuild(next);
+    notify(message);
+  }
+  const actions = [];
+  if (!official)
+    actions.push([
+      "Restore official blueprint",
+      () =>
+        restore(template, "Official " + example.label + " blueprint restored"),
+    ]);
+  if (
+    previous &&
+    !sameBuild(previous, current) &&
+    !sameBuild(previous, template)
+  )
+    actions.push([
+      "Restore previous version",
+      () => restore(previous, "Previous version restored"),
+    ]);
+  modal(
+    example.label + " · Official blueprint",
+    (official
+      ? "<p>You’re using the official blueprint.</p>"
+      : "<p>Restore the original parts, tuning and cockpit for this build. This also resets its supplies and goals.</p>") +
+      (actions.length
+        ? "<p>Your current version will be saved in this browser" +
+          (previous ? " in place of the previous backup" : "") +
+          ". You can switch back here even after a reload.</p>"
+        : ""),
+    actions,
+  );
+}
+if (hasBlueprint) {
+  $("#reset").title = "Official blueprint";
+  $("#reset").onclick = blueprints;
+} else {
+  $("#reset").onclick = () =>
+    modal("Start over?", "<p>This resets your build and supplies.</p>", [
+      ["Start over", () => resetBuild(template)],
+    ]);
+}
 const badges = raw.map((v, i) => {
   let b = document.createElement("button");
   b.className = "site";
@@ -462,7 +513,13 @@ function update() {
   $("#plan").innerHTML =
     '<div class="row"><small>Goal ' +
     (won.includes(goal) ? "✓" : "") +
-    "</small></div><button>" +
+    "</small>" +
+    (hasBlueprint
+      ? '<button id="blueprint">' +
+        icon(FileClock) +
+        "Official blueprint</button>"
+      : "") +
+    '</div><button id="chooseGoal">' +
     g.name +
     icon(ChevronDown) +
     "</button><p>" +
@@ -515,7 +572,8 @@ function update() {
     "beforeend",
     '<div class="diagnostics">' + describe(blocks) + "</div>" + labLinks(),
   );
-  input.bind($("#plan button"), "goal");
+  input.bind($("#chooseGoal"), "goal");
+  if (hasBlueprint) $("#blueprint").onclick = blueprints;
 
   badges.forEach((b, i) => b.classList.toggle("needed", need[i] > 0));
   $("#shelf").innerHTML =

@@ -34,6 +34,8 @@ Bei Touch lässt sich in beiden oberen Boxen vertikal scrollen. Zum Versetzen ei
 
 ## Vier Vorlagen
 
+Die Werkstatt speichert jeden Entwurf automatisch im `localStorage` dieses Browsers. Bay und Yard teilen sich den Stand. Ein Hard Reload behält ihn bei. **Official blueprint → Restore official blueprint** lädt die ausgewählte Vorlage mit ihren ursprünglichen Teilen, Einstellungen, Cockpit, Vorräten und Zielen. **Restore previous version** im selben Dialog holt deinen Entwurf auch nach einem Reload zurück. Pro Vorlage und Version gibt es genau eine Sicherung. Bei jedem Wechsel ersetzt der bisher aktive Stand diese Sicherung. Wenn du die Websitedaten löschst, gehen beide Stände verloren.
+
 [Kurvenvergleich und Messverfahren](KURVEN.md) · Auf der Karte zeigt die türkise Linie deine Spur und die gestrichelte Linie den geschätzten weiteren Weg. **R** ist der momentane Kurvenradius. Die Anzeige in **g** beschreibt die horizontale Querbeschleunigung. Markiere in der Werkstatt ein Rad und öffne **All adjustments → Tire grip** für die Haftung. Die aktuellen Vorlagen GT, Kestrel und Dart haben eigene neue Speicherstände.
 
 GT hat Heckantrieb und eine lange Übersetzung. Trail nutzt zwei Motoren, zwei Differentiale, große Reifen und 32 cm Federweg. Teste beide auf der Bodenwellenstrecke mit derselben Geschwindigkeit. W und S regeln den Antrieb, A und D lenken. G und H schalten, die Leertaste bremst. Bei kurzen Tastendrücken lenkst du fein, nach 0,5 s bis zum vollen Anschlag. Der eingestellte Winkel bleibt auch bei hohem Tempo verfügbar. Wenn die Reifen rutschen, kann weniger Einschlag eine engere Kurve ergeben.

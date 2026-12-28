@@ -63,6 +63,15 @@ try {
   assert.equal(boot.uncovered, 0);
   assert.ok(boot.waiting > 0);
 
+  const road = () =>
+    page.evaluate(() => {
+      const key = Object.keys(localStorage).find(
+        (k) => k.startsWith("werkfeld.build.") && k.endsWith(".road"),
+      );
+      const { previous, ...active } = JSON.parse(localStorage.getItem(key));
+      return { active, previous };
+    });
+  const original = (await road()).active;
   await shot("road");
   await key("x");
   await page.waitForTimeout(600);
@@ -72,7 +81,37 @@ try {
   await loc("#tune-grip").press("ArrowLeft");
   assert.equal(await loc("#tune-grip").inputValue(), "1.17");
   await shot("tire");
-  await key("Control+z");
+  const modified = (await road()).active;
+  assert.notDeepEqual(modified, original);
+  const restore = page.getByRole("button", {
+    name: "Restore official blueprint",
+    exact: true,
+  });
+  const previous = page.getByRole("button", {
+    name: "Restore previous version",
+    exact: true,
+  });
+  await page.reload();
+  await loc("#loading").waitFor({ state: "detached" });
+  await loc("#blueprint").click();
+  await key("Escape");
+  assert.deepEqual((await road()).active, modified);
+  await loc("#blueprint").click();
+  await shot("official");
+  await restore.click();
+  assert.deepEqual(await road(), { active: original, previous: modified });
+  await page.setViewportSize({ width: 428, height: 926 });
+  await page.reload();
+  await loc("#loading").waitFor({ state: "detached" });
+  await shot("blueprint-mobile");
+  await loc("#blueprint").click();
+  assert.equal(await restore.count(), 0);
+  await previous.click();
+  assert.deepEqual(await road(), { active: modified, previous: original });
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await loc("#reset").click();
+  await restore.click();
+  assert.deepEqual(await road(), { active: original, previous: modified });
   await page.reload();
   await loc("#loading").waitFor({ state: "detached" });
   await loc("#shelf").waitFor();
