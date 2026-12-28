@@ -13,7 +13,11 @@ export const tuning = {
     depth: [...depth.slice(0, 3), 2.1],
     power: [25, 400, 5, 170],
   },
-  wheel: { radius: [0.12, 0.65, 0.01, 0.32], width: [0.08, 0.42, 0.01, 0.21] },
+  wheel: {
+    radius: [0.12, 0.65, 0.01, 0.32],
+    width: [0.08, 0.42, 0.01, 0.21],
+    grip: [0.55, 1.35, 0.01, 1.18],
+  },
   jet: { force: [200, 5000, 50, 1350] },
   rotor: { force: [500, 9000, 100, 4000] },
   motor: { torque: [30, 550, 10, 320] },
@@ -90,7 +94,6 @@ export function specFor(b) {
       size(w, 2 * r, 2 * r, (22 * (r / 0.32) ** 2 * w) / 0.21, 0.27);
       Object.assign(value, {
         inertia: 0.52 * value.mass * r * r,
-        grip: 1.04,
         rolling: 0.014,
       });
       break;

@@ -52,10 +52,6 @@ export function outputs(blocks, signals, state, rig = mechanisms(blocks)) {
 // Terrain, collision response, missions and avatars stay in the field.
 export function advanceDrive(blocks, rig, s, dt, signals, seated, surface) {
   step(blocks, s, dt, signals, rig, surface);
-  if (s.y > 160) {
-    s.y = 160;
-    s.vy = Math.min(0, s.vy);
-  }
   if (s.y === 0 && !seated) {
     s.vx *= Math.exp(-dt * 3);
     s.vz *= Math.exp(-dt * 3);

@@ -30,7 +30,7 @@ export function roadLab() {
   const frame = mount(1),
     rear = mount(14, frame, 2),
     front = mount(0, frame, 0);
-  const gears = mount(13, rear, 2, { finalDrive: 1.8 }, undefined, 3);
+  const gears = mount(13, rear, 2, { finalDrive: 1.6 }, undefined, 3);
   mount(7, gears, 2, { torque: 500 }, undefined, 1);
   mount(6, frame, 4, {}, [0, 0, -0.05]);
   for (const face of [1, 3]) {
@@ -169,11 +169,11 @@ function aircraft(compact) {
       body,
       face,
       compact
-        ? { span: 3.3, chord: 1.6, incidence: 7 }
+        ? { span: 4.2, chord: 1.8, incidence: 11 }
         : { span: 6.25, chord: 1.85, incidence: 9 },
       [0, 0.12, compact ? -0.5 : -0.19],
     );
-    mount(11, wing, 2, { span: compact ? 3.2 : 6, flap: compact ? 6 : 14 });
+    mount(11, wing, 2, { span: compact ? 4.1 : 6, flap: compact ? 12 : 19 });
     const tail = mount(
       10,
       boom,
@@ -192,7 +192,7 @@ function aircraft(compact) {
     const brake = mount(16, shaft, face, { brake: 550 });
     mount(2, brake, face, { radius: 0.25, width: 0.135 });
   }
-  if (compact) mount(3, boom, 2, { force: 5000 }, [0, 0.06, 0]);
+  if (compact) mount(3, boom, 2, { force: 4400 }, [0, 0.06, 0]);
   const leg = mount(
     0,
     body,
@@ -232,7 +232,7 @@ function aircraft(compact) {
     rake: 0.18,
     slope: 0.28,
   });
-  mount(18, fin, 2, { flap: compact ? 24 : 40 });
+  mount(18, fin, 2, { flap: compact ? 16 : 40 });
   return finish();
 }
 

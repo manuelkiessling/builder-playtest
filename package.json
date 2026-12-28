@@ -18,7 +18,8 @@
     "check:mechanics": "node tools/mechanics-check.mjs",
     "check:signals": "node tools/signal-check.mjs",
     "check:stick": "node tools/stick-check.mjs",
-    "check:scroll": "node tools/scroll-check.mjs"
+    "check:scroll": "node tools/scroll-check.mjs",
+    "check:handling": "node tools/handling.mjs"
   },
   "keywords": [],
   "author": "",

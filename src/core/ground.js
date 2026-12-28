@@ -139,6 +139,8 @@ export function groundStep(blocks, rig, s, data, dt, load, surface) {
     s.ride = s.tiltX = s.tiltZ = 0;
   }
   const contacts = [];
+  let vx = c * s.vx - d * s.vz,
+    vz = d * s.vx + c * s.vz;
   for (const { n, normal, x, z, compression, grip, spring } of pads) {
     const m = data[n.i],
       p = n.spec;
@@ -159,6 +161,14 @@ export function groundStep(blocks, rig, s, data, dt, load, surface) {
       fz = p.ground ? Math.cos(heading) : 1;
     const j = n.ports?.[0],
       radius = p.ground ? p.radius * n.sign : 0;
+    // Linear tyre region: lateral force / normal load ≈ −14 tan(α).
+    // Longitudinal slip uses the same patch speed with a stiffer tread.
+    // Implicit compliance in velocity per impulse keeps light wheels stable.
+    const arm = z * fx - x * fz;
+    const rollingSpeed = Math.abs(vx * fx + vz * fz + s.yawRate * arm);
+    const compliance = p.ground
+      ? Math.max(0.7, rollingSpeed) / (normal * dt)
+      : 0;
     contacts.push({
       m,
       p,
@@ -166,9 +176,11 @@ export function groundStep(blocks, rig, s, data, dt, load, surface) {
       radius,
       fx,
       fz,
-      arm: z * fx - x * fz,
+      arm,
       side: z * fz + x * fx,
       cap: normal * grip * dt,
+      longitudinal: compliance / 18,
+      lateral: compliance / 14,
       roll: (p.rolling || 0) * p.radius * normal * dt,
       rolling: 0,
       a: 0,
@@ -179,8 +191,6 @@ export function groundStep(blocks, rig, s, data, dt, load, surface) {
   // and lateral impulses share a Coulomb disk. A stopped shaft can still skid.
   const im = 1 / rig.mass,
     ii = 1 / rig.inertia[1];
-  let vx = c * s.vx - d * s.vz,
-    vz = d * s.vx + c * s.vz;
   const { w, inv } = drive;
   for (let k = 0; k < 32; k++) {
     for (const q of contacts) {
@@ -194,12 +204,13 @@ export function groundStep(blocks, rig, s, data, dt, load, surface) {
       const forward =
         vx * fx + vz * fz + s.yawRate * arm - (wheel ? radius * w[j] : 0);
       const lateral = vx * fz - vz * fx + s.yawRate * side;
-      const slip = wheel ? 0.000012 / dt : 0;
+      const slip = q.longitudinal;
       let a =
         q.a -
         (forward + slip * q.a) /
           (im + ii * arm * arm + (wheel ? radius * radius * inv[j] : 0) + slip);
-      let b = q.b - (lateral + slip * q.b) / (im + ii * side * side + slip);
+      let b =
+        q.b - (lateral + q.lateral * q.b) / (im + ii * side * side + q.lateral);
       const mag = Math.hypot(a, b);
       const max = cap * (wheel ? p.grip : mag > cap * 0.76 ? 0.59 : 0.76);
       if (mag > max) {

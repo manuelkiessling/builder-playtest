@@ -18,6 +18,7 @@ export const labs = {
   },
   road: {
     label: "GT",
+    revision: 3,
     page: 2,
     build: roadLab,
     hint: "Rear drive · W/S drive · A/D steer · G/H shift · Space brake",
@@ -31,14 +32,14 @@ export const labs = {
   air: {
     label: "Kestrel",
     page: 1,
-    revision: 3,
+    revision: 4,
     build: airLab,
     hint: "Twin jet · Hold W for takeoff · ↓ nose up · ↑ nose down · A/D steer, bank & yaw",
   },
   dart: {
     label: "Dart",
     page: 1,
-    revision: 3,
+    revision: 4,
     build: dartLab,
     hint: "Single jet · Hold W for takeoff · ↓ nose up · ↑ nose down · A/D steer, bank & yaw",
   },

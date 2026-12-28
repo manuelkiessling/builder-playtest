@@ -147,7 +147,7 @@ try {
   assert.match(await loc(".sgStatus span").innerText(), /Circular/);
   await click("#leave");
   const saved = await page.evaluate(() =>
-    JSON.parse(localStorage["werkfeld.build.2.road"]).blocks.find(
+    JSON.parse(localStorage["werkfeld.build.3.road"]).blocks.find(
       (b) => b.board,
     ),
   );

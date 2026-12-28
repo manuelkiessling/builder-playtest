@@ -67,6 +67,16 @@ try {
   await key("x");
   await page.waitForTimeout(600);
   await shot("open");
+  await loc("[data-pick='11']").click();
+  await loc("#adjust").click();
+  await loc("#tune-grip").press("ArrowLeft");
+  assert.equal(await loc("#tune-grip").inputValue(), "1.17");
+  await shot("tire");
+  await key("Control+z");
+  await page.reload();
+  await loc("#loading").waitFor({ state: "detached" });
+  await loc("#shelf").waitFor();
+  await key("x");
   await loc("[data-pick='8']").click();
   await loc("#tune-spring").waitFor();
   await loc("#tune-spring").press("ArrowRight");

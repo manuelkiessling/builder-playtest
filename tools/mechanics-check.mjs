@@ -129,8 +129,8 @@ try {
   await loc("#shelf").waitFor();
   const saved = await page.evaluate(() =>
     [
-      "werkfeld.build.2.road",
-      "werkfeld.build.3.air",
+      "werkfeld.build.3.road",
+      "werkfeld.build.4.air",
       "werkfeld.build.2.blank",
     ].map((k) => JSON.parse(localStorage.getItem(k))),
   );

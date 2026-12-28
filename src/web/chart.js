@@ -1,3 +1,4 @@
+import { trackRecorder } from "../core/index.js";
 import "./chart.css";
 const round = Math.round;
 // Screen north is +Z. Positive X is the pilot's left when facing north.
@@ -64,13 +65,25 @@ export function rangeChart(panel, map) {
      ${label(392, -280, "100 m")}${label(-432, 657, "N")}
      <path d="M432 -727l-14 40 14 -8 14 8Z" fill="#ecf1e8"/>
    </g>
+   <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+     <polyline class="trackLine" stroke="#44f2dc" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+     <polyline class="projection" stroke="#ffd076" stroke-width="2" stroke-dasharray="4 5" vector-effect="non-scaling-stroke"/>
+   </g>
    <path class="mapVehicle" d="M0 -23L16 18 0 11 -16 18Z" fill="#67ffe2" stroke="#102423" stroke-width="4"/>
  </svg>
- <div class="mapInfo"><span></span><span></span></div>`;
+ <div class="mapKey"><span>Track</span><span>Projected path</span></div>
+ <div class="mapInfo"><span></span><span></span></div>
+ <div class="trackInfo" hidden><span></span><span></span></div>`;
   panel.append(button);
   const svg = button.querySelector("svg"),
     vehicle = svg.querySelector(".mapVehicle");
   const [heading, readout] = button.querySelectorAll(".mapInfo span");
+  const observe = trackRecorder();
+  const track = svg.querySelector(".trackLine"),
+    projection = svg.querySelector(".projection");
+  const info = button.querySelector(".trackInfo");
+  const points = (line) =>
+    line.map((p) => (-p.x).toFixed(1) + "," + (-p.z).toFixed(1)).join(" ");
   let expanded = false;
   function toggle() {
     expanded = !expanded;
@@ -78,9 +91,26 @@ export function rangeChart(panel, map) {
     button.blur();
   }
   function draw({ actor, motion }, azimuth) {
-    const { x, z, seated } = actor;
+    const { seated } = actor;
+    const { x, z } = seated ? motion : actor;
     const yaw = seated ? actor.yaw : azimuth;
-    const span = seated && motion.y > 4 ? 820 : 480;
+    const sample = observe(motion);
+    if (sample) {
+      const { trail, preview, radius, lateralG } = sample;
+      track.setAttribute("points", points(trail));
+      projection.setAttribute("points", points(preview));
+      const outside = preview.some(
+        (p) => p.x < b.xmin || p.x > b.xmax || p.z < b.zmin || p.z > b.zmax,
+      );
+      projection.setAttribute("stroke", outside ? "#ff7651" : "#ffd076");
+      info.hidden = !seated || preview.length === 0;
+      info.firstElementChild.textContent =
+        radius < 1000
+          ? "R " + (radius < 10 ? radius.toFixed(1) : round(radius)) + " m"
+          : "Straight";
+      info.lastElementChild.textContent = Math.abs(lateralG).toFixed(2) + " g";
+    }
+    const span = seated ? 240 + 720 * Math.min(1, motion.y / 10) : 480;
     svg.setAttribute(
       "viewBox",
       expanded ? full : [-x - span / 2, -z - span / 2, span, span].join(" "),

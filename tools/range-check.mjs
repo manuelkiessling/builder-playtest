@@ -88,9 +88,26 @@ try {
     { timeout: 230000 },
   );
   await shot("takeoff");
-  await page.keyboard.up("w");
+  await page.keyboard.down("d");
+  await page.waitForFunction(
+    () => /^R 1\d\d m/.test(document.querySelector(".trackInfo").innerText),
+    null,
+    { timeout: 150000 },
+  );
+  assert.ok(
+    await loc(".trackLine").evaluate((line) => line.points.length > 20),
+  );
+  assert.equal(
+    await loc(".projection").evaluate((line) => line.points.length),
+    25,
+  );
+  console.log("Turn", await loc(".trackInfo").innerText());
+  await shot("turn");
   await loc("#rangeChart").click();
   await loc("#rangeChart[aria-expanded=true]").waitFor();
+  await shot("path");
+  await page.keyboard.up("d");
+  await page.keyboard.up("w");
   await loc("#return").click();
   await loc("#shelf").waitFor();
   assert.deepEqual(errors, []);

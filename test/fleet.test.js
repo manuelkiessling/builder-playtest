@@ -10,6 +10,7 @@ import {
   layout,
   controller,
   motion,
+  trackSegment,
   step,
   resolveMounts,
   launchIssue,
@@ -213,34 +214,39 @@ for (const make of [roadLab, trailLab]) {
     },
   );
 }
-for (const [make, degrees] of [
-  [airLab, 180],
-  [dartLab, 90],
-]) {
+for (const make of [airLab, dartLab]) {
   test(
     make.name +
-      " can turn " +
-      degrees +
-      "° inside the map on throttle and stick alone",
+      " completes a full ground track turn in the world on throttle and stick alone",
     () => {
       const field = start(make());
-      let turning = false;
-      for (let i = 0; i < 60 * 30; i++) {
+      let last,
+        course = 0,
+        distance = 0;
+      for (let i = 0; i < 60 * 42; i++) {
         const frame = field.advance(1 / 60);
         assert.equal(frame.collision, false);
         const s = frame.motion;
-        if (!turning && s.y >= 1) {
-          field.controls.key("d", true);
-          turning = true;
+        if (!last) {
+          if (s.y >= 1) {
+            field.controls.key("d", true);
+            last = s;
+          }
+          continue;
         }
-        if (!turning) continue;
-        assert.ok(s.y > 0.5 && s.y < 160);
-        if (-s.angle >= (degrees * Math.PI) / 180) {
-          console.log(make.name, degrees, "turn", s.t, s.x, s.y, s.z);
+        assert.ok(s.y > 0.5);
+        const seg = trackSegment(last, s);
+        assert.ok(seg);
+        course -= seg.angle;
+        distance += seg.distance;
+        last = s;
+        if (course >= 2 * Math.PI) {
+          console.log(make.name, "360°", s.t, distance / course);
+          assert.ok(distance / course < 215);
           return;
         }
       }
-      assert.fail("target heading not reached");
+      assert.fail("full circle not completed");
     },
   );
 }

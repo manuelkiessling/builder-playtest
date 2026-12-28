@@ -101,7 +101,8 @@ export function fieldView(renderer, skin, map, blocks, initial, keyLabel) {
     camera.aspect = aspect;
     const altitude = T.MathUtils.smoothstep(view.motion.y, 1, 55);
     // Cull the distant tree and prop batches behind the ground-level fog.
-    camera.far = T.MathUtils.lerp(290, 860, altitude);
+    const horizon = 1 + Math.max(0, s.y - 120) / 550;
+    camera.far = T.MathUtils.lerp(290, 860, altitude) * horizon;
     camera.fov = first && aspect < 1 ? 79 : 62;
     camera.updateProjectionMatrix();
     const eye = actor.position
@@ -156,8 +157,9 @@ export function fieldView(renderer, skin, map, blocks, initial, keyLabel) {
     // runway from the downwind leg. Keep the original close-up haze.
 
     if (scene.fog?.isFogExp2)
-      scene.fog.density = T.MathUtils.lerp(0.0075, 0.00225, altitude);
-    if (scene.fog?.isFog) scene.fog.far = T.MathUtils.lerp(170, 710, altitude);
+      scene.fog.density = T.MathUtils.lerp(0.0075, 0.00225, altitude) / horizon;
+    if (scene.fog?.isFog)
+      scene.fog.far = T.MathUtils.lerp(170, 710, altitude) * horizon;
     sun.target.position.copy(actor.position);
     sun.position.copy(actor.position).add(skin.sunOffset ?? V(-18, 34, -8));
 

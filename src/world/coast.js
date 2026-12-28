@@ -1,6 +1,6 @@
 // All dimensions in metres. +Z is north, +X is west.
 // Both renderers, the navigation chart and ground contacts use this layout.
-export const bounds = { xmin: -512, xmax: 512, zmin: -384, zmax: 768 };
+export const bounds = { xmin: -640, xmax: 640, zmin: -448, zmax: 1088 };
 const runway = { x: 0, start: -60, end: 420, width: 32 };
 const circuit = { x: -144, start: 0, end: 224, radius: 64, width: 14 };
 const lane = {
@@ -68,7 +68,7 @@ const smooth = (t) => {
 export function height(x, z) {
   const hills = smooth(Math.max(Math.abs(x) - 244, z - 454, -z - 108) / 115);
   const approach = smooth((Math.abs(x) - 36) / 62);
-  const shore = smooth((-x - 448) / 72);
+  const shore = smooth((bounds.xmin + 64 - x) / 72);
   return (
     hills *
       approach *
@@ -84,9 +84,9 @@ function forest() {
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const trees = [];
   // Wooded islands leave open meadows and unobstructed approaches.
-  for (let i = 0; i < 165; i++) {
-    const cx = rand() * 940 - 444,
-      cz = rand() * 1120 - 370;
+  for (let i = 0; i < 265; i++) {
+    const cx = bounds.xmin + 68 + rand() * (bounds.xmax - bounds.xmin - 84),
+      cz = bounds.zmin + 14 + rand() * (bounds.zmax - bounds.zmin - 32);
     const spread = 12 + rand() * 43;
     for (let j = 0; j < 20; j++) {
       const angle = rand() * Math.PI * 2,
@@ -95,7 +95,7 @@ function forest() {
         z = cz + Math.sin(angle) * r;
       if (
         Math.abs(x) < 40 ||
-        x < -453 ||
+        x < bounds.xmin + 59 ||
         road(x, z, 10) ||
         (x > -110 && x < 160 && z > -40 && z < 244) ||
         trees.some(

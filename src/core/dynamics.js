@@ -56,11 +56,20 @@ export function step(
   const force = [0, 0, 0],
     moment = [0, 0, 0],
     grounded = s.y <= 0.001;
+  // Euler angle rates are not local angular velocities. Project the
+  // world yaw and pitched hinge axes into the body frame for local flow.
   const pitch = s.pitch || 0,
     roll = s.roll || 0,
-    wx = -(s.pitchRate || 0),
-    wy = s.yawRate || 0,
-    wz = s.rollRate || 0;
+    cr = Math.cos(roll),
+    sr = Math.sin(roll),
+    cp = Math.cos(pitch),
+    sp = Math.sin(pitch),
+    pitchRate = s.pitchRate || 0,
+    yawRate = s.yawRate || 0,
+    rollRate = s.rollRate || 0,
+    wx = -pitchRate * cr + yawRate * cp * sr,
+    wy = pitchRate * sr + yawRate * cp * cr,
+    wz = rollRate + yawRate * sp;
   function velocity([x, y, z]) {
     return [
       local[0] + wy * z - wz * y,
@@ -167,9 +176,14 @@ export function step(
   for (let k = 0; k < 3; k++)
     force[k] -= 0.5 * 1.225 * rig.drag[k] * local[k] * Math.abs(local[k]);
   const world = transform(axes, force);
+  // Inverse projection of body angular accelerations. On a banked
+  // wing an elevator moment changes heading too. The simplified model
+  // omits gyroscopic coupling and keeps pitch clear of the pole.
+  const pitchAccel = -moment[0] / inertia[0],
+    yawAccel = moment[1] / inertia[1];
+  const headingAccel = (yawAccel * cr - pitchAccel * sr) / cp;
   s.yawRate = limit(
-    (wy + (dt * moment[1]) / inertia[1]) *
-      Math.exp(-dt * (grounded ? 1.1 : 1.55)),
+    (yawRate + dt * headingAccel) * Math.exp(-dt * (grounded ? 0.1 : 1.55)),
     2.4,
   );
 
@@ -180,19 +194,23 @@ export function step(
   const pitchMoment = -moment[0] + (pivot ? pivot.aft * load : 0);
   const pitchInertia = inertia[0] + (pivot ? mass * pivot.aft ** 2 : 0);
   s.pitchRate = limit(
-    (-wx + dt * (pitchMoment / pitchInertia - pitch * 2.4)) *
+    (pitchRate +
+      dt * ((pitchMoment / pitchInertia) * cr + yawAccel * sr - pitch * 2.4)) *
       Math.exp(-dt * 3.1),
     1.6,
   );
   if (!load) {
     s.pitch = limit(pitch + s.pitchRate * dt, 0.88);
-    const returnRate = 1.8 + (0.8 * rollDamping) / inertia[2];
+    const returnRate = 2.3 + (1.03 * rollDamping) / inertia[2];
     s.rollRate = limit(
-      (wz + dt * (moment[2] / inertia[2] - roll * returnRate)) *
+      (rollRate +
+        dt * (moment[2] / inertia[2] - headingAccel * sp - roll * returnRate)) *
         Math.exp(-dt * 2.6),
       2,
     );
     s.roll = limit(roll + s.rollRate * dt, 1.12);
+    if (Math.abs(s.roll) === 1.12) s.rollRate = 0;
+    if (Math.abs(s.pitch) === 0.88) s.pitchRate = 0;
   } else {
     const stop = pivot?.stop ?? 0;
     s.pitch = Math.max(0, Math.min(stop, pitch + s.pitchRate * dt));

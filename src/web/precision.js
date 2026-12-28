@@ -17,6 +17,7 @@ import { parts } from "./labels.js";
 import { issues } from "./mechanics.js";
 import "./precision.css";
 const units = {
+  grip: "",
   torque: "N·m",
   brake: "N·m",
   spring: "N/m",
@@ -32,6 +33,7 @@ const units = {
   finish: "",
 };
 const titles = {
+  grip: "Tire grip · μ",
   finish: "Finish",
   width: "Width",
   height: "Height",
