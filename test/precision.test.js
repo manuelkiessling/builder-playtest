@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { Group } from "three";
 import {
   roadLab,
+  trailLab,
+  dartLab,
   airLab,
   precisionBlank,
   restingLoads,
@@ -201,6 +203,21 @@ test("same rig, two skins, no mutation or orphaned nodes", () => {
       view.dispose();
       assert.deepEqual(f, before);
       assert.equal(root.children.length, 0);
+    }
+  }
+});
+test("all four templates generate finite geometry, including the sloped window pillars", () => {
+  for (const build of [roadLab, trailLab, airLab, dartLab]) {
+    const blocks = build();
+    for (const skin of Object.values(skins)) {
+      const root = new Group();
+      const model = machineView(root, blocks, "build", outputs(blocks), skin);
+      root.traverse((node) => {
+        const positions = node.geometry?.attributes.position;
+        if (positions)
+          assert.ok(positions.array.every(Number.isFinite), build.name);
+      });
+      model.dispose();
     }
   }
 });

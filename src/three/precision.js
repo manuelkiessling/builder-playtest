@@ -86,7 +86,7 @@ function loft(root, s, paint, trim, glass, owned) {
           trim,
           ...mid.toArray(),
           0.04,
-          axis.length,
+          axis.length(),
           0.029,
         );
         beam.quaternion.setFromUnitVectors(
