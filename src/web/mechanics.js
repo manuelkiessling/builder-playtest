@@ -1,5 +1,7 @@
 import {
   roadLab,
+  trailLab,
+  dartLab,
   airLab,
   precisionBlank,
   mechanisms,
@@ -14,21 +16,32 @@ export const labs = {
     hint: "Pick a kit or attach individual parts",
   },
   road: {
-    label: "Road",
+    label: "GT",
+    page: 2,
     build: roadLab,
-    hint: "W/S drive · A/D steer · G/H shift · Space brake",
+    hint: "Rear drive · W/S drive · A/D steer · G/H shift · Space brake",
+  },
+  trail: {
+    label: "Trail",
+    page: 2,
+    build: trailLab,
+    hint: "4×4 · W/S drive · A/D steer · G/H shift · Space brake",
   },
   air: {
-    label: "Air",
+    label: "Kestrel",
+    page: 1,
     build: airLab,
-    hint: "W thrust · ↓ pitch up · ↑ pitch down · A/D roll",
+    hint: "Twin jet · Hold W for takeoff · ↓ nose up · ↑ nose down · A/D bank",
+  },
+  dart: {
+    label: "Dart",
+    page: 1,
+    build: dartLab,
+    hint: "Single jet · Hold W for takeoff · ↓ nose up · ↑ nose down · A/D bank",
   },
 };
-export function workspaceId(value) {
-  if (Object.hasOwn(labs, value)) return value;
-  if (value === "antrieb" || value === "fahrwerk") return "road";
-  return value === "flug" ? "air" : "blank";
-}
+export const workspaceId = (value) =>
+  Object.hasOwn(labs, value) ? value : "blank";
 export const issues = {
   noSpringWheel: "Check suspension alignment with the wheel",
   noHub: "No wheel on motor · Align shafts across the arrow",
@@ -75,10 +88,6 @@ export function describe(blocks) {
     );
     if (nodes.some((n) => n.spec.load && !linked.has(blocks[n.i].uid)))
       warnings.push("Unassigned parts · Connect them in the cockpit editor");
-    if (wheels.some((n) => linked.has(blocks[n.i].uid)))
-      warnings.unshift(
-        "Wheels are passive. Reconnect the motor in the cockpit editor.",
-      );
   }
   return (
     rows.map((t) => "<p>" + t + "</p>").join("") +
@@ -144,6 +153,8 @@ export function telemetry(blocks) {
         values.push(
           "Lift " + Math.round(s.lift) + " N / Weight " + weight + " N",
         );
+      if (compact && s.y < 0.05)
+        values.push("Lift " + Math.round((100 * s.lift) / weight) + "%");
       values.push("Pitch " + degrees(s.pitch), "Roll " + degrees(s.roll));
       if (s.parts.some((m) => m.stalled)) values.push("Stall");
     }

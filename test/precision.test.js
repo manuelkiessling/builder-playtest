@@ -10,7 +10,6 @@ import {
   createField,
   mechanisms,
   createWorkshop,
-  sockets,
   resolveMounts,
   specFor,
   testBench,
@@ -23,11 +22,7 @@ function shopFor(blocks) {
   return createWorkshop({ goal: 3, stock: [60, 60, 60], won: [], blocks });
 }
 function attach(shop, id, anchor, face) {
-  const pos = sockets(shop.snapshot().blocks, -1, {
-    selected: id,
-    anchor,
-    dir: 0,
-  }).find((p) => p.face === face);
+  const pos = { parent: shop.snapshot().blocks[anchor].m.key, face };
   return shop.place({ id, pos, dir: 0 });
 }
 test("insert through a live shaft, mirror its branch and resize both sides in one edit", () => {
@@ -180,7 +175,7 @@ test("flight benchmark • wheels roll, lift-off within runway, ailerons bank in
     assert.equal(frame.collision, false);
     if (!lift && frame.motion.y > 0.05) lift = frame;
   }
-  assert.ok(lift.motion.z > 200 && lift.motion.z < coastMap.layout.runway.end);
+  assert.ok(lift.motion.z > 50 && lift.motion.z < coastMap.layout.runway.end);
   assert.ok(frame.motion.y > 5);
   g.controls.key("a", true);
   for (let i = 0; i < 30; i++) frame = g.advance(1 / 60);

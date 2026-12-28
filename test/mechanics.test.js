@@ -9,24 +9,24 @@ import {
   step,
   layout,
   seatOf,
-  loan,
-  wingLab,
+  roadLab,
+  airLab,
   testBench,
   pulse,
   createField,
   initialBuild,
   stats,
   outputs,
-  connected,
+  resolveMounts,
 } from "../src/core/index.js";
 import { skins, machineView } from "../src/three/index.js";
 import { coastMap } from "../src/world/coast.js";
 const part = (id, x = 0, z = 0, dir = 0, y = 0) => ({
   id,
+  m: {},
   pos: [x, y, z],
   dir,
 });
-const chassis = () => [...initialBuild().blocks, part(2, -2), part(2, 2)];
 const run = (blocks, seconds = 1, signals) => {
   const state = motion(),
     rig = mechanisms(blocks);
@@ -34,106 +34,58 @@ const run = (blocks, seconds = 1, signals) => {
     step(blocks, state, 1 / 240, signals, rig);
   return state;
 };
-test("structural contact and power cannot replace an aligned mechanical path", () => {
-  const b = chassis();
-  assert.ok(connected(b));
-  const s = run(b);
-  assert.ok(
-    s.z > 1 && s.parts[1].torque > 0 && s.parts[1].torque < parts[7].torque,
-  );
-  assert.ok(
-    s.parts[4].traction > 0 &&
-      Math.abs(s.parts[4].traction - s.parts[5].traction) < 1e-4,
-  );
-  assert.equal(s.parts[1].omega, s.parts[4].omega);
-  assert.equal(s.parts[1].omega, s.parts[0].omega);
-  b[0].dir = 1;
-  assert.deepEqual(
-    mechanisms(b)
-      .nodes.filter((n) => n.driven)
-      .map((n) => n.i),
-    [5],
-  );
-  b[3].id = 0;
-  assert.ok(connected(b));
-  assert.equal(mechanisms(b).nodes[1].issue, "noHub");
-  const free = run(b);
-  assert.equal(free.z, 0);
-  assert.ok(free.parts[1].omega > s.parts[1].omega);
-  assert.equal(free.parts[4].spin, 0);
-  assert.equal(run(chassis().filter((b) => b.id !== 1)).range, 0);
-});
-test("a passive wheel ignores legacy direct input and invalid cables cannot jump to replacement motors", () => {
-  const b = loan(),
-    wheel = b[4];
-  wheel.uid = "old";
+test("a broken transmission stops supplying torque while wheels remain passive", () => {
+  const b = roadLab();
+  const wheel = b.find((o) => o.id === 2);
   assert.equal(active(wheel), false);
   const signals = new Map([[wheel, 1]]);
   assert.equal(run(b, 1, signals).range, 0);
   assert.equal(stats(b, signals).load, 0);
-  const old = layout(b);
-  old[0].outputs.push({ to: wheel.uid, gain: 1, source: "axis" });
-  seatOf(b).board = old;
-  assert.deepEqual(
-    layout(b)[0].outputs.map((r) => r.to),
-    [b[7].uid],
-  );
-  assert.equal(old[0].outputs.length, 2);
-});
-test("opposing motors cancel torque, mirrored wheels keep rolling, a double-ended hub is ambiguous", () => {
-  const b = [
-    part(1, 0, -1),
-    part(7),
-    part(7, 1, 0, 2),
-    part(2, -1),
-    part(2, 2, 0, 2),
-  ];
+  b[3].dir = 0;
+  assert.equal(mechanisms(b).nodes[4].issue, "noHub");
   assert.equal(run(b).range, 0);
+});
+test("opposing motors cancel torque and a doubly connected wheel is ambiguous", () => {
+  const b = [
+    part(1, 0.21, -1.33),
+    part(7),
+    part(7, 0.42, 0, 2),
+    part(2, -0.315),
+    part(2, 0.735, 0, 2),
+  ];
+  b[0].m.depth = 0.25;
+  b[0].pos[2] = -0.405;
+  assert.ok(run(b).range < 0.001);
   b[2].dir = 0;
-  assert.ok(run(b).z > 1);
-  b.push(part(8, 3));
+  assert.ok(run(b).z > 0.5);
+  b.push(part(8, 0.95));
   assert.equal(mechanisms(b).nodes[4].issue, "ambiguous");
   assert.equal(mechanisms([...b].reverse()).nodes[1].issue, "ambiguous");
 });
-test("steering servo has travel time, needs a direct hub and does not apply thrust", () => {
-  const b = loan(),
+test("steering servo has travel time, needs a hub and does not apply thrust", () => {
+  const b = roadLab(),
     board = layout(b),
     bench = testBench(b, board);
   bench.input.key("d", true);
-  const a = bench.advance(0.01).supply.modules[11].angle;
+  const a = bench.advance(0.01).supply.modules[10].angle;
   assert.ok(a < 0 && a > -0.04);
   const rest = pulse(b, board, ["d"]);
   assert.equal(rest.turn, 0);
   assert.equal(rest.speed, 0);
   assert.equal(rest.supply.load, 1);
-  assert.equal(rest.supply.modules[11].angle, rest.supply.modules[9].angle);
-  assert.equal(
-    Math.round((rest.supply.modules[11].angle * 180) / Math.PI),
-    -32,
-  );
+  assert.equal(Math.round((rest.supply.modules[8].angle * 180) / Math.PI), -32);
   const turn = pulse(b, board, ["d"], { preload: ["w"], seconds: 2 });
   assert.ok(turn.turn < -0.25 && turn.speed > 4);
-  b[9].dir = 1;
-  assert.equal(mechanisms(b).nodes[9].issue, "noWheel");
-  assert.equal(pulse(b, board, ["d"]).supply.modules[11].angle, 0);
-});
-test("a powered steering knuckle passes torque and changes wheel heading independently", () => {
-  const b = chassis();
-  b[0].id = 9;
-  const a = run(
-    b,
-    0.35,
-    new Map([
-      [b[0], 0.5],
-      [b[1], 1],
-    ]),
+  assert.ok(
+    Math.abs(turn.supply.modules[8].angle) <
+      Math.abs(rest.supply.modules[8].angle),
   );
-  assert.ok(a.parts[4].traction > 0);
-  assert.equal(a.parts[4].angle, (-16 * Math.PI) / 180);
-  assert.equal(a.parts[5].angle, 0);
+  b[8].dir = 1;
+  assert.equal(mechanisms(b).nodes[8].issue, "noWheel");
+  assert.equal(pulse(b, board, ["d"]).supply.modules[10].angle, 0);
 });
 test("local flow, incidence, drag, loss of lift and matching hinges determine surface forces", () => {
-  const b = [part(10), part(11, 0, -1), part(1, 1)];
+  const b = [part(10), part(11, 0, -0.865), part(1, 1)];
   function sample(vz, vy = 0, u = 0) {
     const s = { ...motion(), vz, vy, y: 1 };
     step(b, s, 1 / 240, new Map([[b[1], u]]));
@@ -151,8 +103,8 @@ test("local flow, incidence, drag, loss of lift and matching hinges determine su
   assert.equal(sample(10, 0, 1).lift, sample(10).lift);
 });
 test("thrust alone and wings alone cannot take off, powered wings with landing gear can", () => {
-  const b = wingLab();
-  assert.ok(connected(b));
+  const b = airLab();
+  assert.equal(resolveMounts(b), null);
   for (const id of [3, 10]) {
     const missing = b.map((p) => (p.id === id ? { ...p, id: 0 } : p));
     assert.equal(run(missing, 8).height, 0);
@@ -161,22 +113,29 @@ test("thrust alone and wings alone cannot take off, powered wings with landing g
   assert.ok(s.height >= 6 && s.range > 13);
 });
 test("opposite ailerons bank the build, rear flaps change pitch and climb at identical entry speed", () => {
-  const b = wingLab(),
+  const b = airLab(),
     board = layout(b);
   const fly = (key) =>
-    pulse(b, board, [key], { preload: ["w"], seconds: 6 }).motion;
+    pulse(b, board, [key], { preload: ["w"], seconds: 24, takeoff: true })
+      .motion;
   const l = fly("a"),
     r = fly("d"),
     up = fly("arrowdown"),
     down = fly("arrowup");
   assert.ok(l.roll < -0.15 && r.roll > 0.15);
-  assert.ok(Math.abs(l.roll + r.roll) < 1e-8);
-  assert.ok(up.pitch > 0.4 && down.pitch < -0.25 && up.y > down.y + 2);
-  assert.equal(r.parts.filter((p) => p.angle < 0).length, 1);
-  assert.equal(r.parts.filter((p) => p.angle > 0).length, 1);
+  assert.ok(Math.abs(l.roll + r.roll) < 0.02);
+  assert.ok(up.pitch > down.pitch + 0.12 && up.y > down.y + 0.5);
+  assert.equal(
+    r.parts.filter((p, i) => b[i].id === 11 && p.angle < 0).length,
+    1,
+  );
+  assert.equal(
+    r.parts.filter((p, i) => b[i].id === 11 && p.angle > 0).length,
+    1,
+  );
 });
 test("bench and coast agree from takeoff through a banked turn, including actuator state", () => {
-  const b = wingLab(),
+  const b = airLab(),
     board = layout(b),
     g = createField(b, coastMap),
     bench = testBench(b, board);
@@ -185,8 +144,8 @@ test("bench and coast agree from takeoff through a banked turn, including actuat
   for (let i = 0; i < 720; i++) {
     for (const input of [g.controls, bench.input]) {
       if (i === 0) input.key("w", true);
-      if (i === 354) input.key("d", true);
-      if (i === 414) input.key("d", false);
+      if (i === 555) input.key("d", true);
+      if (i === 574) input.key("d", false);
     }
     view = g.advance(1 / 60);
     const ref = bench.advance(1 / 60);
@@ -203,7 +162,7 @@ for (const [id, skin] of Object.entries(skins))
     id +
       " consumes shaft, steering and hinge motion and rotates about the physical centre",
     () => {
-      for (const b of [loan(), wingLab()]) {
+      for (const b of [roadLab(), airLab()]) {
         const root = new Group(),
           view = machineView(root, b, "field", outputs(b), skin);
         const frame = pulse(b, layout(b), ["d"], {

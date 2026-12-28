@@ -70,7 +70,7 @@ try {
   await loc("[data-pick='8']").click();
   await loc("#tune-spring").waitFor();
   await loc("#tune-spring").press("ArrowRight");
-  assert.equal(await loc("#tune-spring").inputValue(), "30000");
+  assert.equal(await loc("#tune-spring").inputValue(), "31000");
   await loc("#precision .precisionBar button").last().click();
   await page.waitForTimeout(600);
   await shot("close");
@@ -146,7 +146,7 @@ try {
     assert.match(await loc("#plan").innerText(), /2 driven · 2 steered/);
     assert.equal(
       await page.evaluate(
-        () => JSON.parse(localStorage["technik-1-blank"]).blocks.length,
+        () => JSON.parse(localStorage["werkfeld.build.2.blank"]).blocks.length,
       ),
       24,
     );
@@ -165,14 +165,14 @@ try {
     await loc("[data-face='1']").click();
     assert.equal(
       await page.evaluate(
-        () => JSON.parse(localStorage["technik-1-blank"]).blocks.length,
+        () => JSON.parse(localStorage["werkfeld.build.2.blank"]).blocks.length,
       ),
       25,
     );
     await key("Control+z");
     assert.equal(
       await page.evaluate(
-        () => JSON.parse(localStorage["technik-1-blank"]).blocks.length,
+        () => JSON.parse(localStorage["werkfeld.build.2.blank"]).blocks.length,
       ),
       24,
     );

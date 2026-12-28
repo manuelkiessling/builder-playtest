@@ -1,8 +1,8 @@
 # Werkfeld
 
-**Werkstatt** · [My build](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=blank) · [Road](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=road) · [Air](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=air) · [Montage, Quellen und Messreihen](PRECISION.md)
+**Werkstatt** · [My build](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=blank) · [GT](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=road) · [Trail](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=trail) · [Kestrel](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=air) · [Dart](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=dart) · [Montage, Quellen und Messreihen](PRECISION.md)
 
-Alle drei Speicherplätze benutzen denselben Baukasten. Mit F oder Doppelklick vom gesamten Aufbau zur Baugruppe und weiter zum Detail wechseln. Esc geht einen Schritt zurück. C zeigt die ganze Maschine. X blendet die Verkleidung aus.
+Alle fünf Speicherplätze benutzen denselben Baukasten. Es gilt ausschließlich das aktuelle Bauformat. Ältere Fassungen liegen in der Git-Historie. Mit F oder Doppelklick vom gesamten Aufbau zur Baugruppe und weiter zum Detail wechseln. Esc geht einen Schritt zurück. C zeigt die ganze Maschine. X blendet die Verkleidung aus.
 
 [Bedienung für Maus, Tastatur und Touch](BEDIENUNG.md)
 
@@ -30,7 +30,13 @@ Ziehe ein montiertes Teil direkt auf einen freien Anschluss. R und Umschalt+R dr
 
 Auf freier Fläche dreht Ziehen die Kamera, mit Alt auch über einem Teil. Das Mausrad zoomt, mittlere und rechte Maustaste verschieben die Ansicht. F fokussiert ein Teil, C setzt die Ansicht zurück. Mit T wechselst du zwischen Basics, Engineering und Chassis. Mit 1–7 wählst du ein Modul in der aktuellen Gruppe. Tab öffnet den Cockpitbau, Enter die Auswahl für die Spielwelt. Die Hilfe erreichst du mit ?.
 
-Bei Touch ein Teil antippen, „Versetzen“ wählen und den Zielanschluss antippen. Ein Finger dreht die Ansicht. Zwei Finger verschieben und zoomen sie. Der Aufbau bleibt lokal im jeweiligen Browser gespeichert.
+Bei Touch lässt sich in beiden oberen Boxen vertikal scrollen. Zum Versetzen ein Teil antippen, „Move“ wählen und den Zielanschluss antippen. Ein Finger dreht die Ansicht. Zwei Finger verschieben und zoomen sie. Der Aufbau bleibt lokal im jeweiligen Browser gespeichert.
+
+## Vier Vorlagen
+
+GT hat Heckantrieb und eine lange Übersetzung. Trail nutzt zwei Motoren, zwei Differentiale, große Reifen und 32 cm Federweg. Teste beide auf der Bodenwellenstrecke mit derselben Geschwindigkeit. W und S regeln den Antrieb, A und D lenken. G und H schalten, die Leertaste bremst.
+
+Kestrel trägt lange Flügel und zwei seitliche Düsen. Dart trägt kurze Flügel und ein zentrales Hecktriebwerk. Nach dem Einsteigen mit E reicht jeweils W zum Start. Ziehe mit ↓ für einen kürzeren Start und lass nach dem Abheben los. ↑ senkt die Nase. A und D rollen um die Längsachse. Die Welt endet 768 m nördlich des Startpunkts.
 
 ## Vom Prüfstand aufs Testgelände
 
@@ -63,7 +69,7 @@ Das **Rotor lab** findest du auch unter **Enter world**. Es hat einen eigenen lo
 
 ### Drei Experimente
 
-- **Lenken während der Fahrt** · In Road D im Stand testen, dann W dazu halten. Beide Lenkmodule markieren und die Stärke halbieren. Mit W + D im Vergleich prüfen, wie sich die Kurve verändert.
+- **Lenken während der Fahrt** · In GT D im Stand testen, dann W dazu halten. Beide Lenkmodule markieren und die Stärke halbieren. Mit W + D im Vergleich prüfen, wie sich die Kurve verändert.
 - **Ein Steuerknüppel für zwei Achsen** · Im Fluglabor die Längsachse mit den beiden hinteren Klappen und die Querachse mit den äußeren Klappen verbinden. Die beiden äußeren Klappen erhalten entgegengesetzte Vorzeichen.
 - **Lichtstufen.** Verbinde einen Stufenschalter mit einem oder mehreren Strahlern. „Stellung“ liefert 0, ein Drittel, zwei Drittel oder volle Leistung. „Nur Stufe 2“ aktiviert ausschließlich die zweite Position.
 
@@ -85,7 +91,7 @@ Folge dem Pfeil, halte an und steige aus. Gehe zu Fuß zum gelben Terminal und n
 1. Eine Fundstelle liefert drei Einheiten eines verarbeiteten Materials. Es gibt noch keine Knappheit, Wegezeiten oder Produktionswarteschlangen.
 2. Ein Modul hat Materialkosten, Masse und optionale Eigenschaften wie Leistung, Bedarf, Kraft oder Licht. Die Fertigung zieht die benötigten Bausteine beim Anbringen ab. Ausbauen erstattet sie vollständig.
 3. Benachbarte Teile teilen Befestigung und Strom. Drehmoment fließt nur über passende Naben und Wellen. Klappen brauchen eine Tragfläche mit passender Hinterkante. Räumliche Belegung, Bodenhöhe und Zusammenhalt beschränken den Bau. Die Orientierung legt fest, wo Schub wirkt und ob ein Ausgang blockiert ist.
-4. Der Strom verteilt sich proportional auf alle Verbraucher. Das vereinfachte Bewegungsmodell berücksichtigt Schwerkraft, Luftwiderstand, Bodenkontakt, Schwerpunkt, Trägheit, Reifenschlupf, Anströmung und Drehung um drei Achsen. Die Küstenkarte begrenzt die Bewegung und prüft einfache Kollisionen mit Bäumen, Gebäuden und Stationen. Kippen am Boden, Federung, Materialschäden und individuelle Radaufhängungen sind nicht simuliert. Die Konstruktion folgt der Höhe an ihrem Ursprung. Die Karte hat eine Fluggrenze von 48 m.
+4. Der Strom verteilt sich proportional auf alle Verbraucher. Das vereinfachte Bewegungsmodell berücksichtigt Schwerkraft, Luftwiderstand, Bodenkontakt, Schwerpunkt, Trägheit, Reifenschlupf, Anströmung und Drehung um drei Achsen. Die Küstenkarte begrenzt die Bewegung und prüft einfache Kollisionen mit Bäumen, Gebäuden und Stationen. Reifen und Federbeine sind nachgiebig. Überschläge und Schäden fehlen. Die Konstruktion folgt der Höhe an ihrem Ursprung. Die Karte hat eine Fluggrenze von 160 m.
 5. Ein Ziel enthält einen Messwert, eine Schwelle und einen optionalen Materialvorschlag. Die Auswertung prüft nur das Ergebnis. Der Vorschlag ist keine vollständige Suche nach passenden Konstruktionen.
 
 Ein sinnvoller nächster Versuch wäre eine Pumpe. Sie benötigt denselben Strom wie der Strahler und verarbeitet zusätzlich Flüssigkeit. Erst daran lässt sich prüfen, welche neuen Anschlusstypen das System wirklich braucht.

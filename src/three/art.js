@@ -11,19 +11,6 @@ const ink = 0x203142,
   mint = 0x41ffe1,
   black = 0x142331;
 const wheelRadius = 0.5;
-export function rollWheel(module, dx, dz, oldYaw, newYaw) {
-  // Project chassis travel onto this wheel's forward axis, including its
-  // extra travel around the turn centre when the chassis changes heading.
-  const yaw = (oldYaw + newYaw) / 2;
-  const c = Math.cos(yaw),
-    s = Math.sin(yaw);
-  const x = c * dx - s * dz + module.position.z * (newYaw - oldYaw);
-  const z = s * dx + c * dz - module.position.x * (newYaw - oldYaw);
-  const forward = V(0, 0, 1).applyQuaternion(module.quaternion);
-  const distance = x * forward.x + z * forward.z;
-  module.getObjectByName("axle").rotation.x += distance / wheelRadius;
-}
-
 const templates = new Map();
 export function module3(id) {
   if (!templates.has(id))

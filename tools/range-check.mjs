@@ -26,7 +26,7 @@ try {
     server.resolvedUrls.local[0],
   );
   url.searchParams.set("skin", process.env.SKIN ?? "bay");
-  url.searchParams.set("labor", "flug");
+  url.searchParams.set("labor", "air");
   const loc = (s) => page.locator(s);
   const key = (k) => page.keyboard.press(k);
 

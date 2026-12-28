@@ -1,46 +1,31 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Group } from "three";
-import { V, rollWheel } from "../src/three/art.js";
-import { skins } from "../src/three/index.js";
-import { dirs } from "../src/core/model.js";
-
-function near(actual, expected) {
-  assert.ok(actual.distanceTo(expected) < 1e-8, actual.toArray().join(", "));
-}
-
-for (const [skin, { module3 }] of Object.entries(skins)) {
+import { Group, Vector3 } from "three";
+import { skins, machineView } from "../src/three/index.js";
+import { outputs, motion } from "../src/core/index.js";
+for (const [name, skin] of Object.entries(skins))
   test(
-    skin +
-      " wheel hubs stay on the axle and tread rolls forward in all four mounts",
+    name + " rolling uses the local axle in every mount, in both directions",
     () => {
-      const template = module3(2);
-      for (const dir of dirs.slice(0, 4)) {
-        const rig = new Group();
-        rig.rotation.y = 0.61;
-        const wheel = template.clone();
-        rig.add(wheel);
-        wheel.quaternion.setFromUnitVectors(V(0, 0, 1), V(...dir));
-        const tire = wheel.getObjectByName("axle").children[0];
-        const hub = tire.localToWorld(V(0, 0.41, 0));
-        const forward = wheel.getWorldDirection(V());
-        const travel = forward.clone().multiplyScalar(Math.PI / 4);
-        rollWheel(wheel, travel.x, travel.z, rig.rotation.y, rig.rotation.y);
-        near(tire.localToWorld(V(0, 0.41, 0)), hub);
-        // A quarter revolution moves the top of the tire to its front.
-        near(tire.localToWorld(V(0.5, 0, 0)), forward.multiplyScalar(0.5));
-        rollWheel(wheel, -travel.x, -travel.z, rig.rotation.y, rig.rotation.y);
-        near(tire.localToWorld(V(0.5, 0, 0)), V(0, 0.5, 0));
+      for (const dir of [0, 1, 2, 3]) {
+        const blocks = [{ id: 2, dir, pos: [0, 0, 0], m: { key: 1 } }],
+          root = new Group(),
+          state = motion(0.61);
+        const model = machineView(root, blocks, "field", outputs(blocks), skin);
+        const wheel = model.node(0),
+          axle = wheel.getObjectByName("axle");
+        for (const spin of [0, Math.PI / 2, -Math.PI / 2]) {
+          state.parts = [{ spin }];
+          model.present(state, outputs(blocks, undefined, state), 1);
+          const up = new Vector3(0, 1, 0).applyQuaternion(axle.quaternion);
+          assert.ok(
+            up.distanceTo(
+              spin > 0 ? new Vector3(0, 0, 1) : new Vector3(0, 1, 0),
+            ) < 1e-6,
+          );
+          assert.equal(wheel.rotation.y, (dir * Math.PI) / 2);
+        }
+        model.dispose();
       }
     },
   );
-
-  test(skin + " opposite wheels counter-rotate when turning in place", () => {
-    for (const x of [-2, 2]) {
-      const wheel = module3(2);
-      wheel.position.x = x;
-      rollWheel(wheel, 0, 0, 0, 0.25);
-      assert.equal(wheel.getObjectByName("axle").rotation.x, -x / 2);
-    }
-  });
-}

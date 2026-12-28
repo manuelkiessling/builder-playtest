@@ -10,8 +10,6 @@ import {
   kitDraft,
   branchRoot,
   scopeKeys,
-  importGrid,
-  initialBuild,
   railStops,
   layout,
   testBench,
@@ -25,17 +23,18 @@ const empty = () => ({
   stock: [40, 40, 40],
   won: [],
 });
-test("all entry points share metric parts, existing URLs resolve to the three slots", () => {
+test("five current workspaces all use the same mounted parts", () => {
   for (const [alias, id] of [
-    ["antrieb", "road"],
-    ["fahrwerk", "road"],
-    ["flug", "air"],
+    ["trail", "trail"],
+    ["dart", "dart"],
+    ["air", "air"],
+    ["road", "road"],
     [null, "blank"],
     ["blank", "blank"],
     ["toString", "blank"],
   ])
     assert.equal(workspaceId(alias), id);
-  assert.equal(Object.keys(labs).length, 3);
+  assert.equal(Object.keys(labs).length, 5);
   for (const lab of Object.values(labs))
     assert.ok(lab.build().every((b) => b.m));
 });
@@ -123,16 +122,10 @@ test("focus is reversible and follows the mounting tree independently of array o
   const air = airLab();
   assert.equal(scopeKeys(air, branchRoot(air, 4)).size, 2);
 });
-test("rail stops retain the original value and legacy import never rewrites its source", () => {
+test("rail stops retain the original value", () => {
   const b = airLab(),
     stops = railStops(b[0], b[4], 2);
   assert.ok(stops.includes(0) && stops.includes(-0.19));
-  const old = initialBuild(),
-    before = structuredClone(old);
-  assert.ok(importGrid(old).blocks.every((b) => b.m));
-  assert.deepEqual(old, before);
-  old.blocks[1].pos = [8, 0, 9];
-  assert.equal(importGrid(old), undefined);
 });
 test("control checks wait for the assembled wings to lift off", () => {
   const b = airLab(),

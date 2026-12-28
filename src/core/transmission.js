@@ -76,9 +76,12 @@ export function startDrive(rig, s, data, dt) {
       m = data[n.i];
     if (p.torque) {
       const u = m.drive * n.sign;
+      // Constant torque up to base speed, then constant electrical power.
+      // Fade at the winding speed limit. Opposing current still brakes.
+      const speed = Math.max(0, Math.sign(u) * w[i]);
+      const available = Math.min(p.torque, (900 * p.load) / Math.max(1, speed));
       m.torque =
-        p.torque *
-        (u - Math.abs(u) * Math.max(-1, Math.min(1, w[i] / p.noLoad)));
+        u * available * Math.min(1, Math.max(0, (1 - speed / p.noLoad) * 8));
       w[i] += inv[i] * dt * m.torque;
     }
     let coeff,
@@ -96,31 +99,51 @@ export function startDrive(rig, s, data, dt) {
       coeff = [1];
     } else continue;
     const ports = n.ports.slice(0, coeff.length);
-    let denom = 0;
-    for (let k = 0; k < ports.length; k++)
-      for (let j = 0; j < ports.length; j++)
-        if (ports[k] === ports[j]) denom += coeff[k] * coeff[j] * inv[ports[k]];
-    if (denom > 0) rows.push({ m, ports, coeff, denom, limit, impulse: 0 });
+    rows.push({ m, ports, coeff, limit, impulse: 0 });
   }
-  // Project J*w=0 using impulses along J^T. Reciprocal torques do no net
-  // work across an ideal gear pair. Brakes can only remove kinetic energy.
+  // Orthogonalize ideal shaft constraints in the inverse-inertia metric.
+  // A light pinion between a heavy axle and a high-ratio gearbox makes
+  // sequential projection converge too slowly, especially with large tyres.
+  const basis = [];
+  const brakes = rows.filter((r) => Number.isFinite(r.limit));
+  for (const [index, row] of rows.entries()) {
+    if (Number.isFinite(row.limit)) continue;
+    const axis = new Float64Array(w.length),
+      weights = new Float64Array(rows.length);
+    row.ports.forEach((p, k) => {
+      axis[p] += row.coeff[k];
+    });
+    weights[index] = 1;
+    for (const q of basis) {
+      let scale = 0;
+      for (let j = 0; j < w.length; j++) scale += axis[j] * inv[j] * q.axis[j];
+      scale /= q.norm;
+      for (let j = 0; j < w.length; j++) axis[j] -= scale * q.axis[j];
+      for (let j = 0; j < rows.length; j++) weights[j] -= scale * q.weights[j];
+    }
+    const norm = axis.reduce((sum, a, i) => sum + a * a * inv[i], 0);
+    if (norm > 1e-12) basis.push({ axis, weights, norm });
+  }
   function solve() {
-    for (const row of rows) {
-      const { ports, coeff, limit } = row;
-      let error = 0;
-      for (let k = 0; k < ports.length; k++) error += coeff[k] * w[ports[k]];
+    for (const brake of brakes) {
+      const i = brake.ports[0];
       const impulse = Math.max(
-        -limit,
-        Math.min(limit, row.impulse - error / row.denom),
+        -brake.limit,
+        Math.min(brake.limit, brake.impulse - w[i] / inv[i]),
       );
-      for (let k = 0; k < ports.length; k++)
-        w[ports[k]] += inv[ports[k]] * coeff[k] * (impulse - row.impulse);
-      row.impulse = impulse;
+      w[i] += inv[i] * (impulse - brake.impulse);
+      brake.impulse = impulse;
+    }
+    for (const { axis, weights, norm } of basis) {
+      let error = 0;
+      for (let i = 0; i < w.length; i++) error += axis[i] * w[i];
+      const impulse = -error / norm;
+      for (let i = 0; i < w.length; i++) w[i] += inv[i] * axis[i] * impulse;
+      for (let i = 0; i < rows.length; i++)
+        rows[i].impulse += weights[i] * impulse;
     }
   }
   function finish() {
-    // Close the internal constraints after the final tire impulse.
-    if (rows.length > 1) for (let k = 0; k < 48; k++) solve();
     s.speeds = w;
     for (const n of rig.nodes) {
       if (!n.ports) continue;

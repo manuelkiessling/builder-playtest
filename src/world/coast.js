@@ -142,7 +142,7 @@ function surface(x, z) {
   }
   if (road(x, z)) return;
   return {
-    grip: 0.63,
+    grip: 0.78,
     bump: 0.04 * Math.sin(x * 2.7 + z) + 0.026 * Math.cos(z * 4.2 - x),
   };
 }

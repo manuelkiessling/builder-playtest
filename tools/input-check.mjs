@@ -47,13 +47,13 @@ async function check(browser, touch) {
       await page.screenshot({ path: process.env.SHOT + "/" + n + ".png" });
   };
   const state = () =>
-    page.evaluate(() => JSON.parse(localStorage["technik-1-blank"]));
+    page.evaluate(() => JSON.parse(localStorage["werkfeld.build.2.blank"]));
   const press = (k) => page.keyboard.press(k);
   const click = (sel) => (touch ? get(sel).tap() : get(sel).click());
   const at = (...args) =>
     touch ? page.touchscreen.tap(...args) : page.mouse.click(...args);
   await page.addInitScript((s) => {
-    localStorage["technik-1-blank"] = JSON.stringify(s);
+    localStorage["werkfeld.build.2.blank"] = JSON.stringify(s);
     localStorage.setItem("werkfeld.resolution", "270");
   }, saved);
   await page.goto(url.href);

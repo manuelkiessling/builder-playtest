@@ -47,7 +47,7 @@ export const parameters = (b) => tuning[parts[b.id].kind] ?? {};
 const specs = new WeakMap();
 export function specFor(b) {
   const base = parts[b.id];
-  if (!b.m) return base;
+
   const hit = specs.get(b);
   if (
     hit?.id === b.id &&
@@ -110,7 +110,7 @@ export function specFor(b) {
       break;
     case "motor":
       size(0.42, 0.34, 0.56, 36 + torque * 0.26);
-      Object.assign(value, { load: torque * 0.21, noLoad: 830 });
+      Object.assign(value, { load: torque * 0.32, noLoad: 830 });
       break;
     case "shaft":
       size(w, 0.075, 0.075, 9 * w);
@@ -166,7 +166,7 @@ export function specFor(b) {
   return value;
 }
 export function dimensions(b) {
-  const [x, y, z] = specFor(b).size ?? [1, 1, 1];
+  const [x, y, z] = specFor(b).size;
   return b.dir >= 4 ? [x, z, y] : b.dir % 2 ? [z, y, x] : [x, y, z];
 }
 const normals = [

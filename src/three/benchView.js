@@ -40,25 +40,21 @@ export function benchView(
   const canvas = renderer.domElement;
   const bounds = new T.Box3().setFromPoints(
     blocks.flatMap((b) =>
-      b.m
-        ? [-1, 1].map(
-            (s) =>
-              new T.Vector3(
-                ...b.pos.map((v, i) => v + (s * dimensions(b)[i]) / 2),
-              ),
-          )
-        : [new T.Vector3(...b.pos)],
+      [-1, 1].map(
+        (s) =>
+          new T.Vector3(...b.pos.map((v, i) => v + (s * dimensions(b)[i]) / 2)),
+      ),
     ),
   );
   const center = bounds
     .getCenter(new T.Vector3())
     .add(new T.Vector3(0, 0.5, 0));
   const span = bounds.getSize(new T.Vector3());
-  if (blocks[0]?.m)
-    blocks.forEach((b, i) => {
-      if (initial.supply.modules[i].kind === "fairing")
-        model.node(i).visible = false;
-    });
+
+  blocks.forEach((b, i) => {
+    if (initial.supply.modules[i].kind === "fairing")
+      model.node(i).visible = false;
+  });
   const targets = blocks
     .map((b, i) => ({ b, i, node: model.node(i) }))
     .filter(({ b }) => active(b));
@@ -79,7 +75,7 @@ export function benchView(
           .normalize()
           .multiplyScalar(110),
       );
-    camera.zoom = blocks[0]?.m ? (top ? 1 : 1.26) : 1;
+    camera.zoom = top ? 1 : 1.26;
     camera.updateProjectionMatrix();
     controls.update();
     change();

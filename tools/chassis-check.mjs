@@ -26,7 +26,7 @@ try {
     server.resolvedUrls.local[0],
   );
   url.searchParams.set("skin", process.env.SKIN ?? "bay");
-  url.searchParams.set("labor", "fahrwerk");
+  url.searchParams.set("labor", "road");
   const loc = (s) => page.locator(s);
   const key = (k) => page.keyboard.press(k);
   const shot = async (n) => {
@@ -41,7 +41,7 @@ try {
   await loc("#shelf").waitFor();
   assert.equal(await loc("html").getAttribute("lang"), "en");
   assert.equal(await loc("nav [data-part]:visible").count(), 5);
-  assert.match(await loc("#plan").innerText(), /Road/i);
+  assert.match(await loc("#plan").innerText(), /GT/i);
   console.log("Chassis tray OK");
   await shot("chassis");
   await key("Tab");
@@ -62,7 +62,7 @@ try {
   );
   await page.keyboard.down("d");
   await page.waitForFunction(() =>
-    /32°/.test(document.querySelector("#mechanics").textContent),
+    /Steering [1-9]\d*°/.test(document.querySelector("#mechanics").textContent),
   );
   const readout = await loc("#mechanics").innerText();
   assert.match(readout, /Differential A\/B/i);

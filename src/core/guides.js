@@ -203,34 +203,3 @@ export function kitDraft(state, index, name) {
     resolveMounts(blocks) ?? (stock.some((v) => v < 0) ? "stock" : null);
   return { blocks, stock, cost, start, error };
 }
-// Legacy imports keep array order, part identities and wiring. Never write
-// back to the original slot. Only accept a fully connected collision-free tree.
-export function importGrid(saved) {
-  if (!saved?.blocks?.length || saved.blocks.some((b) => b.m || !parts[b.id]))
-    return;
-  const state = structuredClone(saved),
-    blocks = state.blocks;
-  const root =
-    blocks.find((b) => b.id === 1) ??
-    blocks.find((b) => framePart(b)) ??
-    blocks[0];
-  const cells = blocks.map((b) => b.pos);
-  const queue = [blocks.indexOf(root)];
-  root.pos = [0, -0.18, 0];
-  root.m = { key: queue[0] + 1 };
-  for (const i of queue) {
-    blocks.forEach((b, j) => {
-      if (b.m) return;
-      const [x, y, z] = cells[j].map((v, k) => v - cells[i][k]);
-      if (Math.abs(x) + Math.abs(y) + Math.abs(z) !== 1) return;
-      b.m = {
-        key: j + 1,
-        parent: i + 1,
-        slide: [0, 0, 0],
-        face: x ? (x > 0 ? 1 : 3) : y ? (y > 0 ? 4 : 5) : z > 0 ? 0 : 2,
-      };
-      queue.push(j);
-    });
-  }
-  if (queue.length === blocks.length && !resolveMounts(blocks)) return state;
-}

@@ -1,17 +1,18 @@
 import { startDrive } from "./transmission.js";
 
+const tireStiffness = 125000; // N/m at the contact patch
 const clamp = (v, b) => Math.max(-b, Math.min(b, v));
 
 // Solve the support plane in heave, roll and pitch. The three unknowns
 // minimize elastic energy plus gravitational potential. Only pads under
 // compression contribute. Linear damping uses the preceding compression.
-function support(pads, load, s, dt, height, metric) {
+function support(pads, load, s, dt, height) {
   let h = s.ride ?? Math.max(...pads.map((p) => p.top)),
     a = s.tiltX || 0,
     b = s.tiltZ || 0;
   const x0 = clamp((-(s.ax || 0) * height) / 9.81, 0.65);
   const z0 = clamp((-(s.az || 0) * height) / 9.81, 0.65);
-  const stiffness = metric ? 1250000 : 24000;
+  const rotating = s.pitch > 0;
   for (let it = 0; it < 32; it++) {
     let f = -load,
       u = -load * x0,
@@ -26,12 +27,17 @@ function support(pads, load, s, dt, height, metric) {
       const { x, z, top, spring, old } = p;
       const travel = spring?.travel || 0;
       const depth = top - h - a * x - b * z;
-      p.compression = Math.max(0, Math.min(travel, depth));
-      const k = spring ? spring.spring + spring.damping / dt : 0;
-      const elastic = k * p.compression - ((spring?.damping || 0) * old) / dt;
-      p.normal = Math.max(0, elastic + stiffness * Math.max(0, depth - travel));
-      if (depth < 0 || (p.normal <= 0 && depth > 0)) continue;
-      const slope = depth >= travel ? stiffness : k;
+      // Solve tyre and strut in series. A damper unloading into a dip can
+      // extend at its free rebound rate, but cannot pull the tyre down.
+      const tire = p.tire || 1250000;
+      const damping = (spring?.damping || 0) / dt;
+      const k = (spring?.spring || 0) + damping;
+      const free = k ? (damping * old) / k : 0;
+      const deflection = (tire * depth + damping * old) / (tire + k);
+      p.compression = Math.min(travel, Math.max(free, deflection));
+      p.normal = tire * Math.max(0, depth - p.compression);
+      if (depth < free) continue;
+      const slope = deflection >= travel ? tire : (tire * k) / (tire + k);
       f += p.normal;
       u += p.normal * x;
       v += p.normal * z;
@@ -41,6 +47,9 @@ function support(pads, load, s, dt, height, metric) {
       xh += slope * x;
       zh += slope * z;
       hh += slope;
+    }
+    if (rotating) {
+      v = xz = zh = 0;
     }
     if (Math.max(Math.abs(f), Math.abs(u), Math.abs(v)) < 1e-5) break;
     xx -= (xh * xh) / hh;
@@ -52,7 +61,7 @@ function support(pads, load, s, dt, height, metric) {
     const da = clamp((zz * u - xz * v) / det, 0.02),
       db = clamp((xx * v - xz * u) / det, 0.02);
     const na = clamp(a + da, 0.16),
-      nb = clamp(b + db, 0.16);
+      nb = rotating ? 0 : clamp(b + db, 0.16);
     h += clamp((f - xh * (na - a) - zh * (nb - b)) / hh, 0.025);
     a = na;
     b = nb;
@@ -82,26 +91,50 @@ export function groundStep(blocks, rig, s, data, dt, load, surface) {
         data[i].angle = Math.atan2(t, Math.max(0.35, 1 - t * n.ackermann));
       }
       const travel = rig.nodes[n.strut]?.spec.travel || 0;
-      data[i].extension = rig.metric ? travel / 2 : 0.08 + travel;
+      data[i].extension = travel / 2;
     }
-    if (load <= 0 || (!rig.metric && blocks[i].pos[1] !== 0)) continue;
+    if (load <= 0) continue;
     const spring = rig.nodes[n.strut]?.spec;
-    const ground = surface?.(s.x + c * x + d * z, s.z + c * z - d * x);
+    const px = s.x + c * x + d * z,
+      pz = s.z + c * z - d * x;
+    const ground = surface?.(px, pz);
+    // Average short ripples over a rolling footprint, including the tyre shoulders.
+    let bump = ground?.bump || 0;
+    if (bump && spec.ground) {
+      const yaw = s.angle + (n.dir * Math.PI) / 2 + data[i].angle;
+      const fx = Math.sin(yaw),
+        fz = Math.cos(yaw);
+      const sample = (u, v) =>
+        surface(px + u * fx + v * fz, pz + u * fz - v * fx)?.bump || 0;
+      const length = 0.46 * spec.radius,
+        half = 0.45 * spec.width;
+      bump =
+        (2 * bump +
+          sample(length, 0) +
+          sample(-length, 0) +
+          sample(0, half) +
+          sample(0, -half)) /
+        6;
+    }
     pads.push({
       x,
       z,
       n,
       spring,
+      tire: n.spec.ground ? tireStiffness : 0,
       old: s.parts?.[i]?.compression || 0,
       grip: ground?.grip ?? 1,
       top:
-        (rig.metric ? n.size[1] / 2 - blocks[i].pos[1] - 0.5 : 0) +
-        (ground?.bump || 0) +
+        n.size[1] / 2 -
+        blocks[i].pos[1] -
+        0.5 +
+        bump -
+        z * Math.sin(s.pitch) +
         (data[i].extension || 0),
     });
   }
   s.scrape = 0;
-  if (pads.length) support(pads, load, s, dt, rig.center[1] + 0.5, rig.metric);
+  if (pads.length) support(pads, load, s, dt, rig.center[1] + 0.5);
   else {
     s.ride = s.tiltX = s.tiltZ = 0;
   }
@@ -161,7 +194,7 @@ export function groundStep(blocks, rig, s, data, dt, load, surface) {
       const forward =
         vx * fx + vz * fz + s.yawRate * arm - (wheel ? radius * w[j] : 0);
       const lateral = vx * fz - vz * fx + s.yawRate * side;
-      const slip = wheel ? (rig.metric ? 0.000012 : 0.0007) / dt : 0;
+      const slip = wheel ? 0.000012 / dt : 0;
       let a =
         q.a -
         (forward + slip * q.a) /
@@ -208,10 +241,11 @@ export function restingLoads(blocks, rig) {
       x,
       z,
       spring,
+      tire: n.spec.ground ? tireStiffness : 0,
       old: 0,
       top: n.size[1] / 2 - blocks[n.i].pos[1] - 0.5 + (spring?.travel ?? 0) / 2,
     };
   });
-  support(pads, rig.weight, {}, Infinity, rig.center[1] + 0.5, true);
+  support(pads, rig.weight, {}, Infinity, rig.center[1] + 0.5);
   return pads.map(({ normal, compression }) => ({ normal, compression }));
 }

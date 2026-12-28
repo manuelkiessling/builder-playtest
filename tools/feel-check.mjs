@@ -127,7 +127,7 @@ try {
     () => document.querySelectorAll(".port.powered").length === 8,
   );
   await page.waitForFunction(() =>
-    document.querySelector("#watts").textContent.startsWith("32.0"),
+    document.querySelector("#watts").textContent.startsWith("608.0"),
   );
   await page.keyboard.up("r");
   await shot("power");
@@ -138,7 +138,8 @@ try {
   await page.waitForSelector("#world canvas");
   const stored = await page.evaluate(
     () =>
-      JSON.parse(localStorage.rotorLab).find((b) => b.board).board[0].outputs,
+      JSON.parse(localStorage["werkfeld.build.2.rotors"]).find((b) => b.board)
+        .board[0].outputs,
   );
   assert.deepEqual(stored.map((o) => o.to).sort(), expected);
   await page.reload();
@@ -194,7 +195,9 @@ try {
   await page.waitForSelector("#world canvas");
   await click("#return");
   await page.waitForSelector("#cockpit");
-  const saved = await page.evaluate(() => localStorage.rotorLab);
+  const saved = await page.evaluate(
+    () => localStorage["werkfeld.build.2.rotors"],
+  );
   await page.goto(url.href + "&labor=rotoren&studie=1");
   await page.waitForSelector(".port");
   await count(0);
@@ -224,7 +227,10 @@ try {
   await click("#endTrial");
   await click("#leave");
   await page.waitForSelector("#world canvas");
-  assert.equal(await page.evaluate(() => localStorage.rotorLab), saved);
+  assert.equal(
+    await page.evaluate(() => localStorage["werkfeld.build.2.rotors"]),
+    saved,
+  );
   await page.reload();
   await click(".trial button");
   await page.getByText("Right · 8", { exact: true }).click();

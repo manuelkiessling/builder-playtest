@@ -1,5 +1,5 @@
-import { parts, dirs } from "./model.js";
-import { mixer, active, seatOf } from "./signals.js";
+import { parts, dirs, stats } from "./structure.js";
+import { suggest, active, seatOf } from "./signals.js";
 
 export const instruments = {
   lever: {
@@ -39,7 +39,7 @@ export function identify(blocks) {
 }
 export function propose(blocks, names = {}) {
   identify(blocks);
-  const maps = mixer(blocks),
+  const rest = blocks.map((b) => suggest(blocks, b)),
     result = [];
   function add(type, name, bind, connections, mode) {
     const c = instrument(type, result.length);
@@ -51,9 +51,6 @@ export function propose(blocks, names = {}) {
     });
     result.push(c);
   }
-  // Migrate matching pairs of legacy bindings into analog axes. Keep other
-  // bindings as independent switches, including reverse-only commands.
-  const rest = maps.map((m) => ({ ...m }));
   for (const [type, name, a, b] of [
     ["lever", names.lever ?? "lever", "w", "s"],
     ["wheel", names.wheel ?? "wheel", "d", "a"],
@@ -61,7 +58,7 @@ export function propose(blocks, names = {}) {
     const outputs = [];
     blocks.forEach((block, i) => {
       const map = rest[i];
-      if (!active(block) || block.toggle || (!map[a] && !map[b])) return;
+      if (!active(block) || (!map[a] && !map[b])) return;
       if (map[a] && map[b] && map[a] !== -map[b]) return;
       outputs.push({
         to: block.uid,
@@ -73,14 +70,17 @@ export function propose(blocks, names = {}) {
     });
     if (outputs.length) add(type, name, [a, b], outputs, "spring");
   }
+  // Classify surfaces by their moment arm about the actual mass centre.
+  // Moving the seat alone must not turn a short-span aileron into an elevator.
   const surfaces = [];
+  const { center } = stats(blocks);
   const seat = seatOf(blocks);
   if (seat)
     for (const b of blocks) {
-      if (!parts[b.id].flap || b.inputs) continue;
+      if (!parts[b.id].flap) continue;
       const [fx, , fz] = dirs[seat.dir],
-        x = b.pos[0] - seat.pos[0],
-        z = b.pos[2] - seat.pos[2];
+        x = b.pos[0] - center[0],
+        z = b.pos[2] - center[2];
       const left = x * fz - z * fx,
         fore = x * fx + z * fz;
       const roll = Math.abs(left) >= Math.abs(fore) && left !== 0;
@@ -102,8 +102,7 @@ export function propose(blocks, names = {}) {
   blocks.forEach((block, i) => {
     if (!active(block)) return;
     for (const [key, gain] of Object.entries(rest[i])) {
-      const mode =
-        (block.toggle ?? !!parts[block.id].light) ? "stay" : "spring";
+      const mode = parts[block.id].light ? "stay" : "spring";
       const name = key + mode;
       if (!byKey.has(name))
         byKey.set(name, {
@@ -127,7 +126,7 @@ export function propose(blocks, names = {}) {
     ],
   ]) {
     const routes = blocks
-      .filter((b) => parts[b.id][cap] && !b.inputs)
+      .filter((b) => parts[b.id][cap])
       .map((b) => ({ to: b.uid, source: "axis", gain: 1 }));
     if (routes.length)
       add(type, name, keys, routes, cap === "brake" ? "spring" : "stay");

@@ -4,7 +4,7 @@
 
 ## Drei Zoomstufen in derselben Werkstatt
 
-„My build“ öffnet den eigenen Aufbau. „Road“ und „Air“ öffnen umbaubare Beispiele. In der Übersicht kannst du eine Baugruppe komplett aus Einzelteilen montieren. Zeige auf eine Gruppe im rechten Bereich, um die Vorschau zu sehen. Nach einem Klick gehört jedes Teil zur Maschine. Mit F am Bauteil oder mit Doppelklick öffnest du die Baugruppe und anschließend das Detail. In der Detailansicht sind auch die direkten Nachbarn sichtbar. Mit Esc gehst du eine Stufe zurück, mit C zur Gesamtansicht. X blendet die Verkleidung aus.
+„My build“ öffnet den eigenen Aufbau. „GT“, „Trail“, „Kestrel“ und „Dart“ öffnen umbaubare Beispiele. Wische auf dem Handy innerhalb der Bauhierarchie nach oben oder unten. Ziehe Regler waagerecht. In der Übersicht kannst du eine Baugruppe komplett aus Einzelteilen montieren. Zeige auf eine Gruppe im rechten Bereich, um die Vorschau zu sehen. Nach einem Klick gehört jedes Teil zur Maschine. Mit F am Bauteil oder mit Doppelklick öffnest du die Baugruppe und anschließend das Detail. In der Detailansicht sind auch die direkten Nachbarn sichtbar. Mit Esc gehst du eine Stufe zurück, mit C zur Gesamtansicht. X blendet die Verkleidung aus.
 
 ## Ein Teil, zwei Wege
 

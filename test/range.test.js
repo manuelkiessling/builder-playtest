@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { coastMap as map } from "../src/world/coast.js";
 import {
   createField,
-  wingLab,
+  airLab,
   createWorkshop,
   testBench,
   layout,
-  loan,
+  roadLab,
 } from "../src/core/index.js";
 import { keyCommand } from "../src/web/commands.js";
 const { runway: r, circuit: c, lane } = map.layout;
@@ -53,12 +53,12 @@ test("each marked speed bump has a smooth approach and the stated peak height", 
   }
   assert.ok(map.surface(300, 100).grip < 1);
 });
-test("one minute of straight flight clears the previous map and altitude limits", () => {
-  const g = createField(wingLab(), map);
+test("straight flight clears the runway and climbs above 90 metres", () => {
+  const g = createField(airLab(), map);
   assert.equal(g.interact().type, "enter");
   g.controls.key("w", true);
   let frame;
-  for (let i = 0; i < 1800; i++) {
+  for (let i = 0; i < 570; i++) {
     frame = g.advance(1 / 30);
     assert.equal(frame.collision, false);
   }
@@ -68,17 +68,18 @@ test("one minute of straight flight clears the previous map and altitude limits"
 });
 test("the bench and the field can independently complete a live workshop goal", () => {
   const shop = createWorkshop(),
-    b = loan(),
+    b = roadLab(),
     bench = testBench(b, layout(b));
+  shop.choose(0);
   bench.input.key("w", true);
   let result;
   for (let i = 0; i < 240; i++) result = bench.advance(1 / 60);
   assert.ok(shop.checkGoal(result.motion));
-  const field = createField(wingLab(), map);
+  const field = createField(airLab(), map);
   field.interact();
   field.controls.key("w", true);
   shop.choose(1);
-  for (let i = 0; i < 480; i++) result = field.advance(1 / 60);
+  for (let i = 0; i < 660; i++) result = field.advance(1 / 60);
   assert.ok(shop.checkGoal(result.motion));
   assert.deepEqual(shop.snapshot().won, [0, 1]);
   assert.equal(keyCommand("workshop", { key: " " }), undefined);

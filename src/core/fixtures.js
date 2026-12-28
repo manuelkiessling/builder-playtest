@@ -1,73 +1,5 @@
 import { instrument } from "./cockpit.js";
 
-// A connected stress case for selecting individual, mirrored and grouped
-// actuators. Uses the ordinary part catalogue and unmodified supply limits.
-export function rotorLab() {
-  const blocks = [];
-  const lift = instrument("dial", 0);
-  lift.name = "Lift";
-  for (let z = -2; z <= 2; z++)
-    for (let x = -2; x <= 2; x++) {
-      if ((x && z) || (!x && z === 2))
-        blocks.push({
-          id: 5,
-          dir: 4,
-          pos: [x, 0, z],
-          uid: "hub-" + x + "-" + z,
-        });
-      else blocks.push({ id: 1, dir: 0, pos: [x, 0, z] });
-    }
-  blocks.push({ id: 6, dir: 0, pos: [0, 1, 0], board: [lift] });
-  return blocks;
-}
-
-// An editable set of ordinary blocks. All behaviour comes from the same
-// mechanical ports and aerodynamic surfaces used by custom builds.
-export function wingLab() {
-  const blocks = [];
-  const put = (id, x, z, y = 0) => blocks.push({ id, pos: [x, y, z], dir: 0 });
-  put(1, 0, 0);
-  put(6, 0, 0, 1);
-  put(1, 0, -1);
-  put(0, 0, -2);
-  put(0, 0, -3);
-  put(12, 0, -3, 1);
-  put(0, 0, 1);
-  put(0, 0, 2);
-  for (const side of [-1, 1]) {
-    for (let i = 1; i <= 4; i++) put(10, i * side, 0);
-    put(11, 3 * side, -1);
-    put(3, side, -1);
-    put(10, side, -3);
-    put(11, side, -4);
-  }
-  put(2, -2, 1);
-  put(2, 2, 1);
-  put(2, 0, -4);
-  return blocks;
-}
-
-export function chassisLab() {
-  const blocks = [];
-  const put = (id, x, z, dir = 0, y = 0) =>
-    blocks.push({ id, pos: [x, y, z], dir });
-  put(1, 0, 0);
-  put(6, 0, 0, 0, 1);
-  put(7, 0, -3, 1);
-  put(13, 0, -2, 3);
-  put(14, 0, -1);
-  put(0, 0, 1);
-  for (const side of [-1, 1]) {
-    put(16, side, -1);
-    put(9, side, 1);
-    for (const z of [-1, 1]) {
-      put(2, side * 2, z);
-      put(15, side * 2, z, 0, 1);
-    }
-  }
-  return blocks;
-}
-
 import { resolveMounts } from "./assembly.js";
 function jig() {
   const blocks = [];
@@ -98,8 +30,8 @@ export function roadLab() {
   const frame = mount(1),
     rear = mount(14, frame, 2),
     front = mount(0, frame, 0);
-  const gears = mount(13, rear, 2, {}, undefined, 3);
-  mount(7, gears, 2, {}, undefined, 1);
+  const gears = mount(13, rear, 2, { finalDrive: 1.8 }, undefined, 3);
+  mount(7, gears, 2, { torque: 500 }, undefined, 1);
   mount(6, frame, 4, {}, [0, 0, -0.05]);
   for (const face of [1, 3]) {
     for (const base of [front, rear]) {
@@ -107,13 +39,15 @@ export function roadLab() {
         width: base === front ? 0.16 : 0.26,
       });
       const spring = mount(15, shaft, face, {
-        spring: base === rear ? 39000 : 29000,
+        spring: base === rear ? 41000 : 30000,
+        damping: base === rear ? 2000 : 1300,
+        travel: 0.21,
       });
       const hub = base === front ? mount(9, spring, face) : spring;
       const brake = mount(16, hub, face, {
         brake: base === front ? 1300 : 920,
       });
-      mount(2, brake, face);
+      mount(2, brake, face, { radius: 0.34 });
     }
   }
   const sill = mount(
@@ -212,33 +146,53 @@ export function roadLab() {
   return finish();
 }
 export function airLab() {
+  return aircraft(false);
+}
+export function dartLab() {
+  return aircraft(true);
+}
+function aircraft(compact) {
   const { blocks, mount, finish } = jig();
-  const body = mount(1, null, 0, { width: 0.82, height: 0.52, depth: 4.4 });
+  const body = mount(1, null, 0, {
+    width: 0.82,
+    height: 0.52,
+    depth: 4.4,
+    power: compact ? 255 : 270,
+  });
   blocks[0].pos[1] = 0.32;
   const boom = mount(0, body, 2, { width: 0.23, height: 0.21, depth: 1.75 });
   mount(6, body, 4, {}, [0, 0, 0.65]);
   mount(12, boom, 4, {}, [0, 0, -0.2]);
   for (const face of [1, 3]) {
-    const wing = mount(10, body, face, {}, [0, 0.12, -0.19]);
-    mount(11, wing, 2, { span: 4.8, flap: 12 });
+    const wing = mount(
+      10,
+      body,
+      face,
+      compact
+        ? { span: 3.3, chord: 1.6, incidence: 7 }
+        : { span: 6.25, chord: 1.85, incidence: 9 },
+      [0, 0.12, compact ? -0.5 : -0.19],
+    );
+    mount(11, wing, 2, { span: compact ? 3.2 : 6, flap: compact ? 15 : 8 });
     const tail = mount(
       10,
       boom,
       face,
       { span: 1.5, chord: 0.7, incidence: 1.5 },
-      [0, 0, -0.38],
+      [0, 0, compact ? -0.18 : -0.38],
     );
-    mount(11, tail, 2, { span: 1.48 });
-    mount(3, body, face, { force: 1650 }, [0, -0.05, -1.78]);
+    mount(11, tail, 2, { span: 1.48, flap: compact ? 10 : 12 });
+    if (!compact) mount(3, body, face, { force: 2600 }, [0, 0.08, -1.95]);
     const leg = mount(0, body, 5, { width: 0.16, height: 0.31, depth: 0.19 }, [
       (face === 1 ? 1 : -1) * 0.34,
       0,
-      -0.63,
+      compact ? -1.05 : -0.72,
     ]);
     const shaft = mount(8, leg, face, { width: 0.44 }, [0, -0.15, 0]);
     const brake = mount(16, shaft, face, { brake: 550 });
     mount(2, brake, face, { radius: 0.25, width: 0.135 });
   }
+  if (compact) mount(3, boom, 2, { force: 5000 }, [0, 0.06, 0]);
   const leg = mount(
     0,
     body,
@@ -249,18 +203,25 @@ export function airLab() {
   const hub = mount(9, leg, 1, { steer: 15 }, [0, -0.15, 0]);
   mount(2, hub, 1, { radius: 0.25, width: 0.11 });
   const skin = mount(17, body, 4, {
-    width: 1.04,
-    height: 0.91,
+    width: compact ? 0.9 : 1.04,
+    height: compact ? 0.73 : 0.91,
     depth: 5.96,
-    inset: 0.69,
+    inset: compact ? 0.6 : 0.69,
     rake: 0.085,
-    slope: 0.18,
+    slope: compact ? 0.63 : 0.18,
   });
   mount(
     17,
     skin,
     4,
-    { width: 0.89, height: 0.65, depth: 2.63, rake: 0.3, finish: 1, slope: 0 },
+    {
+      width: 0.89,
+      height: compact ? 0.46 : 0.65,
+      depth: compact ? 1.84 : 2.63,
+      rake: 0.3,
+      finish: 1,
+      slope: 0,
+    },
     [0, 0, 0.55],
   );
   mount(17, boom, 4, {
@@ -271,5 +232,122 @@ export function airLab() {
     rake: 0.18,
     slope: 0.28,
   });
+  return finish();
+}
+
+// Five spars, two batteries and an array of individually addressable rotors.
+export function rotorLab() {
+  const { blocks, mount, finish } = jig();
+  const beam = { width: 2.1, height: 0.14, depth: 2.1 };
+  const root = mount(1, null, 0, { ...beam, power: 350 });
+  const rows = new Map([[0, root]]);
+  for (const side of [-1, 1]) {
+    const face = side < 0 ? 2 : 0;
+    const row = mount(0, root, face, beam);
+    rows.set(side, row);
+    rows.set(2 * side, mount(0, row, face, beam));
+  }
+  function fan(parent, x, z) {
+    mount(5, parent, 4, {}, undefined, 4);
+    blocks.at(-1).uid = "hub-" + x + "-" + z;
+  }
+  for (const [z, row] of rows) {
+    if (z === 2) fan(row, 0, z);
+    for (const side of [-1, 1]) {
+      let parent = row;
+      for (let i = 1; i <= 2; i++) {
+        const battery = !z && side === 1 && i === 1;
+        parent = mount(battery ? 1 : 0, parent, side > 0 ? 1 : 3, {
+          ...beam,
+          depth: 0.16,
+          ...(battery ? { power: 300 } : {}),
+        });
+        if (z) fan(parent, side * i, z);
+      }
+    }
+  }
+  const lift = instrument("dial", 0);
+  lift.name = "Lift";
+  mount(6, root, 4);
+  blocks.at(-1).board = [lift];
+  return finish();
+}
+
+// Two independent transverse outputs with separate differentials, short
+// wheelbase, high sidewalls and an open cab.
+export function trailLab() {
+  const { blocks, mount, finish } = jig();
+  const frame = mount(1, null, 0, { depth: 1.74, width: 0.58, power: 170 });
+  blocks[0].pos[1] = -0.06;
+  for (const end of [0, 2]) {
+    const front = end === 0;
+    const diff = mount(14, frame, end, {}, undefined, front ? 2 : 0);
+    const box = mount(
+      13,
+      diff,
+      end,
+      { finalDrive: 4.2 },
+      undefined,
+      front ? 1 : 3,
+    );
+    mount(7, box, end, { torque: 250 }, undefined, 1);
+    for (const side of [1, 3]) {
+      const shaft = mount(8, diff, side, { width: front ? 0.31 : 0.41 });
+      const strut = mount(15, shaft, side, {
+        spring: 29000,
+        damping: 1600,
+        travel: 0.32,
+      });
+      const hub = front ? mount(9, strut, side, { steer: 39 }) : strut;
+      const brake = mount(16, hub, side, { brake: 1700 });
+      mount(2, brake, side, { radius: 0.46, width: 0.27 });
+    }
+  }
+  mount(6, frame, 4, {}, [0, 0, -0.1]);
+  const tub = mount(17, frame, 4, {
+    width: 1.24,
+    height: 0.56,
+    depth: 3.54,
+    inset: 0.33,
+    rake: 0.04,
+  });
+  mount(
+    17,
+    tub,
+    4,
+    { width: 1.3, height: 0.35, depth: 1.24, rake: 0.16, slope: 0.6 },
+    [0, 0, 1.08],
+  );
+  for (const end of [0, 2]) {
+    const bar = mount(
+      17,
+      tub,
+      end,
+      { width: 1.46, depth: 0.16, height: 0.17, finish: 2 },
+      [0, -0.11, 0],
+      end,
+    );
+    for (const x of [-0.46, 0.46]) mount(4, bar, end, {}, [x, 0.06, 0], end);
+  }
+  for (const x of [-0.55, 0.55])
+    mount(17, tub, 4, { width: 0.09, height: 0.87, depth: 0.15, finish: 2 }, [
+      x,
+      0,
+      -0.53,
+    ]);
+  mount(
+    17,
+    tub,
+    4,
+    { width: 1.16, height: 0.49, depth: 0.13, rake: 0.12, finish: 1 },
+    [0, 0, 0.35],
+  );
+  mount(
+    17,
+    tub,
+    4,
+    { width: 1.24, height: 0.37, depth: 1, rake: 0.06, finish: 2 },
+    [0, 0, -1.19],
+  );
   return finish();
 }

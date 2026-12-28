@@ -4,7 +4,9 @@
   top: 6.25rem;
   width: 16rem;
   max-height: calc(100dvh - 23rem);
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
   scrollbar-width: thin;
   padding: 1rem;
   background: #102533f5;
@@ -157,7 +159,7 @@ body:has(.builder) #precision {
   display: grid;
   width: 100%;
   max-width: 100%;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
 }
 #precision .partList .mountRow button {
   font-size: 0.78rem;
@@ -166,16 +168,21 @@ body:has(.builder) #precision {
   display: block;
   color: #ffbe87;
 }
-#plan #archives {
-  font-size: 0.78rem;
-  margin-top: 0.62rem;
-  padding: 0.3rem;
-  box-shadow: none;
-  background: transparent;
-  color: inherit;
-  text-decoration: underline;
+/* A swipe may start over text, rows or buttons. Leave horizontal
+   range adjustments to the native control and the 3D canvas to orbit. */
+#precision,
+#precision *,
+#plan,
+#plan * {
+  touch-action: pan-y;
 }
-
+#plan {
+  overscroll-behavior-y: contain;
+}
+#precision .mountRow button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 @media (max-width: 720px) and (orientation: portrait) {
   body:has(#precision) #plan {
     width: 47vw;

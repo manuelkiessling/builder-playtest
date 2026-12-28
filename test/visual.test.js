@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { catalog } from "../src/three/yard/props.js";
 import { measure } from "../tools/visual-metrics.mjs";
-import { machineView, skins } from "../src/three/index.js";
-import { outputs } from "../src/core/index.js";
-import { Group, Scene, Vector3 } from "three";
+import { skins } from "../src/three/index.js";
+
+import { Scene, Vector3 } from "three";
 
 test("each bundled GLB is self contained, licensed and listed by the loader", () => {
   const dir = new URL("../public/yard/", import.meta.url);
@@ -36,27 +36,6 @@ test("pixel diagnostics identify flat, black and blown-out frames", () => {
   assert.equal(pixels(0, 255).range, 255);
   assert.equal(pixels(0, 255).blackPercent, 50);
   assert.equal(pixels(0, 255).whitePercent, 50);
-});
-
-test("brackets face the adjacent cell independent of wheel orientation", () => {
-  for (let dir = 0; dir < 4; dir++) {
-    const blocks = [
-      { id: 2, dir, pos: [0, 0, 0] },
-      { id: 0, pos: [1, 0, 0] },
-    ];
-    const model = machineView(
-      new Group(),
-      blocks,
-      "build",
-      outputs(blocks),
-      skins.yard,
-    );
-    const bracket = model.node(0).getObjectByName("bracket");
-    bracket.updateWorldMatrix(true, false);
-    const axis = new Vector3(0, 1, 0).transformDirection(bracket.matrixWorld);
-    assert.ok(axis.distanceTo(new Vector3(1, 0, 0)) < 1e-8);
-    model.dispose();
-  }
 });
 
 test("the workshop and avatar also build without downloaded assets", () => {

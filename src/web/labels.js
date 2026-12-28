@@ -3,19 +3,19 @@ export const raw = ["Scrap metal", "Copper ore", "Rubber"];
 export const base = ["Plate", "Wire", "Seal"];
 export const partLabels = [
   ["Beam", "Extends the frame and carries power."],
-  ["Battery", "Supplies 8 kW to connected parts."],
+  ["Battery", "Supplies 170 kW by default to connected parts."],
   [
     "Wheel",
     "Rolls freely. Connect the hub to a shaft for drive. The arrow shows the rolling direction.",
   ],
   [
     "Thruster",
-    "Produces 55 N of thrust along the arrow. Keep the exhaust clear.",
+    "Produces 1,350 N of thrust along the arrow. Keep the exhaust clear.",
   ],
   ["Floodlight", "Lights the area ahead of the arrow."],
   [
     "Rotor",
-    "Produces 108 N of thrust at 4 kW. Point up for lift and keep the blades clear.",
+    "Produces 4,000 N of thrust at 76 kW. Point up for lift and keep the blades clear.",
   ],
   [
     "Pilot seat",
@@ -23,7 +23,7 @@ export const partLabels = [
   ],
   [
     "Motor",
-    "Delivers up to 42 N·m across both shaft ends. Connect shafts on either side of the arrow.",
+    "Delivers up to 320 N·m across both shaft ends. Connect shafts on either side of the arrow.",
   ],
   [
     "Shaft",
@@ -31,7 +31,7 @@ export const partLabels = [
   ],
   [
     "Steering hub",
-    "Steers an adjacent wheel up to 32° either way and passes torque through.",
+    "Steers a wheel on the same shaft. Steering travel decreases with speed.",
   ],
   [
     "Wing",
@@ -39,7 +39,7 @@ export const partLabels = [
   ],
   [
     "Control surface",
-    "Attach behind a wing with the arrows pointing the same way. Deflection up to ±28°.",
+    "Attach behind a wing with the arrows pointing the same way. Deflection up to ±25°.",
   ],
   [
     "Tail fin",
@@ -47,7 +47,7 @@ export const partLabels = [
   ],
   [
     "Gearbox",
-    "Amber input, green output. Use a selector to shift through four ratios, from 2.8 to 0.68.",
+    "Amber input, green output. Use a selector to shift through four ratios, with adjustable final drive.",
   ],
   [
     "Open differential",
@@ -55,11 +55,11 @@ export const partLabels = [
   ],
   [
     "Suspension",
-    "Fit directly above a wheel. A spring and damper allow 22 cm of travel.",
+    "Fit on the shaft inboard of the wheel. Adjust spring rate, damping and travel.",
   ],
   [
     "Disc brake",
-    "Fit in line with a shaft or beside a wheel. Applies up to 54 N·m of braking torque.",
+    "Fit in line with a shaft or beside a wheel. Applies up to 1,250 N·m of braking torque.",
   ],
   ["Fairing", "A passive shell with adjustable taper, surface and mass."],
 ].map(([name, info]) => ({ name, info }));

@@ -14,7 +14,8 @@ import {
   harvest,
   salvage,
   seatOf,
-  loan,
+  initialBuild,
+  roadLab,
   rotorLab,
   active,
   createWorkshop,
@@ -26,12 +27,11 @@ import {
   shortage as missingFor,
   guidePoints,
   kitDraft,
-  importGrid,
   launchIssue,
 } from "../core/index.js";
 import { raw, base, parts, goals } from "./labels.js";
 import { workshopView } from "../three/index.js";
-import { load, persist } from "./storage.js";
+import { buildKey, load, persist } from "./storage.js";
 import { watchContext } from "./recovery.js";
 import { skin, bindSwitch, graphics, retry, framePresented } from "./theme.js";
 import {
@@ -99,58 +99,11 @@ bindSwitch($("#skin"), reskin);
 const query = new URL(location.href).searchParams;
 const labId = workspaceId(query.get("labor")),
   example = labs[labId];
-const template = {
-  goal: 3,
-  stock: [40, 40, 40],
-  won: [],
-  blocks: example.build(),
-};
-const saveKey = "technik-1-" + labId;
+const template = initialBuild(example.build());
+const saveKey = buildKey(labId);
 const shop = createWorkshop(load(saveKey) ?? template);
 const scope = focusStack();
 let cutaway = false;
-const earlier = [
-  ["werkfeld2", "My build"],
-  ["technik-1-antrieb", "Drive"],
-  ["technik-1-fahrwerk", "Chassis"],
-  ["technik-2-flug", "Flight"],
-  ["technik-1-flug", "First flight"],
-].filter(([key]) => load(key)?.blocks?.length);
-function archives() {
-  const items = [];
-  for (const [key, name] of earlier) {
-    const source = load(key),
-      converted = importGrid(source);
-    if (converted)
-      items.push([
-        "Import " + name,
-        () => {
-          shop.reset(converted);
-          home();
-          notify("Imported a copy · Check alignment before driving");
-        },
-      ]);
-    items.push([
-      "Download " + name + " JSON",
-      () => {
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(
-          new Blob([JSON.stringify(source, null, 2)], {
-            type: "application/json",
-          }),
-        );
-        a.download = key + ".json";
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      },
-    ]);
-  }
-  modal(
-    "Earlier builds",
-    "<p>Import replaces the current build and can be undone. Original saves are preserved. Check dimensions and wiring after import. Only builds that fit can be imported.</p>",
-    items,
-  );
-}
 function home() {
   scope.clear();
   build.idle();
@@ -233,7 +186,7 @@ const trays = [
   { name: "Engineering", start: 7, count: 6 },
   { name: "Chassis", start: 13, count: 5 },
 ];
-let page = labId === "road" ? 2 : labId === "air" ? 1 : 0;
+let page = example.page ?? 0;
 function labLinks() {
   return (
     '<div class="labs">' +
@@ -243,8 +196,7 @@ function labLinks() {
         const url = new URL(location.href);
         url.searchParams.delete("studie");
         url.searchParams.delete("stand");
-        if (key) url.searchParams.set("labor", key);
-        else url.searchParams.delete("labor");
+        url.searchParams.set("labor", key);
         return (
           "<a " +
           (labId === key ? 'aria-current="page" ' : "") +
@@ -256,8 +208,7 @@ function labLinks() {
         );
       })
       .join("") +
-    "</div>" +
-    (earlier.length ? '<button id="archives">Earlier builds</button>' : "")
+    "</div>"
   );
 }
 const build = construction(shop);
@@ -565,7 +516,7 @@ function update() {
     '<div class="diagnostics">' + describe(blocks) + "</div>" + labLinks(),
   );
   input.bind($("#plan button"), "goal");
-  if ($("#archives")) $("#archives").onclick = archives;
+
   badges.forEach((b, i) => b.classList.toggle("needed", need[i] > 0));
   $("#shelf").innerHTML =
     "<span>T</span>" + icon(Layers) + trays[(page + 1) % trays.length].name;
@@ -826,15 +777,10 @@ function checkGoal(motion) {
   setTimeout(() => badge.remove(), 3200);
 }
 let field = null;
-const savedDemo = load("loanBoard");
-const lab = load("rotorLab") ?? rotorLab();
-const previousDemo = savedDemo?.length === loan().length ? savedDemo : loan();
-const demo = previousDemo[0]?.m
-  ? previousDemo
-  : (importGrid({ blocks: previousDemo }) ?? importGrid({ blocks: loan() }))
-      .blocks;
+const lab = load(buildKey("rotors")) ?? rotorLab();
+const demo = load(buildKey("loan")) ?? roadLab();
 function saveDemo() {
-  persist("loanBoard", demo);
+  persist(buildKey("loan"), demo);
 }
 function openCockpit() {
   input.release();
@@ -861,7 +807,7 @@ function openLab(study = false) {
   configure(
     study ? rotorLab() : lab,
     (committed) => {
-      if (!study && committed) persist("rotorLab", lab);
+      if (!study && committed) persist(buildKey("rotors"), lab);
     },
     {
       borrowed: true,
@@ -889,7 +835,7 @@ function enter(blocks, borrowed) {
     onMotion: borrowed ? undefined : checkGoal,
     save:
       blocks === lab
-        ? () => persist("rotorLab", lab)
+        ? () => persist(buildKey("rotors"), lab)
         : borrowed
           ? saveDemo
           : () => saveBoard(blocks),

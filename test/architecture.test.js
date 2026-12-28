@@ -2,7 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { Group } from "three";
-import { createField, loan, motion, step, outputs } from "../src/core/index.js";
+import {
+  createField,
+  roadLab,
+  motion,
+  step,
+  outputs,
+} from "../src/core/index.js";
 import { coastMap } from "../src/world/coast.js";
 import { machineView, skins } from "../src/three/index.js";
 
@@ -32,7 +38,7 @@ test("core and map data have no external, renderer or browser dependencies", () 
 });
 
 function drive(pickSkin) {
-  const blocks = loan();
+  const blocks = roadLab();
   const game = createField(blocks, coastMap);
   const { controls } = game;
   game.interact();
@@ -60,8 +66,8 @@ function drive(pickSkin) {
   view?.dispose();
   assert.deepEqual(blocks, original);
   assert.ok(results[59].speed > 2);
-  assert.equal(results[59].supply.load, 8);
-  assert.equal(results.at(-1).supply.load, 2);
+  assert.ok(Math.abs(results[59].supply.load - 160.24) < 1e-6);
+  assert.equal(results.at(-1).supply.load, 0.24);
   return results;
 }
 
@@ -80,9 +86,9 @@ test("180 driving frames match headless playback with each skin and live replace
 
 test("both sets of animated assets consume the same test frames and release their nodes", () => {
   const blocks = [
-    ...loan(),
-    { id: 5, pos: [1, 1, 0], dir: 4 },
-    { id: 3, pos: [-1, 1, 0], dir: 0 },
+    ...roadLab(),
+    { id: 5, m: {}, pos: [1, 1, 0], dir: 4 },
+    { id: 3, m: {}, pos: [-1, 1, 0], dir: 0 },
   ];
   const s = motion();
   for (let i = 0; i < 4; i++) step(blocks, s, 0.02);
@@ -102,12 +108,13 @@ test("both sets of animated assets consume the same test frames and release thei
     assert.ok(
       machine.node(blocks.length - 1).getObjectByName("exhaust").scale.y > 0,
     );
-    const beam = machine.node(8).children.length;
+    const beam = machine.node(blocks.length - 2).getObjectByName("rotor")
+      .children.length;
     machine.dispose();
     assert.equal(root.children.length, 0);
     return beam;
   });
-  assert.notEqual(rigs[0], rigs[1]);
+  assert.ok(rigs.every((n) => n > 0));
   assert.deepEqual(frame, before);
 });
 

@@ -38,15 +38,11 @@ function projectedDrag(nodes, axis) {
   return area;
 }
 export function mechanisms(blocks) {
-  const cells = new Map(blocks.map((b, i) => [b.pos.join(), i]));
   const nodes = blocks.map((b, i) => {
     const spec = specFor(b),
       dir = b.dir ?? 0,
       [x, , z] = dirs[dir];
-    const at = (dx, dz) =>
-      b.m
-        ? portNeighbor(blocks, b, [dx, 0, dz])
-        : cells.get([b.pos[0] + dx, b.pos[1], b.pos[2] + dz].join());
+    const at = (dx, dz) => portNeighbor(blocks, b, [dx, 0, dz]);
     return {
       i,
       spec,
@@ -62,45 +58,33 @@ export function mechanisms(blocks) {
     };
   });
   const { shafts, segments } = transmission(nodes);
-  const metric = !!blocks[0]?.m;
-  if (metric) {
-    for (const wheel of nodes.filter((n) => n.spec.ground)) {
-      let prev = wheel;
-      const stack = [];
-      for (
-        let n = nodes[wheel.links[0]];
-        n?.spec.axle === "through" && !stack.includes(n);
 
-      ) {
-        stack.push(n);
-        const next = nodes[n.links.find((i) => i !== prev.i)];
-        prev = n;
-        n = next;
-      }
-      // Only one hub can claim a given strut or knuckle.
-      for (const n of stack)
-        if (n.spec.spring || n.spec.steer) {
-          const slot = n.spec.spring ? "strut" : "knuckle";
-          if (n.wheel != null || (wheel[slot] != null && wheel[slot] !== n.i)) {
-            n.issue = "ambiguous";
-            continue;
-          }
-          wheel[slot] = n.i;
-          n.wheel = wheel.i;
-        }
+  for (const wheel of nodes.filter((n) => n.spec.ground)) {
+    let prev = wheel;
+    const stack = [];
+    for (
+      let n = nodes[wheel.links[0]];
+      n?.spec.axle === "through" && !stack.includes(n);
+    ) {
+      stack.push(n);
+      const next = nodes[n.links.find((i) => i !== prev.i)];
+      prev = n;
+      n = next;
     }
+    // Only one hub can claim a given strut or knuckle.
+    for (const n of stack)
+      if (n.spec.spring || n.spec.steer) {
+        const slot = n.spec.spring ? "strut" : "knuckle";
+        if (n.wheel != null || (wheel[slot] != null && wheel[slot] !== n.i)) {
+          n.issue = "ambiguous";
+          continue;
+        }
+        wheel[slot] = n.i;
+        n.wheel = wheel.i;
+      }
   }
   for (const a of nodes) {
-    if (a.spec.spring && metric) {
-      if (a.wheel == null) a.issue = "noSpringWheel";
-    } else if (a.spec.spring) {
-      const [x, y, z] = blocks[a.i].pos;
-      const wheel = nodes[cells.get([x, y - 1, z].join())];
-      if (wheel?.spec.ground) {
-        wheel.strut = a.i;
-        a.wheel = wheel.i;
-      } else a.issue = "noSpringWheel";
-    }
+    if (a.spec.spring && a.wheel == null) a.issue = "noSpringWheel";
     if (a.spec.area) {
       const flap = nodes[a.back];
       if (flap?.spec.flap && flap.dir === a.dir) {
@@ -122,7 +106,6 @@ export function mechanisms(blocks) {
     if (spec.flap && node.panel === undefined) node.issue = "noPanel";
     if (spec.ground) {
       node.driven = !!shaft?.motors.length;
-      if (!metric && blocks[node.i].pos[1] !== 0) node.issue = "airborne";
     }
   }
   const { center, mass } = stats(blocks);
@@ -137,31 +120,49 @@ export function mechanisms(blocks) {
           n.arm[(k + 2) % 3] ** 2);
   }
   const wheels = nodes.filter((n) => n.spec.ground);
-  const drag = metric
-    ? [0, 1, 2].map((axis) => projectedDrag(nodes, axis))
-    : [0, 0, 0];
-  if (metric) {
-    for (const n of nodes) {
-      if (n.spec.ground && n.knuckle != null) {
-        const axis = n.dir % 2 ? 0 : 2,
-          side = 2 - axis;
-        const fixed = wheels.filter(
-          (w) => w.knuckle == null && w.dir % 2 === n.dir % 2,
-        );
-        if (!fixed.length) continue;
-        const pivot = fixed.reduce((s, w) => s + w.arm[axis], 0) / fixed.length;
-        const base = n.arm[axis] - pivot;
-        if (Math.abs(base) > 0.1)
-          n.ackermann =
-            ((n.arm[side] -
-              fixed.reduce((s, w) => s + w.arm[side], 0) / fixed.length) /
-              base) *
-            (axis === 2 ? 1 : -1);
-      }
+  const drag = [0, 1, 2].map((axis) => projectedDrag(nodes, axis));
+  for (const n of nodes) {
+    if (n.spec.ground && n.knuckle != null) {
+      const axis = n.dir % 2 ? 0 : 2,
+        side = 2 - axis;
+      const fixed = wheels.filter(
+        (w) => w.knuckle == null && w.dir % 2 === n.dir % 2,
+      );
+      if (!fixed.length) continue;
+      const pivot = fixed.reduce((s, w) => s + w.arm[axis], 0) / fixed.length;
+      const base = n.arm[axis] - pivot;
+      nodes[n.knuckle].wheelbase = Math.abs(base);
+      if (Math.abs(base) > 0.1)
+        n.ackermann =
+          ((n.arm[side] -
+            fixed.reduce((s, w) => s + w.arm[side], 0) / fixed.length) /
+            base) *
+          (axis === 2 ? 1 : -1);
     }
   }
+  // Ground rotation about the aft contact line ends at the first tail strike.
+  const floor = (n) =>
+    n.arm[1] - n.size[1] / 2 - (nodes[n.strut]?.spec.travel ?? 0) / 2;
+  const bottom = Math.min(...nodes.map(floor));
+  const aft = Math.min(
+    ...wheels.filter((n) => floor(n) <= bottom + 0.001).map((n) => n.arm[2]),
+  );
+  const rotation =
+    aft < 0 && wheels.some((n) => n.arm[2] > 0)
+      ? {
+          aft,
+          stop: Math.min(
+            0.25,
+            ...nodes
+              .filter((n) => !n.spec.ground && n.arm[2] - n.size[2] / 2 < aft)
+              .map((n) =>
+                Math.atan2(floor(n) - bottom, aft - n.arm[2] + n.size[2] / 2),
+              ),
+          ),
+        }
+      : null;
   return {
-    metric,
+    rotation,
     drag,
     nodes,
     shafts,
@@ -170,8 +171,6 @@ export function mechanisms(blocks) {
     center,
     inertia,
     weight: mass * gravity,
-    contacts: nodes.filter(
-      (n) => n.spec.ground && (metric || blocks[n.i].pos[1] === 0),
-    ).length,
+    contacts: wheels.length,
   };
 }

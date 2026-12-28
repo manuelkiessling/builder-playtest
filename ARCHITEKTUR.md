@@ -9,18 +9,18 @@ Zwei Clients können dieselbe Konstruktion auswerten. Ein Browser erzeugt daraus
 | [src/core](src/core/index.js) | Bauteilkatalog, Kommandos, Inventar, Verbindungen, Cockpit, Signale, Kräfte, Bewegung, Interaktion und Ziele | Nur eigene Module und JavaScript |
 | [src/world](src/world/coast.js) | Höhenfunktion, Straßen, Grenzen, Stationen und feste Hindernisse der Küstenkarte | Nur eigene Module und JavaScript |
 | [src/three](src/three/index.js) | 3D-Ansichten, Kamera, Picking, Animation, Licht und Skins | Öffentliche Kern-API, übergebene Karten und Grafikbibliotheken |
-| [src/web](src/web) | Spielablauf im Browser, Maus, Tasten, Touch, Editor, deutsche Texte, HUD, Speicherung, Audio und Auswahl des Skins | Öffentliche Kern- und Renderer-API, Kartendaten und Browser |
+| [src/web](src/web) | Spielablauf im Browser, Maus, Tasten, Touch, Editor, englische Texte, HUD, Speicherung, Audio und Auswahl des Skins | Öffentliche Kern- und Renderer-API, Kartendaten und Browser |
 
 Der Browser stellt die Abhängigkeiten zusammen. Ein anderer 3D-Client kann direkt die Kern-API und Karten verwenden. Ein anderer Three.js-Look kann zusätzlich die Kamera-, Picking- und Animationsadapter weiterverwenden.
 
 ## Mechanik
 
-[Die Bauregeln und Experimente](MECHANIK.md) sind für beide Skins identisch. Der [Katalog](src/core/catalog.js) enthält ausschließlich Fachwerte. [structure.js](src/core/structure.js) liefert Zelloperationen und Strombedarf. [mechanics.js](src/core/mechanics.js) übersetzt einen Bauzustand in Wellen, Scharniere, Kontaktpunkte, Schwerpunkt und Trägheit. [dynamics.js](src/core/dynamics.js) integriert diesen Graphen mit dem aktuellen Signalzustand. Beim Umbau wird der Graph neu erzeugt. Während des Betriebs ändern sich die Zustandswerte. Die Laboraufbauten sind normale Listen von Bauteilen. [transmission.js](src/core/transmission.js) trennt starre Wellenabschnitte von den Zwangsbedingungen zwischen ihnen. [ground.js](src/core/ground.js) koppelt die Wellen über Reibung an die Kontaktpunkte. Das Gelände liefert nur Rauheit und Haftung. Übersetzungen, Lastverteilung und der [Bremsversuch](FAHRWERK.md) bleiben unabhängig von den Skins.
+[Die Bauregeln und Experimente](MECHANIK.md) sind für beide Skins identisch. Der [Katalog](src/core/catalog.js) enthält ausschließlich Fachwerte. [structure.js](src/core/structure.js) liefert Anschlussprüfung und Strombedarf. [mechanics.js](src/core/mechanics.js) übersetzt einen Bauzustand in Wellen, Scharniere, Kontaktpunkte, Schwerpunkt und Trägheit. [dynamics.js](src/core/dynamics.js) integriert diesen Graphen mit dem aktuellen Signalzustand. Beim Umbau wird der Graph neu erzeugt. Während des Betriebs ändern sich die Zustandswerte. Die Laboraufbauten sind normale Listen von Bauteilen. [transmission.js](src/core/transmission.js) trennt starre Wellenabschnitte von den Zwangsbedingungen zwischen ihnen. [ground.js](src/core/ground.js) koppelt die Wellen über Reibung an die Kontaktpunkte. Das Gelände liefert nur Rauheit und Haftung. Übersetzungen, Lastverteilung und der [Bremsversuch](FAHRWERK.md) bleiben unabhängig von den Skins.
 
 ## Datenfluss
 
-1. Ein Bauzustand besteht unter anderem aus Bestand und einer Liste von Modulen. Der stabile Katalogindex ist die gespeicherte ID. Positionen bezeichnen Zellen in Metern, die Richtung ist ein Index in `dirs`. Nachbarn teilen eine Verbindung. Die Geometrie eines Modells beeinflusst weder Kosten noch Kollisionsprüfung.
-2. `createWorkshop` besitzt Inventar und Historie. Änderungen laufen über Kommandos wie `place`, `rotate`, `remove`, `collect` und `undo`. Der Client übersetzt einen Mausklick in Zelle oder Modulindex und einen Fehlercode in einen Hinweis.
+1. Ein Bauzustand besteht unter anderem aus Bestand und einer Liste von Modulen. Der stabile Katalogindex ist die gespeicherte ID. Das Feld `m` enthält den Montageschlüssel, die Referenz auf das tragende Teil, die Fläche, den Versatz und Parameter. Die Montage bestimmt die Position in Metern. Die Richtung ist ein Index in `dirs`. Die Geometrie eines Modells beeinflusst weder Kosten noch Kollisionsprüfung.
+2. `createWorkshop` besitzt Inventar und Historie. Änderungen laufen über Kommandos wie `place`, `rotate`, `remove`, `collect` und `undo`. Der Client übersetzt einen Mausklick in Anschluss oder Modulindex und einen Fehlercode in einen Hinweis.
 3. Der Steuersitz verarbeitet Eingabesignale und verknüpft Instrumentenwerte mit Ausgängen. `outputs` liefert pro Listenplatz ein eingefrorenes Objekt mit `kind`, `blocked`, `output` und je nach Fähigkeit auch `network`, `angle`, `omega`, `spin`, `torque`, `lift`, `force` und `issue`. Die Kraftvektoren stehen in lokalen Koordinaten und werden erst im Client auf das Bild projiziert. Die Reihenfolge gilt für einen Aufbau. Nach Umbau wird die Zuordnung neu erzeugt.
 4. `testBench` und `createField` nutzen dasselbe Kraftmodell. Die Welt ergänzt Laufen, Einsteigen, Stationsfortschritt und Kollisionen. Zeit kommt vom aufrufenden Client. Die Simulation begrenzt einen Schritt auf 90 ms und integriert in vier Teilschritten.
 5. Die Ansichten lesen Zustandsbilder. Die Maschine erhält Position und Drehung, die Teile erhalten Leistung und Bewegung. Der Renderer übersetzt die berechneten Winkel und Drehzahlen in lokale Transformationen und gestaltet Licht und Effekte. Beim Wechsel wird die Ansicht ersetzt. Die laufende Simulation und der Controller bleiben bestehen. Die Darstellungswahl liegt separat vom Spielstand im Browser.
@@ -46,10 +46,10 @@ Die [Vertragstests](test/input.test.js) laufen ohne Browser. Der [Browsertest](t
 Vom Repository-Stamm mit Node.js als ES-Modul ausführbar.
 
 ```js
-import { createField, loan } from "./src/core/index.js"
+import { createField, roadLab } from "./src/core/index.js"
 import { coastMap } from "./src/world/coast.js"
 
-const game = createField(loan(), coastMap)
+const game = createField(roadLab(), coastMap)
 game.interact()
 game.controls.key("w", true)
 for (let i = 0; i < 120; i++) game.advance(1 / 60)

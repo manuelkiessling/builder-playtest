@@ -90,9 +90,17 @@ export function step(
           ? request
           : (s.parts?.[n.i]?.drive ?? 0)
         : request * rate;
-    const target = n.issue
-      ? 0
-      : ((n.spec.flap || 0) - (n.spec.steer || 0)) * drive * rad;
+    // A speed-sensitive steering rack. Limit curvature, not yaw:
+    // tyres must still generate every bit of lateral force.
+    let travel = (n.spec.steer || 0) * rad;
+    if (n.wheelbase) {
+      const speed = n.dir % 2 ? local[0] : local[2];
+      travel = Math.min(
+        travel,
+        Math.atan2(0.98 * gravity * n.wheelbase, speed * speed) + 0.012,
+      );
+    }
+    const target = n.issue ? 0 : ((n.spec.flap || 0) * rad - travel) * drive;
     const prev = s.parts?.[n.i]?.angle ?? 0;
     return { angle: prev + limit(target - prev, dt * 2.7), drive };
   });
@@ -145,9 +153,9 @@ export function step(
       apply(i, axial * x, m.lift, axial * z);
     }
   }
-  if (rig.metric)
-    for (let k = 0; k < 3; k++)
-      force[k] -= 0.5 * 1.225 * rig.drag[k] * local[k] * Math.abs(local[k]);
+
+  for (let k = 0; k < 3; k++)
+    force[k] -= 0.5 * 1.225 * rig.drag[k] * local[k] * Math.abs(local[k]);
   const world = transform(axes, force);
   s.yawRate = limit(
     (wy + (dt * moment[1]) / inertia[1]) *
@@ -155,36 +163,35 @@ export function step(
     2.4,
   );
 
-  // Simplified ground support and bounded attitude for the small play area.
-  if (!grounded || s.vy > 0) {
-    s.pitchRate = limit(
-      (-wx + dt * (-moment[0] / inertia[0] - pitch * 2.4)) *
-        Math.exp(-dt * 3.1),
-      1.6,
-    );
+  const load = grounded ? Math.max(0, rig.weight - world[1]) : 0;
+  // The nose can rise while the aft wheels still carry weight. The
+  // ground reaction about the centre of mass opposes the elevator.
+  const pivot = load > 0 ? rig.rotation : null;
+  const pitchMoment = -moment[0] + (pivot ? pivot.aft * load : 0);
+  const pitchInertia = inertia[0] + (pivot ? mass * pivot.aft ** 2 : 0);
+  s.pitchRate = limit(
+    (-wx + dt * (pitchMoment / pitchInertia - pitch * 2.4)) *
+      Math.exp(-dt * 3.1),
+    1.6,
+  );
+  if (!load) {
+    s.pitch = limit(pitch + s.pitchRate * dt, 0.88);
     s.rollRate = limit(
       (wz + dt * (moment[2] / inertia[2] - roll * 1.8)) * Math.exp(-dt * 2.6),
       2,
     );
-    s.pitch = limit(pitch + s.pitchRate * dt, 0.88);
     s.roll = limit(roll + s.rollRate * dt, 1.12);
   } else {
-    s.pitchRate = s.rollRate = 0;
-    s.pitch = s.roll = 0;
+    const stop = pivot?.stop ?? 0;
+    s.pitch = Math.max(0, Math.min(stop, pitch + s.pitchRate * dt));
+    if (s.pitch === 0 || s.pitch === stop) s.pitchRate = 0;
+    s.rollRate = s.roll = 0;
   }
   const beforeX = s.vx,
     beforeZ = s.vz;
-  s.vx += dt * (world[0] / mass - s.vx * (rig.metric ? 0 : 0.14));
-  s.vz += dt * (world[2] / mass - s.vz * (rig.metric ? 0 : 0.14));
-  groundStep(
-    blocks,
-    rig,
-    s,
-    data,
-    dt,
-    grounded ? Math.max(0, rig.weight - world[1]) : 0,
-    surface,
-  );
+  s.vx += dt * (world[0] / mass);
+  s.vz += dt * (world[2] / mass);
+  groundStep(blocks, rig, s, data, dt, load, surface);
   s.parts = data;
   const dx = s.vx - beforeX,
     dz = s.vz - beforeZ;
@@ -196,7 +203,7 @@ export function step(
     (1 - blend) * (s.az || 0) +
     (blend * (axes[2][0] * dx + axes[2][2] * dz)) / dt;
   s.angle += s.yawRate * dt;
-  s.vy += dt * (world[1] / mass - gravity - s.vy * (rig.metric ? 0 : 0.45));
+  s.vy += dt * (world[1] / mass - gravity);
   s.x += s.vx * dt;
   s.y += s.vy * dt;
   s.z += s.vz * dt;

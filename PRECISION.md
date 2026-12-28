@@ -1,6 +1,6 @@
 # Präzisionsmontage
 
-[Road](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=road) · [Air](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=air) · [Mit einem Akku beginnen](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=blank)
+[GT](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=road) · [Trail](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=trail) · [Kestrel](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=air) · [Dart](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=dart) · [Mit einem Akku beginnen](https://manuelkiessling.github.io/builder-playtest/?skin=yard&labor=blank)
 
 ## Vom Aufbau zum einzelnen Bauteil
 
@@ -13,8 +13,8 @@ An einer tragenden Fläche rastet der Versatz auf einer Montageschiene ein. Nebe
 ## Drei kurze Versuche
 
 1. **Ein Radmodul bauen.** In My build den Akku wählen. Mit T und 2 die Welle holen, links am Punkt oder über Left ansetzen. T zweimal und 3 wechseln zum Rad, wieder links anbringen. Im Inspektor über den Pfeil zurück zur Welle. T zweimal und 3 holen die Federung. „Left · Insert“ schiebt sie zwischen Welle und Rad. Die Welle auswählen und „Mirror branch“ drücken. Das Gegenstück entsteht in einem Schritt. Ctrl/Cmd + Z nimmt die ganze Spiegelung zurück.
-2. **Federung vergleichen.** In Road mit X die Hülle ausblenden. Die Federung auswählen, die angezeigte Radlast und den Federweg bei Stillstand ablesen. Die Federrate erhöhen. Mit „Tune opposite side“ verändert sich die andere Seite mit. Über „All adjustments“ Dämpfung und Federweg anpassen. Auf der Teststrecke über die Bodenwellen fahren und die Unterschiede vergleichen.
-3. **Die Startstrecke vergleichen.** In Air die Haupttragfläche auswählen und „Tune opposite side“ aktiv lassen. Mit 6°, 7° und 8° Einstellwinkel den Start wiederholen. Im Cockpit startet „Save & launch“ den Feldversuch. E zum Einsteigen, W gedrückt halten. Die Maschine hebt ohne automatische Höhensteuerung ab. ↓ zieht hoch, ↑ drückt die Nase herunter, A und D bewegen die Querruder. C wechselt die Ansicht. Der Versuch endet an den Grenzen des Testgeländes.
+2. **Federung vergleichen.** In GT mit X die Hülle ausblenden. Die Federung auswählen, die angezeigte Radlast und den Federweg bei Stillstand ablesen. Die Federrate erhöhen. Mit „Tune opposite side“ verändert sich die andere Seite mit. Über „All adjustments“ Dämpfung und Federweg anpassen. Auf der Teststrecke über die Bodenwellen fahren und die Unterschiede vergleichen.
+3. **Die Startstrecke vergleichen.** In Kestrel die Haupttragfläche auswählen und „Tune opposite side“ aktiv lassen. Mit 6°, 7° und 8° Einstellwinkel den Start wiederholen. Im Cockpit startet „Save & launch“ den Feldversuch. E zum Einsteigen, W gedrückt halten. Die Maschine hebt ohne automatische Höhensteuerung ab. ↓ zieht hoch, ↑ drückt die Nase herunter, A und D bewegen die Querruder. C wechselt die Ansicht. Der Versuch endet an den Grenzen des Testgeländes.
 
 Über T wechselt das Fach. „Chassis“ enthält auch die passive Verkleidung. Mit Breite, Länge, Höhe, Verjüngung und Neigung die Hülle anpassen. „Recess“ schiebt sie über das Innenleben. „Finish“ wählt Lack, Glas oder Zierleiste. Die Hülle kommt in die Massen-, Trägheits-, Widerstands- und Kontaktberechnung. Im Cockpit-Prüfstand bleibt sie ausgeblendet, damit man die Leitungen an die richtigen Teile ziehen kann.
 
@@ -28,7 +28,7 @@ An einer tragenden Fläche rastet der Versatz auf einer Montageschiene ein. Nebe
 
 Werkfeld verwendet den dritten Ansatz. Ein Teil trägt eine stabile Kennung, das übergeordnete Teil, eine Montagefläche, zwei tangentiale Versätze und seine eigenen Parameter. Die Flächenrichtungen beziehen sich auf das Baukoordinatensystem. Die Maße stammen aus dem lokalen Bauteilsystem. Eine Drehung ändert die Anschlüsse und die Ausdehnung des Bauteils. Der Befestigungsbaum wird bei Änderungen neu ausgewertet. Fehlende Überlappung der Montageflächen, sich durchdringende Festkörper und Zyklen brechen den Befehl ab. Eine Hülle darf Mechanik umschließen. Das Einfügen eines Durchgangsteils erhält bestehende Kennungen und Steuerleitungen. Eine Spiegelung verbraucht Teile und erzeugt neue Anschlüsse. Bereits gespeicherte Pulte müssen für neue Aktoren ergänzt werden.
 
-**My build**, **Road** und **Air** werden separat gespeichert. Bisherige metrische Entwürfe bleiben erhalten. Die früheren Einstiege „antrieb“ und „fahrwerk“ öffnen Road, „flug“ öffnet Air. Falls in diesem Browser noch Rasterentwürfe liegen, bietet „Earlier builds“ eine JSON-Sicherung an. Zusammenhängende Entwürfe, deren Geometrie sich kollisionsfrei auflösen lässt, können als Kopie in den gerade offenen Speicherplatz importiert werden. Dabei ändern sich Maße und eventuell die mechanische Wirkung. Vor dem Import den Zielplatz wählen und anschließend Antrieb und Verkabelung prüfen. Rückgängig stellt den vorherigen Entwurf innerhalb der Sitzung wieder her. Die ursprünglichen Rasterdaten bleiben unverändert.
+Alle fünf Speicherplätze verwenden denselben aktuellen Stand. Die Funktion `buildKey` in `src/web/storage.js` bildet den Namensraum für Werkstatt, Leihaufbau und Rotorlabor. Bei inkompatiblen Änderungen oder neuen Vorlagen wird er gewechselt. Für ältere Versionen dient die Git-Historie.
 
 ## Physikalische Regeln
 
@@ -44,26 +44,17 @@ Werkfeld verwendet den dritten Ansatz. Ein Teil trägt eine stabile Kennung, das
 
 Der Fahrversuch läuft mit 60 Eingabeschritten pro Sekunde und vier Physikschritten je Eingabe. Gemessen wird mit dem vorgeschlagenen Pult und unveränderter Beladung. Das Ergebnis ist ein Simulationsmesswert. Es gibt keine Kalibrierung auf ein bestimmtes Serienfahrzeug.
 
-| Versuch | Messwert |
+| Versuchsaufbau | Messwert |
 | --- | ---: |
-| Road, Masse einschließlich Sitz und Hülle | 1.165 kg |
-| Road, 0 bis 50 km/h im ersten Gang | 2,98 s |
-| Road, Bremsweg ab 50 km/h bis unter 0,1 m/s | 11,93 m |
-| Road, Verhältnis von Geschwindigkeit zu Gierrate bei Langsamfahrt | 3,95 m |
-| Air, 5 cm Höhe über Grund, Start bei Streckenmeter 0 | 336,52 m |
-| Air, Geschwindigkeit beim Abheben | 41,35 m/s |
+| GT, 0 bis 100 km/h im ersten Gang | 5,17 s |
+| GT, Bremsweg ab 50 km/h bis unter 0,1 m/s | 12,03 m |
+| GT und Trail nach zehn Sekunden W ohne Schalten | 145 und 97 km/h |
+| Kestrel, Startstrecke mit W bzw. W + ↓ | 121 und 99 m |
+| Dart, Startstrecke mit W bzw. W + ↓ | 287 und 200 m |
 
-`npm run study:trim` vergleicht sieben Anordnungen mit **30** Eingabeschritten pro Sekunde, gleichem Startzustand und 22 Sekunden Vollschub. Die andere Schrittweite erklärt die kleine Abweichung zur Feldprüfung mit 60 Hz. Die Auswahl bevorzugt bei 7° Einstellwinkel eine Startstrecke unter 350 m auf der bis Streckenmeter 420 reichenden Piste und möglichst wenig Aufnicken.
+`node --test test/fleet.test.js` prüft alle vier Vorlagen im aktuellen Modell. Der Flugversuch misst ab Streckenmeter 0 bis 5 cm Höhe und prüft anschließend bis Sekunde 15, dass die Maschine in der Luft bleibt. Im Lenkversuch beginnen beide Fahrzeuge mit 16 m/s. Nach einer halben Sekunde ohne Antrieb folgt zwei Sekunden voller Lenkeinschlag. Der Test verwendet das Geländeprofil der Karte mit 300 m Versatz in beiden Achsen. Beim Linkslenken unterschritt ein Vorderrad die Lastschwelle von 1 N beim GT in 76 von 600 Schritten und beim Trail in 2 von 600 Schritten. Die Kursänderung betrug rund 50° und 58°. Der Reibwert abseits der Straße liegt jetzt bei 0,78. Die geänderte Haftung ist Teil des Vergleichs.
 
-| Flügelposition z | Einstellwinkel | Schub je Düse | Startstrecke | Max. Betrag des Nickwinkels |
-| ---: | ---: | ---: | ---: | ---: |
-| +0,02 m | 7° | 1.650 N | 333,14 m | 26,81° |
-| −0,10 m | 7° | 1.650 N | 334,70 m | 20,09° |
-| **−0,19 m** | **7°** | **1.650 N** | **337,65 m** | **15,80°** |
-| −0,19 m | 7° | 1.350 N | 435,36 m | 8,76° |
-| −0,19 m | 6° | 1.650 N | 401,20 m | 13,16° |
-| −0,19 m | 8° | 1.650 N | 291,78 m | 16,96° |
-| −0,19 m | 9° | 1.650 N | 257,46 m | 17,76° |
+`npm run study:trim` variiert Flügelposition, Einstellwinkel und Schub. `npm run check:scroll` spielt in Chromium mit einem emulierten iPhone vertikale Wischgesten und eine horizontale Einstellung durch.
 
 Die Werte prüfen Kausalität und reproduzierbares Verhalten. Ein Nutzertest muss separat messen, wie lange Einsteiger für eine funktionierende Achse brauchen, wie häufig sie Fehlmontagen selbst erkennen und ob ihnen die Aufgabe Spaß macht. Die Fünf-Minuten-Grenze ist noch offen.
 

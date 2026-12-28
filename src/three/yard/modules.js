@@ -15,31 +15,6 @@ import { parts } from "../../core/index.js";
 import { place, prop } from "./props.js";
 export const mountHeight = 0.5,
   lens = 36;
-export function attach(root, axis) {
-  const bracket = group(root);
-  bracket.name = "bracket";
-  bracket.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), axis);
-  tube(bracket, metal, 0, 0.302, 0, 0.073, 0.396, 0.073, 24);
-  tube(bracket, rust, 0, 0.406, 0, 0.093, 0.132, 0.093, 24);
-  for (const y of [0.368, 0.422, 0.452])
-    tube(bracket, dark, 0, y, 0, 0.099, 0.012, 0.099, 24);
-  tube(bracket, alloy, 0, 0.479, 0, 0.147, 0.039, 0.147, 24);
-  for (let j = 0; j < 6; j++) {
-    const a = (j * Math.PI) / 3;
-    tube(
-      bracket,
-      metal,
-      0.121 * Math.cos(a),
-      0.455,
-      0.121 * Math.sin(a),
-      0.014,
-      0.026,
-      0.014,
-      6,
-    );
-  }
-  finish(bracket);
-}
 function module(kind) {
   const part = engineeringPart(kind, {
     ink: dark,
@@ -264,13 +239,6 @@ export function animate(o, t, power) {
   if (flame)
     flame.scale.x = flame.scale.z = 0.66 + 0.25 * Math.sin(t * 35) * power;
 }
-export function snap(o, p) {
-  o.scale.set(1, 0.04 + 0.96 * p, 1);
-  o.position.y = o.userData.mountY + 1.25 * (1 - p) ** 3;
-}
-
-// A small, soft patch fills the gap between shadow texels at the tyre.
-// It is independent of the spinning hub and excluded from hit tests.
 const patch = new T.PlaneGeometry(0.76, 0.64).rotateX(-Math.PI / 2);
 const shade = new T.ShaderMaterial({
   transparent: true,

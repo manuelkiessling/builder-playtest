@@ -26,7 +26,7 @@ try {
     server.resolvedUrls.local[0],
   );
   url.searchParams.set("skin", process.env.SKIN ?? "bay");
-  url.searchParams.set("labor", "antrieb");
+  url.searchParams.set("labor", "road");
   const loc = (s) => page.locator(s);
   const key = (k) => page.keyboard.press(k);
   const shot = async (n) => {
@@ -76,8 +76,11 @@ try {
   await loc('[data-slot="2"]').click();
   await loc("[data-pulse=arrowdown]").click();
   assert.match(await loc(".result").innerText(), /Pitch [1-9]/);
+  const pitch = async () =>
+    Number((await loc(".result").innerText()).match(/Pitch (-?\d+)/)[1]);
+  const up = await pitch();
   await loc("[data-pulse=arrowup]").click();
-  assert.match(await loc(".result").innerText(), /Pitch -/);
+  assert.ok((await pitch()) < up - 5);
   await shot("stick");
   await page.keyboard.down("w");
   await page.waitForFunction(() =>
@@ -120,9 +123,11 @@ try {
   await key("Escape");
   await loc("#shelf").waitFor();
   const saved = await page.evaluate(() =>
-    ["technik-1-road", "technik-1-air", "technik-1-blank"].map((k) =>
-      JSON.parse(localStorage.getItem(k)),
-    ),
+    [
+      "werkfeld.build.2.road",
+      "werkfeld.build.2.air",
+      "werkfeld.build.2.blank",
+    ].map((k) => JSON.parse(localStorage.getItem(k))),
   );
   assert.ok(
     saved[0].blocks.find((b) => b.id === 6).board &&

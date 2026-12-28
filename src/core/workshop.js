@@ -3,24 +3,19 @@ import {
   branchKeys,
   resolveMounts,
   parameters,
-  facePoint,
   mountDraft,
 } from "./assembly.js";
 import { parts, goals } from "./catalog.js";
-import { add, connected, dirs, fits, same, blocked } from "./model.js";
+import { add, same, blocked } from "./structure.js";
 import { seatOf } from "./signals.js";
 
 export const harvest = 3,
   salvage = 6;
-export const initialBuild = () => ({
-  stock: [1, 0, 0],
-  blocks: [
-    { id: 8, pos: [-1, 0, 0], dir: 0 },
-    { id: 7, pos: [0, 0, 0], dir: 0 },
-    { id: 1, pos: [0, 0, -1], dir: 0 },
-    { id: 8, pos: [1, 0, 0], dir: 0 },
-  ],
-  goal: 0,
+import { precisionBlank } from "./fixtures.js";
+export const initialBuild = (blocks = precisionBlank()) => ({
+  stock: [40, 40, 40],
+  blocks,
+  goal: 3,
   won: [],
 });
 export const shortage = (stock, id) =>
@@ -36,41 +31,8 @@ export function launchIssue(blocks) {
   return null;
 }
 export function detachable(blocks, index) {
-  if (blocks[index]?.m) return blocks[index].m.parent != null;
-  const rest = blocks.filter((_, i) => i !== index);
-  return !!blocks[index] && connected(rest) && rest.some((b) => b.pos[1] === 0);
+  return blocks[index]?.m.parent != null;
 }
-export function sockets(blocks, moving = -1, hand = {}) {
-  if (blocks[0]?.m) {
-    const old = blocks[moving],
-      exclude = old ? branchKeys(blocks, old.m.key) : new Set(),
-      result = [];
-    if (hand.selected == null || hand.selected < 0) return result;
-    for (const [i, parent] of blocks.entries()) {
-      if (exclude.has(parent.m.key) || (hand.anchor >= 0 && hand.anchor !== i))
-        continue;
-      for (let face = 0; face < 6; face++) {
-        const pos = facePoint(parent, {
-          id: hand.selected,
-          dir: hand.dir,
-          m: { ...hand.params, ...old?.m, face, slide: [0, 0, 0] },
-        });
-        if (pos)
-          result.push(Object.assign(pos, { face, parent: parent.m.key }));
-      }
-    }
-    return result;
-  }
-  const rest = blocks.filter((_, i) => i !== moving);
-  const result = [];
-  for (const b of rest)
-    for (const d of dirs) {
-      const p = add(b.pos, d);
-      if (fits(rest, p) && !result.some((t) => same(t, p))) result.push(p);
-    }
-  return result;
-}
-
 // The state and undo stack are private. Failed commands leave both unchanged.
 export function createWorkshop(saved = initialBuild()) {
   let state = structuredClone(saved);
@@ -101,48 +63,22 @@ export function createWorkshop(saved = initialBuild()) {
       if (blocks[moving]?.id !== id || !detachable(blocks, moving))
         return "support";
     } else if (parts[id].seat && seatOf(blocks)) return "seat";
-    if (blocks[0]?.m) {
-      if (moving < 0 && shortage(state.stock, id).some(Boolean)) return "stock";
-      const { error, next } = mountDraft(blocks, id, dir, pos, moving, params);
-      if (error) return error;
-      if (
-        !fitsInterface(
-          blocks.find((p) => p.m.key === pos.parent),
-          next[moving < 0 ? blocks.length : moving],
-          pos.face,
-        )
-      )
-        return "interface";
-      remember();
-      state.blocks = next;
-      if (moving < 0)
-        state.stock = state.stock.map((n, i) => n - parts[id].cost[i]);
-      return null;
-    }
-    if (parts[id].shell) return "invalid";
-    if (
-      !Array.isArray(pos) ||
-      pos.length !== 3 ||
-      !pos.every(Number.isInteger) ||
-      !fits(
-        blocks.filter((_, i) => i !== moving),
-        pos,
-      )
-    )
-      return "socket";
+
     if (moving < 0 && shortage(state.stock, id).some(Boolean)) return "stock";
+    const { error, next } = mountDraft(blocks, id, dir, pos, moving, params);
+    if (error) return error;
     if (
-      moving >= 0 &&
-      same(blocks[moving].pos, pos) &&
-      dir === blocks[moving].dir
+      !fitsInterface(
+        blocks.find((p) => p.m.key === pos.parent),
+        next[moving < 0 ? blocks.length : moving],
+        pos.face,
+      )
     )
-      return null;
+      return "interface";
     remember();
-    if (moving >= 0) blocks[moving] = { ...blocks[moving], pos: [...pos], dir };
-    else {
+    state.blocks = next;
+    if (moving < 0)
       state.stock = state.stock.map((n, i) => n - parts[id].cost[i]);
-      blocks.push({ id, pos: [...pos], dir });
-    }
     return null;
   }
   function commit(blocks) {
@@ -273,32 +209,24 @@ export function createWorkshop(saved = initialBuild()) {
     place,
     remove(i) {
       if (!detachable(state.blocks, i)) return false;
-      if (state.blocks[i].m) {
-        const blocks = structuredClone(state.blocks);
-        const [old] = blocks.splice(i, 1);
-        for (const child of blocks)
-          if (child.m.parent === old.m.key) {
-            child.m.parent = old.m.parent;
-          }
-        if (commit(blocks)) return false;
-        state.stock = add(state.stock, parts[old.id].cost);
-        return true;
-      }
-      remember();
-      state.stock = add(state.stock, parts[state.blocks[i].id].cost);
-      state.blocks.splice(i, 1);
+
+      const blocks = structuredClone(state.blocks);
+      const [old] = blocks.splice(i, 1);
+      for (const child of blocks)
+        if (child.m.parent === old.m.key) {
+          child.m.parent = old.m.parent;
+        }
+      if (commit(blocks)) return false;
+      state.stock = add(state.stock, parts[old.id].cost);
       return true;
     },
     rotate(i, delta = 1) {
       const b = state.blocks[i];
       if (!b || parts[b.id].directions === 1) return;
-      if (b.m) {
-        const blocks = structuredClone(state.blocks);
-        blocks[i].dir = nextDirection(b.id, b.dir, delta);
-        return commit(blocks);
-      }
-      remember();
-      b.dir = nextDirection(b.id, b.dir, delta);
+
+      const blocks = structuredClone(state.blocks);
+      blocks[i].dir = nextDirection(b.id, b.dir, delta);
+      return commit(blocks);
     },
     // Import only wiring from a draft of this build, never stock or placement.
     saveCockpit(draft) {

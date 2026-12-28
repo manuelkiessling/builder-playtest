@@ -6,7 +6,6 @@ import {
   detachable,
   nextDirection,
   shortage,
-  blocked,
   mechanisms,
 } from "../core/index.js";
 
@@ -50,7 +49,7 @@ export function construction(shop) {
     const b = shop.snapshot().blocks[index];
     if (b) {
       const error = take(b.id, b.dir);
-      if (!error && b.m) hand.params = specFor(b).param;
+      if (!error) hand.params = specFor(b).param;
       return error;
     }
   }
@@ -79,33 +78,20 @@ export function construction(shop) {
     const { selected: id, moving, dir } = hand;
     if (!pos || id < 0) return;
     if (moving < 0 && shortage(state.stock, id).some(Boolean)) return "stock";
-    if (state.blocks[0]?.m) {
-      const { next, error, inserted } = mountDraft(
-        state.blocks,
-        id,
-        dir,
-        pos,
-        moving,
-        hand.params,
-      );
-      if (error) return error;
-      const node = mechanisms(next).nodes.at(moving < 0 ? -1 : moving);
-      return node.blocked
-        ? "blocked"
-        : (node.issue ?? (inserted ? "insert" : "ready"));
-    }
-    const blocks = state.blocks.filter((_, i) => i !== moving);
-    const part = { id, pos, dir },
-      next = [...blocks, part];
-    if (
-      blocked(next, part) ||
-      blocks.some((b) => !blocked(blocks, b) && blocked(next, b))
-    )
-      return "blocked";
-    if (parts[id].ground && pos[1] > 0) return "airborne";
-    if (parts[id].axle || parts[id].flap)
-      return mechanisms(next).nodes.at(-1).issue ?? "ready";
-    return "ready";
+
+    const { next, error, inserted } = mountDraft(
+      state.blocks,
+      id,
+      dir,
+      pos,
+      moving,
+      hand.params,
+    );
+    if (error) return error;
+    const node = mechanisms(next).nodes.at(moving < 0 ? -1 : moving);
+    return node.blocked
+      ? "blocked"
+      : (node.issue ?? (inserted ? "insert" : "ready"));
   }
   return {
     get hand() {

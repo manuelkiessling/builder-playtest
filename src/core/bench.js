@@ -1,7 +1,7 @@
 import { specFor } from "./assembly.js";
 import { originOffset } from "./dynamics.js";
 import { mechanisms } from "./mechanics.js";
-import { dirs, parts } from "./model.js";
+import { dirs, parts } from "./structure.js";
 import { controller } from "./cockpit.js";
 import { active, seatOf } from "./signals.js";
 import { advanceDrive, frameTime, motion, outputs } from "./simulation.js";
@@ -52,9 +52,7 @@ export function testBench(blocks, board) {
         : module.issue
           ? module.issue
           : spec.ground &&
-              ((b.m
-                ? !(frame.motion.parts?.[index]?.normal > 0)
-                : b.pos[1] !== 0) ||
+              (!(frame.motion.parts?.[index]?.normal > 0) ||
                 frame.motion.y > 0.01)
             ? "airborne"
             : !spec.signed && requested < 0

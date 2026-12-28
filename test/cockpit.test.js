@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loan, seatOf } from "../src/core/signals.js";
+import { roadLab, seatOf } from "../src/core/index.js";
 import {
   layout,
   controller,
@@ -8,7 +8,7 @@ import {
   identify,
 } from "../src/core/cockpit.js";
 function fixture(type) {
-  const blocks = loan();
+  const blocks = roadLab();
   identify(blocks);
   const c = instrument(type, 0);
   const motor = blocks.find((b) => b.id === 7);
@@ -17,20 +17,20 @@ function fixture(type) {
   return { c, ctl, advance: (dt = 0.1) => ctl.advance(dt).get(motor) };
 }
 test("throttle and steering have independent targets and reset safely", () => {
-  const b = loan(),
+  const b = roadLab(),
     board = layout(b),
     ctl = controller(board, b);
   ctl.key("w", true);
   ctl.key("a", true);
   ctl.advance(0.25);
-  assert.equal(ctl.signals.get(b[7]), 1);
+  assert.equal(ctl.signals.get(b.find((p) => p.id === 7)), 1);
   assert.equal(ctl.signals.get(b[5]), 0);
   ctl.key("w", false);
   ctl.advance(0.25);
-  assert.equal(ctl.signals.get(b[9]), -1);
+  assert.equal(ctl.signals.get(b.find((p) => p.id === 9)), -1);
   ctl.reset();
   ctl.advance(0.1);
-  assert.equal(ctl.signals.get(b[7]), 0);
+  assert.equal(ctl.signals.get(b.find((p) => p.id === 7)), 0);
 });
 test("continuous, stepped and self-centering keyboard inputs", () => {
   const { c, ctl, advance } = fixture("lever");
@@ -85,15 +85,15 @@ test("rotary movement and switch latch", () => {
   assert.equal(sw.advance(), 0);
 });
 test("wiring survives saving and moving, and never jumps to a replacement", () => {
-  const b = loan();
+  const b = roadLab();
   seatOf(b).board = layout(b);
   const restored = JSON.parse(JSON.stringify(b));
-  const motor = restored.splice(7, 1)[0];
+  const motor = restored.splice(4, 1)[0];
   restored.push({ ...motor, pos: [-3, 0, 0] });
   let c = controller(layout(restored), restored);
   c.key("w", true);
   assert.equal(c.advance(0.3).get(restored.at(-1)), 1);
-  restored[restored.length - 1] = { id: 7, pos: [-3, 0, 0], dir: 0 };
+  restored[restored.length - 1] = { ...motor, uid: undefined };
   c = controller(layout(restored), restored);
   c.key("w", true);
   assert.equal(c.advance(0.3).get(restored.at(-1)), 0);

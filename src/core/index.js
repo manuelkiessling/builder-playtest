@@ -1,5 +1,5 @@
 // Public entry point for clients. No renderer, storage or UI dependencies.
-export * from "./model.js";
+export * from "./structure.js";
 export * from "./signals.js";
 export * from "./cockpit.js";
 export * from "./workshop.js";
@@ -8,7 +8,7 @@ export * from "./field.js";
 export * from "./bench.js";
 export * from "./fixtures.js";
 export * from "./mechanics.js";
-export { bodyAxes, transform } from "./dynamics.js";
+export { step, bodyAxes, transform } from "./dynamics.js";
 
 export * from "./assembly.js";
 export { restingLoads } from "./ground.js";

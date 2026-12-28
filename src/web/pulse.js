@@ -20,7 +20,7 @@ export function pulsePanel(blocks, getBoard) {
       (c) => c.type === "lever" && c.outputs.some((o) => actuators.has(o.to)),
     )?.keys[0];
     const flight = blocks.some((b) => parts[b.id].area);
-    const takeoff = flight && !!blocks[0]?.m && control.type === "stick";
+    const takeoff = flight && control.type === "stick";
     const seconds =
       throttle &&
       ["wheel", "stick"].includes(control.type) &&

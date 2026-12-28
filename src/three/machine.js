@@ -1,34 +1,22 @@
 import { precisionMesh } from "./precision.js";
 import * as T from "three";
 import { dirs } from "../core/index.js";
-import { V, rollWheel } from "./art.js";
+import { V } from "./art.js";
 
 // Renderer-owned handles for a single build. Slot order is part of the frame
 // contract, mesh hierarchy and asset names are private to this implementation.
 export function machineView(root, blocks, mode, initial, skin) {
   const field = mode === "field";
   const disposables = [];
-  const occupied = new Set(blocks.map((b) => b.pos.join(",")));
   const nodes = blocks.map(({ id, pos, dir }, i) => {
-    const o = blocks[i].m
-      ? precisionMesh(blocks[i], skin, disposables)
-      : skin.module3(id);
+    const o = precisionMesh(blocks[i], skin, disposables);
     root.add(o);
     o.position.set(...pos);
     o.position.y += field ? 0.5 : (skin.mountHeight ?? 0.54);
     o.quaternion.setFromUnitVectors(V(0, 0, 1), V(...dirs[dir ?? 0]));
     if (dir === 2) o.rotation.set(0, Math.PI, 0);
-    if (skin.attach && !blocks[i].m) {
-      const inverse = o.quaternion.clone().invert();
-      for (const d of dirs) {
-        if (occupied.has(d.map((v, k) => pos[k] + v).join(",")))
-          skin.attach(o, V(...d).applyQuaternion(inverse));
-      }
-    }
     const spec = initial.modules[i];
-    const contact = (blocks[i].m ? spec.kind === "wheel" : pos[1] === 0)
-      ? skin.contact?.(o, spec.kind)
-      : null;
+    const contact = spec.kind === "wheel" ? skin.contact?.(o, spec.kind) : null;
     let light, jet;
     if (mode !== "build" && (field || !spec.blocked)) {
       if (spec.kind === "lamp") {
@@ -112,20 +100,6 @@ export function machineView(root, blocks, mode, initial, skin) {
       if (drive.knuckle) drive.knuckle.rotation.y = angle;
       if (drive.hinge) drive.hinge.rotation.x = -angle;
 
-      if (
-        kind === "wheel" &&
-        spin === undefined &&
-        blocks[i].pos[1] === 0 &&
-        s.y <= (field ? 0 : 0.01)
-      ) {
-        rollWheel(
-          o,
-          s.x - root.position.x,
-          s.z - root.position.z,
-          root.rotation.y,
-          s.angle,
-        );
-      }
       if (contact) contact.visible = s.y <= 0.01;
       skin.animate?.(o, s.t, output);
       if (rotor) {
@@ -154,10 +128,8 @@ export function machineView(root, blocks, mode, initial, skin) {
     o.userData.mountY = o.position.y;
     function animate(t) {
       const p = Math.min(1, (t - start) / 210);
-      if (blocks[index].m)
-        o.scale.copy(scale).multiplyScalar(1 - 0.18 * (1 - p));
-      else if (skin.snap) skin.snap(o, p);
-      else o.scale.setScalar(1 - 0.42 * Math.cos(p * 4.71) * (1 - p));
+
+      o.scale.copy(scale).multiplyScalar(1 - 0.18 * (1 - p));
       invalidate();
       if (p < 1) requestAnimationFrame(animate);
     }

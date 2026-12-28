@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   createWorkshop,
   initialBuild,
-  loan,
+  roadLab,
   seatOf,
   layout,
 } from "../src/core/index.js";
@@ -12,7 +12,7 @@ import { commands, keyCommand } from "../src/web/commands.js";
 import { press, detents } from "../src/web/pointer.js";
 
 function fixture() {
-  const start = { ...initialBuild(), blocks: loan(), stock: [15, 15, 15] };
+  const start = { ...initialBuild(), blocks: roadLab(), stock: [15, 15, 15] };
   seatOf(start.blocks).board = layout(start.blocks);
   const shop = createWorkshop(start);
   return { start, shop, build: construction(shop) };
@@ -21,20 +21,24 @@ test("a move is provisional and preserves identity, stock and connections across
   const { start, shop, build } = fixture();
   assert.equal(build.move(0), "support");
   assert.equal(build.hand.moving, -1);
-  build.move(4);
-  build.turn(5, -1);
+  const lamp = start.blocks.findIndex((b) => b.id === 4);
+  build.move(lamp);
+  build.turn(-1, -1);
+  build.turn(-1, -1);
+  build.turn(-1, -1);
   assert.equal(build.hand.dir, 3);
-  assert.equal(build.drop([0, 0, 0]), "socket");
+  assert.equal(build.drop({}), "socket");
   assert.deepEqual(shop.snapshot(), start);
   assert.equal(shop.canUndo, false);
-  assert.equal(build.preview(start, [1, 1, 0]), "airborne");
-  build.drop([1, 1, 0]);
+  const pos = { parent: 1, face: 1 };
+  assert.equal(build.preview(start, pos), "blocked");
+  assert.equal(build.drop(pos), "interface");
+  build.turn(-1, 1);
+  build.turn(-1, 1);
+  assert.equal(build.drop(pos), undefined);
   const end = shop.snapshot();
-  assert.deepEqual(end.blocks[4], {
-    ...start.blocks[4],
-    pos: [1, 1, 0],
-    dir: 3,
-  });
+  assert.equal(end.blocks[lamp].uid, start.blocks[lamp].uid);
+  assert.equal(end.blocks[lamp].dir, 5);
   assert.deepEqual(end.stock, start.stock);
   assert.deepEqual(seatOf(end.blocks).board, seatOf(start.blocks).board);
   assert.ok(shop.undo());
@@ -45,39 +49,40 @@ test("a move is provisional and preserves identity, stock and connections across
   shop.undo();
   assert.equal(shop.remove(0), false);
   assert.ok(shop.canRedo);
-  build.turn(4);
+  build.turn(lamp);
   assert.ok(!shop.canRedo);
 });
 test("copy and repeat create paid instances, never duplicate seat or wiring IDs", () => {
   const { build, shop, start } = fixture();
-  assert.equal(build.copy(1), "seat");
-  build.copy(4);
+  assert.equal(build.copy(5), "seat");
+  assert.equal(shop.tune(0, { width: 0.6 }), null);
+  build.copy(10);
   build.turn(-1, -1);
-  assert.equal(build.drop([3, 0, -1], true), undefined);
-  assert.equal(build.hand.selected, 2);
-  build.drop([-3, 0, -1]);
+  assert.equal(build.drop({ parent: 1, face: 5 }, true), "interface");
+  build.turn(-1, -1);
+  for (const face of [1, 3])
+    assert.equal(build.drop({ parent: 1, face }, face === 1), undefined);
   assert.equal(build.hand.selected, -1);
   const end = shop.snapshot();
   assert.deepEqual(end.stock, [13, 13, 11]);
-  assert.ok(end.blocks.slice(-2).every((b) => b.dir === 3 && !b.uid));
+  assert.ok(end.blocks.slice(-2).every((b) => b.dir === 2 && !b.uid));
   assert.deepEqual(seatOf(end.blocks).board, seatOf(start.blocks).board);
 });
 test("unaffordable or blocked preview has no side effects", () => {
-  const shop = createWorkshop(),
+  const shop = createWorkshop({ ...initialBuild(), stock: [0, 0, 0] }),
     build = construction(shop);
   build.take(5);
-  assert.equal(build.preview(shop.snapshot(), [1, 1, 0]), "stock");
-  assert.equal(build.drop([1, 1, 0]), "stock");
+  const pos = { parent: 1, face: 5 };
+  assert.equal(build.preview(shop.snapshot(), pos), "stock");
+  assert.equal(build.drop(pos), "stock");
   assert.equal(shop.canUndo, false);
   for (const i of [0, 1, 2]) shop.collect(i);
-  build.turn(-1);
-  assert.equal(build.preview(shop.snapshot(), [1, 1, 0]), "blocked");
-  build.idle();
-  assert.equal(shop.snapshot().blocks.length, 4);
+  assert.equal(build.preview(shop.snapshot(), pos), "blocked");
+  assert.equal(shop.snapshot().blocks.length, 1);
 });
 test("world rewards and completion survive replay of workshop edits", () => {
   const { shop } = fixture();
-  shop.rotate(4);
+  shop.rotate(10);
   shop.undo();
   shop.reward(0);
   shop.choose(1);

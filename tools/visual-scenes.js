@@ -1,5 +1,10 @@
 import * as T from "three";
-import { loan, createField, outputs, initialBuild } from "../src/core/index.js";
+import {
+  roadLab,
+  createField,
+  outputs,
+  initialBuild,
+} from "../src/core/index.js";
 import { skins, machineView, fieldView } from "../src/three/index.js";
 import { coastMap } from "../src/world/coast.js";
 import { names, keyLabel } from "../src/web/labels.js";
@@ -19,7 +24,7 @@ await document.fonts.ready;
 const yard = new T.Scene();
 skin.setup(yard);
 skin.landscape(yard);
-const blocks = loan();
+const blocks = roadLab();
 import { aim } from "../src/three/yard/daylight.js";
 const sun = yard.getObjectByName("late-sun"),
   original = sun.position.clone();

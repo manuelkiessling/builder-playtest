@@ -62,7 +62,7 @@ Hier sind drei Stellen der Kette getrennt beobachtbar. Das Instrument zeigt die 
 
 ![Der Hubregler speist genau die acht linken Rotoren mit voller Leistung.](research/rotoren.png)
 
-Ein konkretes Experiment mit dem Rotorlabor bringt alle 17 Rotoren auf volle Anforderung. Der Bedarf steigt auf 68 kW bei 64 kW Angebot. Die elektrische Auslastung begrenzt jeden Ausgang auf rund 94 Prozent. Bei acht Rotoren stehen 32 kW Bedarf und 64 kW Angebot gegenüber. So lässt sich erklären, weshalb ein einzelner Anschluss nach dem Zuschalten anderer Verbraucher schwächer wird. Im heutigen Modell gibt es Hub und Gierbewegung, keine vollständige Flugphysik mit Rollen und Nicken. Den Test mit einseitigem Schub daher nur als Signal- und Leistungstest interpretieren.
+Ein konkretes Experiment mit dem Rotorlabor bringt alle 17 Rotoren auf volle Anforderung. Der Bedarf steigt auf 68 kW bei 64 kW Angebot. Die elektrische Auslastung begrenzt jeden Ausgang auf rund 94 Prozent. Bei acht Rotoren stehen 608 kW Bedarf und 64 kW Angebot gegenüber. So lässt sich erklären, weshalb ein einzelner Anschluss nach dem Zuschalten anderer Verbraucher schwächer wird. Im heutigen Modell gibt es Hub und Gierbewegung, keine vollständige Flugphysik mit Rollen und Nicken. Den Test mit einseitigem Schub daher nur als Signal- und Leistungstest interpretieren.
 
 ## Drei Längen der Rückmeldung
 
@@ -84,8 +84,8 @@ Alle Versuche starten mit einem definierten Aufbau. Für die Bedienaufgabe verwe
 | --- | --- | --- |
 | Stand `84a2dd0`, die acht linken Rotoren in Reihenfolge verbinden | 8 × Modul hinzufügen, 8 × Ziel ändern, 8 richtige Ziele | 16 Operationen auf diesem Weg |
 | Neuer Editor, gleiche Ziele | „Links · 8“, dann „8 verbinden“, 8 richtige IDs, 0 fremde | 2 Operationen auf diesem Weg |
-| Live-Test mit R bis 100 % | 8 aktive Anschlüsse, 32 kW, übrige still | Ein Tastendruck zusätzlich, kein Weltwechsel |
-| D aus dem Stand, Leihaufbau | 128° rechts, nach Umpolen 128° links, nach Halbieren 64° links | Richtungswechsel und Wirkung der Verstärkung sind isoliert erkennbar |
+| Live-Test mit R bis 100 % | 8 aktive Anschlüsse, 608 kW, übrige still | Ein Tastendruck zusätzlich, kein Weltwechsel |
+| D nach zwei Sekunden Anfahrt, Leihaufbau | Rechts, nach Umpolen links, nach Halbieren geringerer Einschlag | Richtungswechsel und Wirkung der Verstärkung sind isoliert erkennbar |
 | Flacher Prüfstand gegen freie Fahrt | 4 Sitzrichtungen × 130 Schritte mit je 1/60 s, Bewegungs- und Versorgungszustand in jedem Schritt gleich | Übereinstimmung auf dieser Eingabefolge vor Kollisionen |
 
 **Grenzen.** Das Ergebnis ist pfadabhängig. Eine passendere automatisch vorgeschlagene Reihenfolge kann den alten Ablauf verkürzen. Die gezielt symmetrische Aufgabe begünstigt den neuen Gruppenknopf. Das Verhältnis ist keine Aussage über menschliche Bearbeitungszeit oder Spaß. Rendering per Software eignet sich hier für Korrektheit, nicht für Aussagen über Latenz auf einem bestimmten Rechner. Die gemeinsam genutzte Bewegungsfunktion kann in beiden Modi denselben physikalischen Fehler enthalten. Deshalb testen wir zusätzlich erwartete Richtungen, Leistungsgrenzen und die Wirkung eines blockierten Rotors.
@@ -100,15 +100,7 @@ npm run build
 BUILT=1 npm run check:feel
 ```
 
-[Die Browsertests](tools/feel-check.mjs) prüfen auch Kabelziehen, Auswahlrahmen, Trennen, Undo und Redo, Rücksetzen, Abbruch, Laden, Einsteigen, erneutes Bearbeiten in der Welt und den lokalen Ergebnisexport. [Kernprüfungen](test/bench.test.js) kommen ohne Browser aus. Für den alten Ablauf nach dem Installieren im aktuellen Arbeitsverzeichnis:
-
-```sh
-old=$(mktemp -d)
-git archive 84a2dd0 docs | tar -x -C "$old"
-python3 -m http.server 8091 --bind 127.0.0.1 --directory "$old"
-```
-
-In einem zweiten Terminal im aktuellen Repository `node tools/feel-before.mjs 'http://127.0.0.1:8091/docs/?skin=bay'` aufrufen. Das Skript setzt den Versuchsaufbau nur in einem neuen Browserkontext.
+[Die Browsertests](tools/feel-check.mjs) prüfen auch Kabelziehen, Auswahlrahmen, Trennen, Undo und Redo, Rücksetzen, Abbruch, Laden, Einsteigen, erneutes Bearbeiten in der Welt und den lokalen Ergebnisexport. [Kernprüfungen](test/bench.test.js) kommen ohne Browser aus. Die historischen Tests liegen in der Git-Historie.
 
 ### B. Was Menschen erleben
 

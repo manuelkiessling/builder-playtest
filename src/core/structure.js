@@ -11,22 +11,6 @@ export const dirs = [
 ];
 export const add = (a, b) => a.map((x, i) => x + b[i]);
 export const same = (a, b) => a.every((x, i) => x === b[i]);
-export const adjacent = (a, b) =>
-  a.reduce((s, n, i) => s + Math.abs(n - b[i]), 0) === 1;
-export const connected = (blocks) => {
-  if (!blocks.length) return false;
-  let seen = new Set([blocks[0]]);
-  for (let b of seen)
-    for (let other of blocks) if (adjacent(b.pos, other.pos)) seen.add(other);
-  return seen.size === blocks.length;
-};
-export function fits(blocks, pos) {
-  return (
-    pos[1] >= 0 &&
-    !blocks.some((b) => same(b.pos, pos)) &&
-    blocks.some((b) => adjacent(b.pos, pos))
-  );
-}
 export function shopping(goal, blocks, stock) {
   let ids = blocks.map((b) => b.id),
     missing = [];
@@ -41,21 +25,11 @@ export function shopping(goal, blocks, stock) {
 export function blocked(blocks, b) {
   const { clearance } = parts[b.id];
   if (!clearance) return false;
-  if (b.m) {
-    const dir =
-      clearance === "above"
-        ? [0, 1, 0]
-        : dirs[b.dir].map((v) => (clearance === "back" ? -v : v));
-    return portNeighbor(blocks, b, dir) !== undefined;
-  }
-  if (clearance === "above")
-    return blocks.some((other) => same(other.pos, add(b.pos, [0, 1, 0])));
-
-  const end = add(
-    b.pos,
-    dirs[b.dir].map((x) => (clearance === "back" ? -x : x)),
-  );
-  return blocks.some((other) => same(other.pos, end));
+  const dir =
+    clearance === "above"
+      ? [0, 1, 0]
+      : dirs[b.dir].map((v) => (clearance === "back" ? -v : v));
+  return portNeighbor(blocks, b, dir) !== undefined;
 }
 export const demandFor = (b, signals) =>
   !parts[b.id].load
