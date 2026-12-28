@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { Group, Vector3 } from "three";
 import {
   mechanisms,
+  fitsInterface,
   parts,
   active,
   motion,
@@ -76,10 +77,7 @@ test("steering servo has travel time, needs a hub and does not apply thrust", ()
   assert.equal(Math.round((rest.supply.modules[8].angle * 180) / Math.PI), -32);
   const turn = pulse(b, board, ["d"], { preload: ["w"], seconds: 2 });
   assert.ok(turn.turn < -0.25 && turn.speed > 4);
-  assert.ok(
-    Math.abs(turn.supply.modules[8].angle) <
-      Math.abs(rest.supply.modules[8].angle),
-  );
+  assert.equal(turn.supply.modules[8].angle, rest.supply.modules[8].angle);
   b[8].dir = 1;
   assert.equal(mechanisms(b).nodes[8].issue, "noWheel");
   assert.equal(pulse(b, board, ["d"]).supply.modules[10].angle, 0);
@@ -184,7 +182,9 @@ for (const [id, skin] of Object.entries(skins))
             m = frame.supply.modules[i];
           if (parts[p.id].steer)
             assert.equal(n.getObjectByName("knuckle").rotation.y, m.angle);
-          if (parts[p.id].flap)
+          if (parts[p.id].vertical)
+            assert.equal(n.getObjectByName("rudder").rotation.y, m.angle);
+          else if (parts[p.id].flap)
             assert.equal(n.getObjectByName("hinge").rotation.x, -m.angle);
           if (parts[p.id].ground) assert.equal(n.rotation.y, m.angle);
           if (parts[p.id].torque)
@@ -194,3 +194,37 @@ for (const [id, skin] of Object.entries(skins))
       }
     },
   );
+test("only an aligned rudder behind a fin changes side force, with no free thrust", () => {
+  const fin = part(12),
+    rudder = part(18, 0, -0.785);
+  const blocks = [fin, rudder, part(1, 0, 2)];
+  assert.ok(fitsInterface(fin, rudder, 2));
+  assert.ok(!fitsInterface(fin, rudder, 0));
+  assert.ok(!fitsInterface(part(10), rudder, 2));
+  assert.ok(!fitsInterface(fin, part(11), 2));
+  function sample(vz, drive, vx = 0) {
+    const s = { ...motion(), y: 5, vx, vz };
+    step(blocks, s, 1 / 240, new Map([[rudder, drive]]));
+    const [side, , axial] = s.parts[0].force ?? [0, 0, 0];
+    assert.ok(side * vx + axial * vz <= 0);
+    return { side, axial, yaw: s.yawRate };
+  }
+  assert.equal(sample(0, 1).yaw, 0);
+  assert.equal(sample(20, 0).side, 0);
+  const right = sample(20, 1),
+    left = sample(20, -1);
+  assert.ok(
+    right.side > 0 && right.yaw < 0 && right.axial < sample(20, 0).axial,
+  );
+  assert.equal(right.side, -left.side);
+  assert.equal(right.side, 4 * sample(10, 1).side);
+  assert.ok(sample(20, 0, 3).side < 0 && sample(-20, 0, 3).side < 0);
+  rudder.m.span = 0.575;
+  assert.equal(sample(20, 1).side, right.side / 2);
+  rudder.dir = 2;
+  assert.equal(mechanisms(blocks).nodes[1].issue, "noPanel");
+  assert.equal(sample(20, 1).side, 0);
+  rudder.dir = 0;
+  rudder.pos[2] -= 0.1;
+  assert.equal(sample(20, 1).side, 0);
+});

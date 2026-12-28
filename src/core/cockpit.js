@@ -51,6 +51,8 @@ export function propose(blocks, names = {}) {
     });
     result.push(c);
   }
+  const surfaces = [];
+  const hasRudder = blocks.some((b) => parts[b.id].vertical);
   for (const [type, name, a, b] of [
     ["lever", names.lever ?? "lever", "w", "s"],
     ["wheel", names.wheel ?? "wheel", "d", "a"],
@@ -60,11 +62,14 @@ export function propose(blocks, names = {}) {
       const map = rest[i];
       if (!active(block) || (!map[a] && !map[b])) return;
       if (map[a] && map[b] && map[a] !== -map[b]) return;
-      outputs.push({
-        to: block.uid,
-        source: map[a] && map[b] ? "axis" : map[a] ? "pos" : "neg",
-        gain: map[a] || map[b],
-      });
+      if (hasRudder && parts[block.id].steer) {
+        surfaces.push({ to: block.uid, source: "side", gain: map[a] });
+      } else
+        outputs.push({
+          to: block.uid,
+          source: map[a] && map[b] ? "axis" : map[a] ? "pos" : "neg",
+          gain: map[a] || map[b],
+        });
       delete map[a];
       delete map[b];
     });
@@ -72,7 +77,6 @@ export function propose(blocks, names = {}) {
   }
   // Classify surfaces by their moment arm about the actual mass centre.
   // Moving the seat alone must not turn a short-span aileron into an elevator.
-  const surfaces = [];
   const { center } = stats(blocks);
   const seat = seatOf(blocks);
   if (seat)
@@ -83,11 +87,16 @@ export function propose(blocks, names = {}) {
         z = b.pos[2] - center[2];
       const left = x * fz - z * fx,
         fore = x * fx + z * fz;
-      const roll = Math.abs(left) >= Math.abs(fore) && left !== 0;
+      const vertical = parts[b.id].vertical;
+      const roll = !vertical && Math.abs(left) >= Math.abs(fore) && left !== 0;
       surfaces.push({
         to: b.uid,
-        source: roll ? "side" : "axis",
-        gain: roll ? Math.sign(left) : fore < 0 ? 1 : -1,
+        source: vertical || roll ? "side" : "axis",
+        gain: roll
+          ? Math.sign(left) * (hasRudder ? 0.5 : 1)
+          : fore < 0
+            ? 1
+            : -1,
       });
     }
   if (surfaces.length)
@@ -130,6 +139,13 @@ export function propose(blocks, names = {}) {
       .map((b) => ({ to: b.uid, source: "axis", gain: 1 }));
     if (routes.length)
       add(type, name, keys, routes, cap === "brake" ? "spring" : "stay");
+  }
+  // Keep the two continuous controls on opposite edges of the first page.
+  const stick = result.find((c) => c.type === "stick");
+  if (stick && result[0].type === "lever") {
+    const other = result.find((c) => c.slot === 3);
+    if (other) other.slot = stick.slot;
+    stick.slot = 3;
   }
   return result;
 }
@@ -226,6 +242,17 @@ export function controller(board, blocks) {
         else if (!["toggle", "stages"].includes(c.type) && c.mode !== "step") {
           for (const axis of c.type === "stick" ? ["x", "y"] : ["y"]) {
             const input = direction(axis === "x" ? 2 : 0);
+            // Ease into lock so a tap makes a small correction. Direct analog
+            // input, countersteering and spring return stay responsive.
+            if (
+              c.type === "wheel" &&
+              c.mode === "spring" &&
+              input &&
+              input * v.y >= 0
+            ) {
+              v.y = input * Math.min(1, Math.sqrt(Math.abs(v.y)) + 2 * dt) ** 2;
+              continue;
+            }
             const change =
               c.mode === "spring"
                 ? clamp(input - v[axis], -dt * 4.5, dt * 4.5)

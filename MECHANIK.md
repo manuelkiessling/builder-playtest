@@ -4,7 +4,7 @@
 
 **Erste Probe** · Im Antriebslabor Tab drücken und D halten. Beobachte den Einschlag und die Geschwindigkeit. Jetzt W dazu drücken. Die Pfeile an den Rädern zeigen, welche Kräfte am Boden entstehen. Mit Pos1 den Versuch zurücksetzen. Mit Esc zurück zur Verkabelung.
 
-**Zweite Probe** · Im Fluglabor mit Tab den Prüfstand öffnen und W halten. Vergleiche den Auftrieb mit dem Gewicht. Nach dem Abheben kurz ↓ ziehen, dann loslassen. A und D bewegen die äußeren Klappen gegenläufig. Im Cockpit kannst du ein einzelnes Kabel umpolen und die Wirkung bei gleicher Anfahrt vergleichen.
+**Zweite Probe** · Im Fluglabor mit Tab den Prüfstand öffnen und W halten. Vergleiche den Auftrieb mit dem Gewicht. Nach dem Abheben kurz ↓ ziehen, dann loslassen. A und D bewegen die äußeren Klappen gegenläufig und schlagen zugleich das Seitenruder aus. Im Cockpit kannst du ein einzelnes Kabel umpolen und die Wirkung bei gleicher Anfahrt vergleichen.
 
 Die Labore enthalten gewöhnliche, frei veränderbare Bauteile mit eigenem Vorrat, Cockpit und lokalem Speicherstand. „Start over“ stellt den jeweiligen Ausgangsaufbau wieder her. In der Werkstatt wechselt **T** zwischen Basics, Engineering und Chassis. Mit **1–7** nimmst du ein Teil aus der sichtbaren Gruppe auf. Auf Touch übernimmt die letzte Kachel den Gruppenwechsel. **R** dreht ausrichtbare Teile. Die gelben Pfeile zeigen die Bezugsrichtung. Ein Klick hebt die verbundene Welle oder das passende Scharnier hervor. Orange warnt vor Montageproblemen, die sich später beheben lassen.
 
@@ -23,10 +23,11 @@ Im dritten Fach gibt es die [Bauteile für Getriebe, Differential, Federung und 
 | --- | --- | --- | --- |
 | 1 | E-Motor | −1 bis +1 | 30 bis 550 N·m einstellbar. Erst begrenzt das Drehmoment, dann die Leistung und schließlich die Leerlaufdrehzahl von 830 rad/s. Beide Enden teilen das verfügbare Moment. |
 | 2 | Welle | Seitliche Drehanschlüsse | Eine gemeinsame Winkelgeschwindigkeit für den ganzen Strang. Eine um 90° verdrehte Welle unterbricht ihn. |
-| 3 | Lenkmodul | −1 bis +1 und seitliche Welle | Bis 32° Einschlag mit begrenzter Stellgeschwindigkeit. Es kann gleichzeitig antreiben und lenken, wenn ein Motor angeschlossen ist. |
+| 3 | Lenkmodul | −1 bis +1 und seitliche Welle | Ab Werk 32° Einschlag mit begrenzter Stellgeschwindigkeit und vollem Weg bei jedem Tempo. Es kann gleichzeitig antreiben und lenken, wenn ein Motor angeschlossen ist. |
 | 4 | Tragfläche | Lokale Anströmung und Scharnier | Ab Werk 4,90 m Spannweite je Segment, 1,45 m Tiefe und 7° Einstellwinkel. Auftrieb und Widerstand hängen von Anstellwinkel und Geschwindigkeit ab. |
 | 5 | Klappe | −1 bis +1 | Ab Werk 25° Ausschlag. Positiv senkt die Hinterkante. Das verändert Auftrieb und Widerstand des zugehörigen Segments. |
 | 6 | Leitwerk | Seitliche Anströmung | 1,5 m² senkrechte Fläche. Am Heck wirkt sie stabilisierend, vorn kann sie eine Drehung verstärken. |
+| 7 | Seitenruder | −1 bis +1 | An die Hinterkante des senkrechten Leitwerks setzen. Pfeile parallel ausrichten. Höhe und maximaler Ausschlag sind einstellbar. |
 
 Das **Rad** bleibt im Basisfach auf 3. Es hat standardmäßig 0,32 m Radius. Seine Drehachse liegt quer zum Pfeil. Drehen um 180° vertauscht die lokale Achsenrichtung und lässt die Rollrichtung der gesamten Welle erhalten. Zwei Wellenenden am selben Rad sind mehrdeutig und werden abgekoppelt.
 
@@ -39,17 +40,19 @@ Das **Rad** bleibt im Basisfach auf 3. Es hat standardmäßig 0,32 m Radius. Sei
 | Instrument | Belegung des Vorschlags | Verkabelung |
 | --- | --- | --- |
 | Fahrt | W / S | Motoren vor und zurück. Vorwärts gerichtete Düsen erhalten nur den positiven Anteil. |
-| Lenkrad | D / A | Beide vorderen Lenkmodule gleichsinnig, positiv nach rechts. |
+| Lenkrad | D / A | Bei GT und Trail beide vorderen Lenkmodule gleichsinnig, positiv nach rechts. |
 | Steuerknüppel längs | ↑ drücken / ↓ ziehen | Die hinteren Klappen arbeiten gleichsinnig. Hochgestellte Hinterkanten nehmen dem Heck Auftrieb, die Nase steigt. |
-| Steuerknüppel quer | D / A | Die Klappen außen arbeiten gegensinnig. Für eine Rechtsrolle steigt der Auftrieb links und sinkt rechts. |
+| Steuerknüppel quer | D / A | Die äußeren Klappen arbeiten gegensinnig. Bei Kestrel und Dart lenkt der Stick zugleich Bugrad und Seitenruder. |
 
-Der **Vorschlag** nutzt die Sitzrichtung und die Lage der Klappen. Überwiegt ihr seitlicher Abstand zum Sitz, wählt er die Querachse. Sonst wählt er die Längsachse mit dem zur Lage passenden Vorzeichen. Bei Mischformen können mehrere Instrumente dieselben Tasten benutzen. Für unabhängige Bedienung eigene Tasten wählen. Ein gespeichertes Cockpit behält seine Verbindungen bei einem Umbau. Neue Aktoren selbst verkabeln oder bewusst „Load suggested controls“ wählen. Alte Räder behalten ihre Position und Orientierung. Frühere Kabel zu Rädern werden beim Öffnen ausgefiltert. Für alte Aufbauten Motor und gegebenenfalls Wellen und Lenkmodule nachrüsten.
+Der **Vorschlag** nutzt die Sitzrichtung und die Lage der Klappen relativ zum Schwerpunkt. Überwiegt bei einer horizontalen Klappe der seitliche Abstand, wählt er die Querachse. Sonst wählt er die Längsachse mit dem zur Lage passenden Vorzeichen. Mit Seitenruder liegen Lenkmodule und Seitenruder auf der Querachse des Sticks. Die beiden Querruderkabel haben dann jeweils 50 % Verstärkung mit umgekehrten Vorzeichen. Jedes Kabel ist einzeln änderbar. Ein gespeichertes Cockpit behält seine Verbindungen bei einem Umbau. Neue Aktoren selbst verkabeln oder „Load suggested controls“ wählen.
+
+**Seitenkraft und Giermoment.** Das Scharnier verändert die seitliche Kraft des Leitwerks. Wirksam ist der vom Ruder abgedeckte Anteil der Flossenhöhe. Der lokale Luftstrom enthält die Drehbewegung des Hecks. Die Seitenkraft wirkt quer dazu, der Widerstand entgegen der Strömung. Bei einem Ausschlag nach rechts wird das Heck nach links gedrückt und die Nase dreht nach rechts. Ohne Fahrtwind bleibt die aerodynamische Wirkung aus. Die Schräglage kippt den Auftrieb in die Kurve. Die vereinfachte Rollstabilisierung berücksichtigt die Dämpfung durch die angeströmten Flächen und deren Abstand zur Rollachse.
 
 ## Prüfstand und Messungen
 
 Der **Live-Test** im Cockpit benutzt nur die tatsächlichen Eingaben. Pfeile zeigen die resultierenden Kräfte pro Teil, einschließlich Seitenführung und Luftwiderstand. Lange Pfeile werden für die Lesbarkeit gekürzt. Orange an einer Fläche bedeutet Strömungsabriss. Die Anzeige vergleicht den vertikalen Beitrag der Tragflächen mit dem Gewicht. Motordaten und Lenkwinkel in der Statuszeile beziehen sich jeweils auf das erste Modul. Einzelwerte erscheinen am Anschluss.
 
-Der kurze **Vergleich in Bewegung** nutzt, wenn vorhanden, die erste Taste eines separaten, mit einem Antrieb verbundenen Reglers. Er beschleunigt vor dem Lenkversuch zwei Sekunden. Für den Steuerknüppel wartet er bis zu 24 Sekunden auf das Abheben und anschließend eine weitere Sekunde. Der eigentliche Tastendruck dauert eine Sekunde. Die eingesetzten Tasten stehen am Vergleich. Ohne passenden Regler erfolgt der Vergleich aus dem Stand. **Save & launch** lädt das Küstentestgelände. **E** steigt ein und aus, **C** schaltet die Ansicht um.
+Der kurze **Vergleich in Bewegung** nutzt, wenn vorhanden, die erste Taste eines separaten, mit einem Antrieb verbundenen Reglers. Er beschleunigt vor dem Lenkradversuch 0,75 Sekunden. So lässt sich der Einfluss der Verstärkung vor Erreichen der Haftgrenze leichter vergleichen. Für den Steuerknüppel wartet er bis zu 24 Sekunden auf das Abheben und anschließend eine weitere Sekunde. Der eigentliche Tastendruck dauert eine Sekunde. Die eingesetzten Tasten stehen am Vergleich. Ohne passenden Regler erfolgt der Vergleich aus dem Stand. **Save & launch** lädt das Küstentestgelände. **E** steigt ein und aus, **C** schaltet die Ansicht um.
 
 Die [Vergleichsfahrten und Startversuche](PRECISION.md) sind automatisiert.
 

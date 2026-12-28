@@ -72,8 +72,13 @@ try {
   await shot("flight");
   await key("Tab");
   await loc(".port").first().waitFor();
-  assert.equal(await loc(".port").count(), 9);
-  await loc('[data-slot="2"]').click();
+  assert.equal(await loc(".port").count(), 10);
+  await loc('[data-slot="3"]').click();
+  await loc("[data-pulse=d]").click();
+  assert.match(
+    await loc(".result").innerText(),
+    /R \d+°.*Steering 15°.*Rudder 40°/,
+  );
   await loc("[data-pulse=arrowdown]").click();
   assert.match(await loc(".result").innerText(), /Pitch [1-9]/);
   const pitch = async () =>
@@ -125,7 +130,7 @@ try {
   const saved = await page.evaluate(() =>
     [
       "werkfeld.build.2.road",
-      "werkfeld.build.2.air",
+      "werkfeld.build.3.air",
       "werkfeld.build.2.blank",
     ].map((k) => JSON.parse(localStorage.getItem(k))),
   );

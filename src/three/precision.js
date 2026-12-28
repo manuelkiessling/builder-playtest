@@ -144,18 +144,40 @@ export function precisionMesh(b, skin, owned) {
     }
     case "wing":
     case "flap":
+    case "rudder":
     case "fin": {
       const g = group(root);
       const [w, h, d] = s.size;
       // Undo non-uniform scaling before rotating the physical hinge.
       g.scale.set(1 / w, 1 / h, 1 / d);
       const pivot = group(g, 0, 0, s.flap ? d / 2 : 0);
-      if (s.flap) pivot.name = "hinge";
+      if (s.flap) pivot.name = s.vertical ? "rudder" : "hinge";
       else pivot.rotation.x = -(s.incidence || 0);
       const body = group(pivot, 0, 0, s.flap ? -d / 2 : 0);
       bar(body, s.flap ? trim : rim, 0, 0, 0, w, h, d, Math.min(h, w) * 0.45);
       for (const k of [-1, 1])
-        bar(body, paint, k * w * 0.464, 0, 0, w * 0.044, h * 1.013, d * 1.002);
+        if (s.vertical || s.finArea)
+          bar(
+            body,
+            paint,
+            0,
+            k * h * 0.464,
+            0,
+            w * 1.013,
+            h * 0.044,
+            d * 1.002,
+          );
+        else
+          bar(
+            body,
+            paint,
+            k * w * 0.464,
+            0,
+            0,
+            w * 0.044,
+            h * 1.013,
+            d * 1.002,
+          );
       break;
     }
     case "battery":

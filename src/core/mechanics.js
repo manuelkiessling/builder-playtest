@@ -85,9 +85,13 @@ export function mechanisms(blocks) {
   }
   for (const a of nodes) {
     if (a.spec.spring && a.wheel == null) a.issue = "noSpringWheel";
-    if (a.spec.area) {
+    if (a.spec.area || a.spec.finArea) {
       const flap = nodes[a.back];
-      if (flap?.spec.flap && flap.dir === a.dir) {
+      if (
+        flap?.spec.flap &&
+        !!flap.spec.vertical === !!a.spec.finArea &&
+        flap.dir === a.dir
+      ) {
         a.hinge = flap.i;
         flap.panel = a.i;
       }
@@ -131,7 +135,6 @@ export function mechanisms(blocks) {
       if (!fixed.length) continue;
       const pivot = fixed.reduce((s, w) => s + w.arm[axis], 0) / fixed.length;
       const base = n.arm[axis] - pivot;
-      nodes[n.knuckle].wheelbase = Math.abs(base);
       if (Math.abs(base) > 0.1)
         n.ackermann =
           ((n.arm[side] -

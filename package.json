@@ -16,6 +16,7 @@
     "check:range": "node tools/range-check.mjs",
     "check:chassis": "node tools/chassis-check.mjs",
     "check:mechanics": "node tools/mechanics-check.mjs",
+    "check:stick": "node tools/stick-check.mjs",
     "check:scroll": "node tools/scroll-check.mjs"
   },
   "keywords": [],

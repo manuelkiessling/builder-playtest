@@ -35,7 +35,13 @@ for (const [name, build] of [
         field = start(b);
       if (pull) field.controls.key("arrowdown", true);
       const stick = field.board.find((c) => c.type === "stick");
-      assert.equal(stick.outputs.filter((o) => o.source === "side").length, 2);
+      assert.deepEqual(
+        stick.outputs
+          .filter((o) => o.source === "side")
+          .map((o) => b.find((p) => p.uid === o.to).id)
+          .sort((a, b) => a - b),
+        [9, 11, 11, 18],
+      );
       let lift,
         rotated = false,
         last;
@@ -78,42 +84,163 @@ for (const [name, build, driveCount] of [
   test(
     name + " rough-ground steering, both directions, no hidden yaw input",
     () => {
-      for (const key of ["a", "d"]) {
-        const b = build(),
-          rig = mechanisms(b),
-          input = controller(layout(b), b);
-        const front = rig.nodes.filter(
-          (n) => n.spec.ground && n.knuckle != null,
-        );
-        const s = motion();
-        s.vz = 16;
-        // Match tyre speeds and let the drivetrain settle before turning.
-        s.speeds = rig.segments.map(() => 16 / front[0].spec.radius);
-        let missed = 0,
-          lost = 0;
-        for (let i = 0; i < 150; i++) {
-          if (i === 30) input.key(key, true);
-          const sig = input.advance(1 / 60);
-          for (let j = 0; j < 4; j++) {
-            step(b, s, 1 / 240, sig, rig, (x, z) =>
-              coastMap.surface(300 + x, 300 + z),
-            );
-            const contact = front.filter((n) => s.parts[n.i].normal > 1).length;
-            if (!contact) lost++;
-            if (contact < 2) missed++;
+      for (const gain of [1, 0.5])
+        for (const key of ["a", "d"]) {
+          const b = build(),
+            rig = mechanisms(b),
+            board = layout(b);
+          const wheel = board.find((c) => c.type === "wheel");
+          for (const route of wheel.outputs) route.gain = gain;
+          const input = controller(board, b);
+          const front = rig.nodes.filter(
+            (n) => n.spec.ground && n.knuckle != null,
+          );
+          const s = motion();
+          s.vz = 16;
+          // Match tyre speeds and let the drivetrain settle before turning.
+          s.speeds = rig.segments.map(() => 16 / front[0].spec.radius);
+          let missed = 0,
+            lost = 0;
+          for (let i = 0; i < 150; i++) {
+            if (i === 30) input.key(key, true);
+            const sig = input.advance(1 / 60);
+            for (let j = 0; j < 4; j++) {
+              step(b, s, 1 / 240, sig, rig, (x, z) =>
+                coastMap.surface(300 + x, 300 + z),
+              );
+              const contact = front.filter(
+                (n) => s.parts[n.i].normal > 1,
+              ).length;
+              if (!contact) lost++;
+              if (contact < 2) missed++;
+            }
           }
+          const sign = key === "a" ? 1 : -1;
+          console.log(name, key, gain, {
+            missed,
+            lost,
+            turn: (s.angle * 180) / Math.PI,
+            x: s.x,
+          });
+          assert.equal(lost, 0);
+          assert.ok(missed < (driveCount === 4 ? 30 : 120));
+          // Full lock can scrub more speed than a smaller input at 16 m/s.
+          assert.ok(sign * s.angle > 0.78);
+          assert.ok(sign * s.x > (gain === 1 ? 9 : 10));
         }
+    },
+  );
+}
+for (const [make, entry] of [
+  [airLab, 10],
+  [dartLab, 13],
+]) {
+  test(
+    make.name +
+      " turns the nose and flight path both ways and levels on release",
+    () => {
+      for (const key of ["a", "d"]) {
+        const blocks = make(),
+          field = start(blocks);
         const sign = key === "a" ? 1 : -1;
-        console.log(name, key, {
-          missed,
-          lost,
-          turn: (s.angle * 180) / Math.PI,
-          x: s.x,
+        const run = (seconds) => {
+          let s;
+          for (let i = 0; i < 60 * seconds; i++) {
+            const frame = field.advance(1 / 60);
+            assert.equal(frame.collision, false);
+            s = frame.motion;
+          }
+          return s;
+        };
+        const entryState = run(entry);
+        assert.ok(entryState.y > 2);
+        field.controls.key(key, true);
+        const early = run(1);
+        assert.ok(sign * (early.angle - entryState.angle) > 0.015);
+        const turn = run(2);
+        const yaw = sign * (turn.angle - entryState.angle);
+        const course =
+          sign *
+          (Math.atan2(turn.vx, turn.vz) -
+            Math.atan2(entryState.vx, entryState.vz));
+        const bank = -sign * turn.roll;
+        const lateral = sign * (turn.x - entryState.x - entryState.vx * 3);
+        console.log(make.name, key, "3s", {
+          yaw: (yaw * 180) / Math.PI,
+          course: (course * 180) / Math.PI,
+          bank: (bank * 180) / Math.PI,
+          lateral,
         });
-        assert.equal(lost, 0);
-        assert.ok(missed < (driveCount === 4 ? 30 : 120));
-        assert.ok(sign * s.angle > 0.78 && sign * s.x > 10);
+        assert.ok(yaw > 0.15 && course > 0.15 && lateral > 5);
+        assert.ok(bank > 0.3 && bank < 0.8 && turn.y > entryState.y);
+        field.controls.key(key, false);
+        const level = run(2);
+        assert.ok(Math.abs(level.roll) < 0.18);
+        assert.equal(
+          level.parts[blocks.findIndex((p) => p.id === 18)].angle,
+          0,
+        );
       }
+    },
+  );
+}
+for (const make of [roadLab, trailLab]) {
+  test(
+    make.name + " keeps full rack and Ackermann wheel angles at speed",
+    () => {
+      const b = make(),
+        rig = mechanisms(b),
+        input = controller(layout(b), b);
+      const hubs = rig.nodes.filter((n) => n.spec.steer);
+      const wheels = rig.nodes.filter(
+        (n) => n.knuckle != null && n.spec.ground,
+      );
+      input.key("d", true);
+      const tap = input.advance(0.1).get(b[hubs[0].i]);
+      assert.ok(tap > 0 && tap < 0.1);
+      const sig = input.advance(0.4);
+      const positions = [0, 60, 100].map((speed) => {
+        const s = motion();
+        s.vz = speed / 3.6;
+        for (let i = 0; i < 75; i++) step(b, s, 1 / 240, sig, rig);
+        for (const h of hubs)
+          assert.equal(s.parts[h.i].angle, (-h.spec.steer * Math.PI) / 180);
+        return wheels.map((n) => s.parts[n.i].angle);
+      });
+      assert.notEqual(positions[0][0], positions[0][1]);
+      assert.deepEqual(positions[0], positions[1]);
+      assert.deepEqual(positions[0], positions[2]);
+    },
+  );
+}
+for (const [make, degrees] of [
+  [airLab, 180],
+  [dartLab, 90],
+]) {
+  test(
+    make.name +
+      " can turn " +
+      degrees +
+      "° inside the map on throttle and stick alone",
+    () => {
+      const field = start(make());
+      let turning = false;
+      for (let i = 0; i < 60 * 30; i++) {
+        const frame = field.advance(1 / 60);
+        assert.equal(frame.collision, false);
+        const s = frame.motion;
+        if (!turning && s.y >= 1) {
+          field.controls.key("d", true);
+          turning = true;
+        }
+        if (!turning) continue;
+        assert.ok(s.y > 0.5 && s.y < 160);
+        if (-s.angle >= (degrees * Math.PI) / 180) {
+          console.log(make.name, degrees, "turn", s.t, s.x, s.y, s.z);
+          return;
+        }
+      }
+      assert.fail("target heading not reached");
     },
   );
 }

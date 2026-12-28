@@ -25,6 +25,7 @@ export const tuning = {
     incidence: [-12, 16, 0.5, 7],
   },
   flap: { span: [0.25, 7, 0.05, 3], flap: [5, 40, 1, 25] },
+  rudder: { span: [0.25, 2, 0.05, 1.15], flap: [5, 40, 1, 22] },
   fin: { height: [0.25, 2, 0.05, 1.2], chord: [0.35, 2.4, 0.05, 1.25] },
   gearbox: { finalDrive: [1, 5, 0.1, 3.8] },
   suspension: {
@@ -125,6 +126,9 @@ export function specFor(b) {
       break;
     case "flap":
       size(span, 0.065, 0.28, span * 1.8, 0);
+      break;
+    case "rudder":
+      size(0.065, span, 0.32, span * 1.8, 0);
       break;
     case "fin":
       size(0.085, h, chord, h * chord * 6, 0);

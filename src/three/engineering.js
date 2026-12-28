@@ -177,6 +177,11 @@ export function engineeringPart(kind, palette = {}) {
     }
     return root;
   }
+  if (kind === "rudder") {
+    const surface = engineeringPart("flap", palette);
+    surface.rotation.z = Math.PI / 2;
+    return surface;
+  }
   if (!["wing", "flap", "fin"].includes(kind)) return;
   const foil = group(root);
   if (kind === "flap") {

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { roadLab, seatOf } from "../src/core/index.js";
+import { airLab, roadLab, seatOf } from "../src/core/index.js";
 import {
   layout,
   controller,
@@ -97,4 +97,35 @@ test("wiring survives saving and moving, and never jumps to a replacement", () =
   c = controller(layout(restored), restored);
   c.key("w", true);
   assert.equal(c.advance(0.3).get(restored.at(-1)), 0);
+});
+test("two grips steer the nose wheel and rudder while holding independent thrust", () => {
+  const b = airLab(),
+    board = layout(b),
+    ctl = controller(board, b);
+  const stick = board.find((c) => c.type === "stick"),
+    lever = board.find((c) => c.type === "lever");
+  assert.ok(!board.some((c) => c.type === "wheel"));
+  assert.equal(lever.slot, 0);
+  assert.equal(stick.slot, 3);
+  const jet = b.find((p) => p.id === 3),
+    nose = b.find((p) => p.id === 9),
+    rudder = b.find((p) => p.id === 18);
+  const route = stick.outputs.find((o) => o.to === rudder.uid);
+  ctl.input.grab(lever);
+  ctl.input.set(lever, 0, 0.8);
+  ctl.input.grab(stick);
+  ctl.input.set(stick, 0.6, 0.2);
+  ctl.advance(0.1);
+  assert.equal(ctl.signals.get(jet), 0.8);
+  assert.equal(ctl.signals.get(nose), 0.6);
+  assert.equal(ctl.signals.get(rudder), 0.6);
+  route.gain = -0.5;
+  ctl.advance(0.1);
+  assert.equal(ctl.signals.get(rudder), -0.3);
+  assert.equal(ctl.signals.get(nose), 0.6);
+  ctl.input.release(stick);
+  ctl.advance(0.2);
+  assert.equal(ctl.signals.get(nose), 0);
+  assert.equal(ctl.signals.get(rudder), 0);
+  assert.equal(ctl.signals.get(jet), 0.8);
 });

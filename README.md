@@ -34,9 +34,9 @@ Bei Touch lässt sich in beiden oberen Boxen vertikal scrollen. Zum Versetzen ei
 
 ## Vier Vorlagen
 
-GT hat Heckantrieb und eine lange Übersetzung. Trail nutzt zwei Motoren, zwei Differentiale, große Reifen und 32 cm Federweg. Teste beide auf der Bodenwellenstrecke mit derselben Geschwindigkeit. W und S regeln den Antrieb, A und D lenken. G und H schalten, die Leertaste bremst.
+GT hat Heckantrieb und eine lange Übersetzung. Trail nutzt zwei Motoren, zwei Differentiale, große Reifen und 32 cm Federweg. Teste beide auf der Bodenwellenstrecke mit derselben Geschwindigkeit. W und S regeln den Antrieb, A und D lenken. G und H schalten, die Leertaste bremst. Bei kurzen Tastendrücken lenkst du fein, nach 0,5 s bis zum vollen Anschlag. Der eingestellte Winkel bleibt auch bei hohem Tempo verfügbar. Wenn die Reifen rutschen, kann weniger Einschlag eine engere Kurve ergeben.
 
-Kestrel trägt lange Flügel und zwei seitliche Düsen. Dart trägt kurze Flügel und ein zentrales Hecktriebwerk. Nach dem Einsteigen mit E reicht jeweils W zum Start. Ziehe mit ↓ für einen kürzeren Start und lass nach dem Abheben los. ↑ senkt die Nase. A und D rollen um die Längsachse. Die Welt endet 768 m nördlich des Startpunkts.
+Kestrel trägt lange Flügel und zwei seitliche Düsen. Dart trägt kurze Flügel und ein zentrales Hecktriebwerk. Nach dem Einsteigen mit E reicht jeweils W zum Start. Ziehe mit ↓ für einen kürzeren Start und lass nach dem Abheben los. ↑ senkt die Nase. A und D lenken am Boden das Bugrad. Im Flug steuert dieselbe Stickachse die Querruder und das senkrechte Seitenruder. Auf dem Touchscreen liegt der Schub links und der Stick rechts. Die Anzeige nennt Ruderwinkel, Richtung der Nase und Schräglage. Die Welt endet 768 m nördlich des Startpunkts.
 
 ## Vom Prüfstand aufs Testgelände
 
@@ -70,7 +70,7 @@ Das **Rotor lab** findest du auch unter **Enter world**. Es hat einen eigenen lo
 ### Drei Experimente
 
 - **Lenken während der Fahrt** · In GT D im Stand testen, dann W dazu halten. Beide Lenkmodule markieren und die Stärke halbieren. Mit W + D im Vergleich prüfen, wie sich die Kurve verändert.
-- **Ein Steuerknüppel für zwei Achsen** · Im Fluglabor die Längsachse mit den beiden hinteren Klappen und die Querachse mit den äußeren Klappen verbinden. Die beiden äußeren Klappen erhalten entgegengesetzte Vorzeichen.
+- **Ein Steuerknüppel für zwei Achsen** · Im Fluglabor im Cockpit den Stick wählen und W + D vergleichen. Die Verstärkung für „Rudder“ auf null setzen und wiederholen. Beobachte, wie sich die Drehung der Nase bei gleicher Querruderstellung verändert.
 - **Lichtstufen.** Verbinde einen Stufenschalter mit einem oder mehreren Strahlern. „Stellung“ liefert 0, ein Drittel, zwei Drittel oder volle Leistung. „Nur Stufe 2“ aktiviert ausschließlich die zweite Position.
 
 Regler, Drehregler, Lenkrad und Stick können zurückfedern, ihre Stellung behalten oder sich per Tastendruck in Zehn-Prozent-Schritten bewegen. „Bei Zunahme“ und „Bei Abnahme“ wirken, während sich der Hauptwert verändert. Kippschalter rasten ein oder arbeiten als Taster. Beim Aussteigen, Öffnen des Editors oder Fokusverlust werden die Betriebswerte zurückgesetzt.

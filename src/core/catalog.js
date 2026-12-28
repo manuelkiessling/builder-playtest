@@ -140,6 +140,16 @@ export const parts = [
     defaultDir: 0,
     shell: true,
   },
+  {
+    kind: "rudder",
+    cost: [1, 1, 1],
+    load: 0.4,
+    flap: true,
+    vertical: true,
+    signed: true,
+    directions: 4,
+    defaultDir: 0,
+  },
 ];
 export const goals = [
   { need: [2, 2, 7, 8, 8, 6], metric: "range", target: 12 },

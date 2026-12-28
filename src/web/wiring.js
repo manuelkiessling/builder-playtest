@@ -17,6 +17,7 @@ const plural = {
   steering: "Steering hubs",
   motor: "Motors",
   flap: "Control surfaces",
+  rudder: "Rudders",
   jet: "Thrusters",
   rotor: "Rotors",
   lamp: "Floodlights",
@@ -466,7 +467,7 @@ export function wiring(
         testing && p.kind === "motor"
           ? Math.round(supply.modules[p.i].torque ?? 0) + " N·m"
           : "",
-        testing && (p.kind === "steering" || p.kind === "flap")
+        testing && (parts[p.b.id].steer || parts[p.b.id].flap)
           ? Math.round(
               (supply.modules[p.i].angle ?? 0) *
                 radians *

@@ -23,6 +23,7 @@ export function expedition({
 }) {
   const measures = telemetry(blocks);
   const game = createField(blocks, coastMap, names);
+  const physicalPanel = matchMedia("(pointer:fine) and (min-width: 860px)");
   let board = game.board,
     ctrl = game.controls,
     draw,
@@ -72,8 +73,7 @@ export function expedition({
     const a = game.snapshot().actor;
     seated = a.seated;
     azimuth = seated ? 0 : a.yaw;
-    first =
-      seated && matchMedia("(pointer:fine) and (min-width: 860px)").matches;
+    first = seated && physicalPanel.matches;
     if (seated) pitch = first ? 0.17 : 0.25;
     keysDown();
     controls();
@@ -282,7 +282,7 @@ export function expedition({
     if (seated) onMotion?.(s);
     const name = t && ["Sawmill", "Radio tower", "Harbor"][t.resource];
 
-    const physical = first && seated && innerWidth >= 860;
+    const physical = first && seated && physicalPanel.matches;
     $(".rideDeck").hidden = physical;
     if (!physical) draw?.();
     const { bearing, seatDistance, stationDistance, mark, visible, x, y } =

@@ -30,14 +30,16 @@ export const labs = {
   air: {
     label: "Kestrel",
     page: 1,
+    revision: 3,
     build: airLab,
-    hint: "Twin jet · Hold W for takeoff · ↓ nose up · ↑ nose down · A/D bank",
+    hint: "Twin jet · Hold W for takeoff · ↓ nose up · ↑ nose down · A/D steer, bank & yaw",
   },
   dart: {
     label: "Dart",
     page: 1,
+    revision: 3,
     build: dartLab,
-    hint: "Single jet · Hold W for takeoff · ↓ nose up · ↑ nose down · A/D bank",
+    hint: "Single jet · Hold W for takeoff · ↓ nose up · ↑ nose down · A/D steer, bank & yaw",
   },
 };
 export const workspaceId = (value) =>
@@ -46,7 +48,8 @@ export const issues = {
   noSpringWheel: "Check suspension alignment with the wheel",
   noHub: "No wheel on motor · Align shafts across the arrow",
   noWheel: "Fit the steering hub beside a wheel",
-  noPanel: "Fit the control surface behind a wing with matching arrows",
+  noPanel:
+    "Match arrows and hinge type · Rudder behind fin, horizontal surface behind wing",
   ambiguous: "Connect the wheel on one side only",
   airborne: "No ground contact",
 };
@@ -77,6 +80,17 @@ export function describe(blocks) {
         wings.filter((n) => n.hinge !== undefined).length +
         " attached control surfaces",
     );
+  const fins = nodes.filter((n) => n.spec.finArea);
+  if (fins.length) {
+    const count = fins.filter((n) => n.hinge !== undefined).length;
+    rows.push(
+      fins.length +
+        (fins.length === 1 ? " tail fin" : " tail fins") +
+        " · " +
+        count +
+        (count === 1 ? " rudder" : " rudders"),
+    );
+  }
   const warnings = [
     ...new Set(nodes.map((n) => issues[n.issue]).filter(Boolean)),
   ];
@@ -97,9 +111,11 @@ export function describe(blocks) {
 const degrees = (a) => Math.round(((a ?? 0) * 180) / Math.PI) + "°";
 export function telemetry(blocks) {
   const weight = Math.round(mechanisms(blocks).weight);
+  const seatAngle = ((seatOf(blocks)?.dir ?? 0) * Math.PI) / 2;
   const air = blocks.some((b) => parts[b.id].area);
   const motor = blocks.findIndex((b) => parts[b.id].torque);
   const steering = blocks.findIndex((b) => parts[b.id].steer);
+  const rudder = blocks.findIndex((b) => parts[b.id].vertical);
   const gear = blocks.findIndex((b) => parts[b.id].ratios);
   const split = blocks.findIndex((b) => parts[b.id].differential);
   const springs = blocks.flatMap((b, i) => (parts[b.id].spring ? [i] : []));
@@ -113,8 +129,9 @@ export function telemetry(blocks) {
         Math.round(((m?.omega ?? 0) * 30) / Math.PI) + " rpm",
       );
     }
-    if (steering >= 0 && !compact)
+    if (steering >= 0 && (!compact || !air || s.y < 0.05))
       values.push("Steering " + degrees(-(s.parts[steering]?.angle ?? 0)));
+    if (rudder >= 0) values.push("Rudder " + degrees(s.parts[rudder]?.angle));
     if (gear >= 0) {
       const g = s.parts[gear];
       values.push(
@@ -155,7 +172,15 @@ export function telemetry(blocks) {
         );
       if (compact && s.y < 0.05)
         values.push("Lift " + Math.round((100 * s.lift) / weight) + "%");
-      values.push("Pitch " + degrees(s.pitch), "Roll " + degrees(s.roll));
+      values.push(
+        "Heading " +
+          (((Math.round((-(s.angle + seatAngle) * 180) / Math.PI) % 360) +
+            360) %
+            360) +
+          "°",
+        "Pitch " + degrees(s.pitch),
+        "Roll " + degrees(s.roll),
+      );
       if (s.parts.some((m) => m.stalled)) values.push("Stall");
     }
     return values.join("  ·  ");

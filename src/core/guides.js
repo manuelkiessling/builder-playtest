@@ -27,7 +27,9 @@ export function fitsInterface(parent, child, face) {
   if (a.shell) return !!b.light;
   if (b.flap)
     return (
-      !!a.area && face === (parent.dir + 2) % 4 && child.dir === parent.dir
+      !!(b.vertical ? a.finArea : a.area) &&
+      face === (parent.dir + 2) % 4 &&
+      child.dir === parent.dir
     );
   if (a.flap || a.ground || a.seat) return false;
   if (b.ground || b.axle === "through" || b.ratios) {

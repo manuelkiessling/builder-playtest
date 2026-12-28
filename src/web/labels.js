@@ -31,7 +31,7 @@ export const partLabels = [
   ],
   [
     "Steering hub",
-    "Steers a wheel on the same shaft. Steering travel decreases with speed.",
+    "Steers a wheel on the same shaft. Adjust maximum travel. Grip limits cornering speed.",
   ],
   [
     "Wing",
@@ -43,7 +43,7 @@ export const partLabels = [
   ],
   [
     "Tail fin",
-    "Resists sideways motion. Mount at the rear for directional stability.",
+    "Resists sideways motion. Fit a rudder on the trailing edge for yaw control.",
   ],
   [
     "Gearbox",
@@ -62,6 +62,10 @@ export const partLabels = [
     "Fit in line with a shaft or beside a wheel. Applies up to 1,250 N·m of braking torque.",
   ],
   ["Fairing", "A passive shell with adjustable taper, surface and mass."],
+  [
+    "Rudder",
+    "Attach behind a tail fin with matching arrows. Deflects the airflow to turn the nose left or right.",
+  ],
 ].map(([name, info]) => ({ name, info }));
 export const goalLabels = [
   { name: "Cover ground", hint: "Move 12 m from the start.", unit: "m" },

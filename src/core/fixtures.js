@@ -162,7 +162,7 @@ function aircraft(compact) {
   blocks[0].pos[1] = 0.32;
   const boom = mount(0, body, 2, { width: 0.23, height: 0.21, depth: 1.75 });
   mount(6, body, 4, {}, [0, 0, 0.65]);
-  mount(12, boom, 4, {}, [0, 0, -0.2]);
+  const fin = mount(12, boom, 4, {}, [0, 0, compact ? 0.12 : -0.2]);
   for (const face of [1, 3]) {
     const wing = mount(
       10,
@@ -173,7 +173,7 @@ function aircraft(compact) {
         : { span: 6.25, chord: 1.85, incidence: 9 },
       [0, 0.12, compact ? -0.5 : -0.19],
     );
-    mount(11, wing, 2, { span: compact ? 3.2 : 6, flap: compact ? 15 : 8 });
+    mount(11, wing, 2, { span: compact ? 3.2 : 6, flap: compact ? 6 : 14 });
     const tail = mount(
       10,
       boom,
@@ -232,6 +232,7 @@ function aircraft(compact) {
     rake: 0.18,
     slope: 0.28,
   });
+  mount(18, fin, 2, { flap: compact ? 24 : 40 });
   return finish();
 }
 

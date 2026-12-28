@@ -649,6 +649,12 @@ dialog h2 {
   font-size: 20px;
 }
 #telemetry {
+  width: max-content;
+  max-width: calc(94vw - 365px);
+  white-space: normal;
+  text-align: center;
+  pointer-events: none;
+  text-wrap: balance;
   top: 80px;
   left: 50%;
   transform: translateX(-50%);
@@ -847,5 +853,12 @@ dialog * {
   }
   #mission {
     left: 45%;
+  }
+}
+@media (max-width: 850px), (max-height: 540px) {
+  #telemetry {
+    max-width: calc(96vw - 162px);
+    font-size: 11px;
+    padding: 6px 8px;
   }
 }

@@ -61,6 +61,7 @@ export function machineView(root, blocks, mode, initial, skin) {
       ),
       spindle: o.getObjectByName("spindle"),
       knuckle: o.getObjectByName("knuckle"),
+      rudder: o.getObjectByName("rudder"),
       hinge: o.getObjectByName("hinge"),
       rotor: o.getObjectByName("rotor"),
     };
@@ -98,6 +99,7 @@ export function machineView(root, blocks, mode, initial, skin) {
         drive.spindle.rotation.x +=
           (omega ?? 0) * dt * (blocks[i].dir >= 2 ? -1 : 1);
       if (drive.knuckle) drive.knuckle.rotation.y = angle;
+      if (drive.rudder) drive.rudder.rotation.y = angle;
       if (drive.hinge) drive.hinge.rotation.x = -angle;
 
       if (contact) contact.visible = s.y <= 0.01;

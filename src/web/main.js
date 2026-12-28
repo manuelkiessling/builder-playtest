@@ -100,7 +100,7 @@ const query = new URL(location.href).searchParams;
 const labId = workspaceId(query.get("labor")),
   example = labs[labId];
 const template = initialBuild(example.build());
-const saveKey = buildKey(labId);
+const saveKey = buildKey(labId, example.revision);
 const shop = createWorkshop(load(saveKey) ?? template);
 const scope = focusStack();
 let cutaway = false;
@@ -182,9 +182,9 @@ const panel = precisionPanel({
   mirror: (i) => change(shop.mirror(i)),
 });
 const trays = [
-  { name: "Basics", start: 0, count: 7 },
-  { name: "Engineering", start: 7, count: 6 },
-  { name: "Chassis", start: 13, count: 5 },
+  { name: "Basics", ids: [0, 1, 2, 3, 4, 5, 6] },
+  { name: "Engineering", ids: [7, 8, 9, 10, 11, 12, 18] },
+  { name: "Chassis", ids: [13, 14, 15, 16, 17] },
 ];
 let page = example.page ?? 0;
 function labLinks() {
@@ -521,8 +521,7 @@ function update() {
   $("#shelf").innerHTML =
     "<span>T</span>" + icon(Layers) + trays[(page + 1) % trays.length].name;
   document.querySelectorAll("nav [data-part]").forEach((b, i) => {
-    b.hidden =
-      i < trays[page].start || i >= trays[page].start + trays[page].count;
+    b.hidden = !trays[page].ids.includes(i);
     b.className =
       (i === selected ? "active " : "") +
       (shortage(i).some(Boolean) ? "low" : "");
@@ -547,7 +546,7 @@ function update() {
       ? icon(Move3d) +
         hint +
         '<span class="desktopHints"><kbd>1–' +
-        trays[page].count +
+        trays[page].ids.length +
         "</kbd> Build · Drag to move · " +
         key("help") +
         " Help</span>"
@@ -688,8 +687,8 @@ const input = workshopInput({
     palette: select,
     cutaway: toggle,
     hotkey(i) {
-      if (i >= trays[page].count) return;
-      const id = trays[page].start + i;
+      if (i >= trays[page].ids.length) return;
+      const id = trays[page].ids[i];
       if (parts[id]) select(id);
     },
     shelf() {
@@ -744,7 +743,7 @@ parts.forEach((p, i) => {
   const b = document.createElement("button");
   b.innerHTML =
     "<span>" +
-    (i - trays.find((t) => i >= t.start && i < t.start + t.count).start + 1) +
+    (trays.find((t) => t.ids.includes(i)).ids.indexOf(i) + 1) +
     '</span><img draggable="false" src="' +
     thumbs[i] +
     '">' +

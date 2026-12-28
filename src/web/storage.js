@@ -1,5 +1,6 @@
-// One namespace for the current format. Change it when the schema or templates change.
-export const buildKey = (slot) => "werkfeld.build.2." + slot;
+// Each workspace reads only the current revision of its template.
+export const buildKey = (slot, revision = 2) =>
+  "werkfeld.build." + revision + "." + slot;
 export function load(key) {
   try {
     return JSON.parse(localStorage.getItem(key)) ?? undefined;

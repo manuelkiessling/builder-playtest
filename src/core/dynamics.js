@@ -3,6 +3,7 @@ import { mechanisms, gravity } from "./mechanics.js";
 import { groundStep } from "./ground.js";
 const limit = (v, m) => Math.max(-m, Math.min(m, v));
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const liftSlope = 5.1;
 const rad = Math.PI / 180;
 // Local +Z forward, +X left. Yaw left, pitch nose up, roll left edge up.
 // Columns of Ry(yaw) Rx(-pitch) Rz(roll), shared with the view contract.
@@ -77,6 +78,9 @@ export function step(
     moment[1] += z * fx - x * fz;
     moment[2] += x * fy - y * fx;
   }
+  // Scale the existing roll return with the wings' aerodynamic damping.
+  // A wide wing otherwise resists levelling long after the stick centres.
+  let rollDamping = 0;
   s.light = 0;
   s.lift = 0;
   const data = nodes.map((n) => {
@@ -90,17 +94,10 @@ export function step(
           ? request
           : (s.parts?.[n.i]?.drive ?? 0)
         : request * rate;
-    // A speed-sensitive steering rack. Limit curvature, not yaw:
-    // tyres must still generate every bit of lateral force.
-    let travel = (n.spec.steer || 0) * rad;
-    if (n.wheelbase) {
-      const speed = n.dir % 2 ? local[0] : local[2];
-      travel = Math.min(
-        travel,
-        Math.atan2(0.98 * gravity * n.wheelbase, speed * speed) + 0.012,
-      );
-    }
-    const target = n.issue ? 0 : ((n.spec.flap || 0) * rad - travel) * drive;
+    // The rack sets travel. Tyre grip limits the resulting turn, not the input.
+    const target = n.issue
+      ? 0
+      : ((n.spec.flap || 0) - (n.spec.steer || 0)) * rad * drive;
     const prev = s.parts?.[n.i]?.angle ?? 0;
     return { angle: prev + limit(target - prev, dt * 2.7), drive };
   });
@@ -115,14 +112,25 @@ export function step(
       const forward = x * vx + z * vz,
         cross = z * vx - x * vz;
       if (spec.finArea) {
-        const side =
-          -0.5 *
-          1.225 *
-          spec.finArea *
-          cross *
-          Math.hypot(forward, cross) *
-          1.6;
-        apply(i, z * side, 0, -x * side);
+        const speed = Math.hypot(forward, cross);
+        if (!speed) continue;
+        // The fin sees local sideslip, including yaw at its moment arm.
+        // Only the fraction spanned by the hinge receives rudder input.
+        const rudder = nodes[n.hinge];
+        const deflection =
+          rudder && forward > 0
+            ? data[n.hinge].angle * Math.min(1, rudder.spec.span / spec.height)
+            : 0;
+        const slip = Math.atan2(cross, Math.abs(forward));
+        const cy = limit(3.2 * (0.55 * deflection - slip), 1.25);
+        const cd =
+          0.018 + 0.08 * cy ** 2 + 0.32 * deflection ** 2 + Math.sin(slip) ** 2;
+        const q = 0.5 * 1.225 * speed ** 2 * spec.finArea;
+        // Resolve lift perpendicular to the flow and drag against it.
+        const side = (q * (cy * Math.abs(forward) - cd * cross)) / speed;
+        const axial =
+          (-q * (cy * cross * Math.sign(forward) + cd * forward)) / speed;
+        apply(i, z * side + x * axial, 0, -x * side + z * axial);
       }
       if (!spec.area) continue;
       if (forward <= 0) {
@@ -136,7 +144,9 @@ export function step(
       const flap = data[n.hinge]?.angle ?? 0;
       const alpha = spec.incidence - Math.atan2(up, forward) + flap * 0.55;
       const stall = Math.max(0, Math.abs(alpha) - 0.29);
-      const cl = limit(5.1 * alpha, 1.48) / (1 + stall * 6);
+      rollDamping +=
+        0.5 * 1.225 * forward * spec.area * liftSlope * arm[0] ** 2;
+      const cl = limit(liftSlope * alpha, 1.48) / (1 + stall * 6);
       const lift = q * cl,
         drag =
           q *
@@ -176,8 +186,10 @@ export function step(
   );
   if (!load) {
     s.pitch = limit(pitch + s.pitchRate * dt, 0.88);
+    const returnRate = 1.8 + (0.8 * rollDamping) / inertia[2];
     s.rollRate = limit(
-      (wz + dt * (moment[2] / inertia[2] - roll * 1.8)) * Math.exp(-dt * 2.6),
+      (wz + dt * (moment[2] / inertia[2] - roll * returnRate)) *
+        Math.exp(-dt * 2.6),
       2,
     );
     s.roll = limit(roll + s.rollRate * dt, 1.12);

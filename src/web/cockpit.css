@@ -694,3 +694,30 @@ svg.instrument {
     margin: 9px 0;
   }
 }
+@media (pointer: coarse) {
+  #field {
+    --pod-height: clamp(96px, 22vh, 132px);
+  }
+  .rideDeck {
+    width: min(94vw, 950px);
+    grid-template-columns: 1.25fr 1fr 1fr 1.25fr;
+  }
+  .rideDeck .pod {
+    width: min(100%, 146px);
+    justify-self: center;
+    height: var(--pod-height);
+  }
+  .rideDeck .cap {
+    display: none;
+  }
+  .rideDeck svg.instrument {
+    height: 66%;
+  }
+  #field.inSeat #interact,
+  #field.inSeat #page {
+    bottom: calc(
+      max(12px, env(safe-area-inset-bottom)) + var(--pod-height) + 6px
+    );
+    min-height: 34px;
+  }
+}

@@ -29,7 +29,7 @@ export function pulsePanel(blocks, getBoard) {
           ? 24
           : flight
             ? 6
-            : 2
+            : 0.75
         : 0;
     if (seconds) {
       box.querySelector("small").textContent = "03 · Test in motion";
@@ -40,10 +40,11 @@ export function pulsePanel(blocks, getBoard) {
           keyLabel(throttle) +
           " to accelerate, then steer for 1 s with the throttle held.";
     }
-    const wired = (cap) =>
-      control.outputs.some((o) =>
-        blocks.some((b) => o.to === b.uid && parts[b.id][cap]),
+    const target = (cap) =>
+      blocks.findIndex(
+        (b) => parts[b.id][cap] && control.outputs.some((o) => o.to === b.uid),
       );
+    const wired = (cap) => target(cap) >= 0;
     const braking = throttle && wired("brake") && !keys.includes(throttle);
     if (braking) {
       box.querySelector("small").textContent = "03 · Stopping distance";
@@ -80,6 +81,17 @@ export function pulsePanel(blocks, getBoard) {
             takeoff,
           });
           const angle = Math.round((frame.turn * 180) / Math.PI);
+          const deflection = (cap, name, sign) => {
+            const m = frame.supply.modules[target(cap)];
+            return m
+              ? [
+                  name +
+                    " " +
+                    Math.round((sign * m.angle * 180) / Math.PI) +
+                    "°",
+                ]
+              : [];
+          };
           summary = [
             ...(takeoff && seconds && !Number.isFinite(frame.airborneAt)
               ? ["No lift-off"]
@@ -89,6 +101,8 @@ export function pulsePanel(blocks, getBoard) {
               : []),
             (frame.speed * 3.6).toFixed(1) + " km/h",
             (angle < 0 ? "R " : angle > 0 ? "L " : "") + Math.abs(angle) + "°",
+            ...deflection("steer", "Steering", -1),
+            ...deflection("vertical", "Rudder", 1),
             frame.motion.y.toFixed(1) + " m",
             ...(flight
               ? [

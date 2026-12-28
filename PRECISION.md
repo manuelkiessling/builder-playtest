@@ -49,10 +49,27 @@ Der Fahrversuch läuft mit 60 Eingabeschritten pro Sekunde und vier Physikschrit
 | GT, 0 bis 100 km/h im ersten Gang | 5,17 s |
 | GT, Bremsweg ab 50 km/h bis unter 0,1 m/s | 12,03 m |
 | GT und Trail nach zehn Sekunden W ohne Schalten | 145 und 97 km/h |
-| Kestrel, Startstrecke mit W bzw. W + ↓ | 121 und 99 m |
-| Dart, Startstrecke mit W bzw. W + ↓ | 287 und 200 m |
+| Kestrel, Startstrecke mit W bzw. W + ↓ | 120 und 97 m |
+| Dart, Startstrecke mit W bzw. W + ↓ | 287 und 199 m |
 
-`node --test test/fleet.test.js` prüft alle vier Vorlagen im aktuellen Modell. Der Flugversuch misst ab Streckenmeter 0 bis 5 cm Höhe und prüft anschließend bis Sekunde 15, dass die Maschine in der Luft bleibt. Im Lenkversuch beginnen beide Fahrzeuge mit 16 m/s. Nach einer halben Sekunde ohne Antrieb folgt zwei Sekunden voller Lenkeinschlag. Der Test verwendet das Geländeprofil der Karte mit 300 m Versatz in beiden Achsen. Beim Linkslenken unterschritt ein Vorderrad die Lastschwelle von 1 N beim GT in 76 von 600 Schritten und beim Trail in 2 von 600 Schritten. Die Kursänderung betrug rund 50° und 58°. Der Reibwert abseits der Straße liegt jetzt bei 0,78. Die geänderte Haftung ist Teil des Vergleichs.
+`node --test test/fleet.test.js` prüft alle vier Vorlagen im aktuellen Modell. Der Flugversuch misst ab Streckenmeter 0 bis 5 cm Höhe und prüft anschließend bis Sekunde 15, dass die Maschine in der Luft bleibt.
+
+Im Lenkversuch beginnen beide Fahrzeuge mit 16 m/s. Nach einer halben Sekunde ohne Antrieb folgen zwei Sekunden A oder D. Das Geländeprofil verwendet 300 m Versatz in beiden Achsen. Beim Linkslenken mit 100 % Verstärkung unterschritt ein Vorderrad die Lastschwelle von 1 N beim GT in 71 von 600 Schritten und beim Trail in 0 von 600 Schritten. Die Kursänderung betrug rund 46° und 55°. Mit 50 % Verstärkung waren es 48° und 56°. Zusätzlich prüft der Test den Lenkwinkel beider Vorderräder bei 0, 60 und 100 km/h.
+
+### Kurvenflug mit dem vorgeschlagenen Pult
+
+W ab Start halten. Bei Kestrel ab Sekunde 10, bei Dart ab Sekunde 13 zusätzlich D für 3 s halten. Die Tabelle zeigt die Änderung der Nasenrichtung und der horizontalen Bewegungsrichtung, die Schräglage beim Loslassen und den seitlichen Versatz gegenüber dem Weiterflug mit konstanter Anfangsgeschwindigkeit.
+
+| Vorlage | Nase nach rechts | Kurs nach rechts | Schräglage | Versatz |
+| --- | ---: | ---: | ---: | ---: |
+| Kestrel | 15,6° | 17,0° | 34,6° | 9,4 m |
+| Dart | 22,4° | 17,0° | 42,1° | 17,9 m |
+
+Der Test wiederholt das Manöver mit A und prüft in beiden Richtungen, dass die Schräglage zwei Sekunden nach dem Loslassen unter 0,18 rad liegt.
+
+Ein zweiter Versuch prüft die nutzbare Fläche der Karte. Ab 1 m Flughöhe bleibt D bei vollem Schub gedrückt. Die Kestrel soll ihre Nase um 180° drehen, die schnellere Dart um 90°. Beide müssen dabei bis zum Ziel in der Luft und innerhalb der Karten- und Höhengrenzen bleiben.
+
+`npm run check:stick` prüft in Chromium mit emuliertem iPhone 13 Pro Max im Hoch- und Querformat, dass der Schub bei rechts, links und mittig gehaltenem Stick erhalten bleibt.
 
 `npm run study:trim` variiert Flügelposition, Einstellwinkel und Schub. `npm run check:scroll` spielt in Chromium mit einem emulierten iPhone vertikale Wischgesten und eine horizontale Einstellung durch.
 
