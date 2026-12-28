@@ -247,7 +247,11 @@ export function controller(board, blocks, nodes = circuit(blocks)) {
           v.y = Number(pressed.has(c.keys[0]));
         else if (!["toggle", "stages"].includes(c.type) && c.mode !== "step") {
           for (const axis of c.type === "stick" ? ["x", "y"] : ["y"]) {
-            const input = direction(axis === "x" ? 2 : 0);
+            // A spring stick can be held at half travel from the keyboard.
+            // Panel and pointer input already have continuous travel.
+            const fine =
+              c.type === "stick" && c.mode === "spring" && pressed.has("shift");
+            const input = direction(axis === "x" ? 2 : 0) * (fine ? 0.5 : 1);
             // Ease into lock so a tap makes a small correction. Direct analog
             // input, countersteering and spring return stay responsive.
             if (

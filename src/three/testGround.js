@@ -5,7 +5,7 @@ import { batch } from "./art.js";
 // In this frame an observer looking north (+Z) sees +X to the left.
 export function markGround(
   scene,
-  { runway: r, circuit: c, lane, pad },
+  { runways, circuit: c, lane, pad },
   white,
   yellow,
   red,
@@ -15,50 +15,53 @@ export function markGround(
   const paint = (x, z, w, d, color = white, yaw = 0) => {
     box(root, color, x, 0.022, z, w, 0.01, d).rotation.y = yaw;
   };
-  for (const side of [-1, 1]) {
-    const edge = side * (r.width / 2 - 0.65);
-    for (let z = r.start; z < r.end; z += 4) {
-      if (Math.abs(z + 2) > 6 && Math.abs(z + 2 - c.end) > 6)
-        paint(edge, z + 2, 0.28, 4);
-      if (
-        (z - r.start) % 20 === 0 &&
-        Math.abs(z) > 6 &&
-        Math.abs(z - c.end) > 6
-      ) {
-        box(root, dark, edge + side * 1.6, 0.1, z, 0.38, 0.2, 0.38);
-        box(
-          root,
-          z > r.end - 50 ? red : white,
-          edge + side * 1.6,
-          0.24,
-          z,
-          0.29,
-          0.12,
-          0.29,
-        );
+  for (const r of runways) {
+    for (const side of [-1, 1]) {
+      const edge = r.x + side * (r.width / 2 - 0.65);
+      for (let z = r.start; z < r.end; z += 4) {
+        if (Math.abs(z + 2) > 6 && Math.abs(z + 2 - c.end) > 6)
+          paint(edge, z + 2, 0.28, 4);
+        if (
+          (z - r.start) % 20 === 0 &&
+          Math.abs(z) > 6 &&
+          Math.abs(z - c.end) > 6
+        ) {
+          box(root, dark, edge + side * 1.6, 0.1, z, 0.38, 0.2, 0.38);
+          box(
+            root,
+            z > r.end - 50 ? red : white,
+            edge + side * 1.6,
+            0.24,
+            z,
+            0.29,
+            0.12,
+            0.29,
+          );
+        }
+      }
+      // Threshold bars, aiming blocks and reciprocal runway designators.
+      const threshold = group(root, r.x, 0, side > 0 ? r.start : r.end);
+      if (side < 0) threshold.rotation.y = Math.PI;
+      const bar = (x, z, w, d) =>
+        box(threshold, white, x, 0.025, z, w, 0.01, d);
+      bar(0, 1, r.width - 1, 0.55);
+      for (const sign of [-1, 1]) {
+        for (let k = 0; k < 5; k++) bar(sign * (2.15 + 2.55 * k), 9, 1.31, 11);
+        bar(8 * sign, 48, 2.4, 11);
+        for (const m of [80, 110]) bar(sign * 8, m, 0.76, 6);
+      }
+      const digits = side > 0 ? ["abcdg", "acdefg"] : ["bc", "abcdefg"];
+      for (const [i, digit] of digits.entries()) {
+        const x = 3.1 - i * 6.2;
+        for (const [j, key] of [..."agd"].entries())
+          if (digit.includes(key)) bar(x, 29 - 5 * j, 4.2, 0.88);
+        for (const [j, key] of [..."bcfe"].entries())
+          if (digit.includes(key))
+            bar(x + (j < 2 ? -1.68 : 1.68), 26.5 - (j % 2) * 5, 0.84, 4.6);
       }
     }
-    // Threshold bars, aiming blocks and reciprocal runway designators.
-    const threshold = group(root, r.x, 0, side > 0 ? r.start : r.end);
-    if (side < 0) threshold.rotation.y = Math.PI;
-    const bar = (x, z, w, d) => box(threshold, white, x, 0.025, z, w, 0.01, d);
-    bar(0, 1, r.width - 1, 0.55);
-    for (const sign of [-1, 1]) {
-      for (let k = 0; k < 5; k++) bar(sign * (2.15 + 2.55 * k), 9, 1.31, 11);
-      bar(8 * sign, 48, 2.4, 11);
-      for (const m of [80, 110]) bar(sign * 8, m, 0.76, 6);
-    }
-    const digits = side > 0 ? ["abcdg", "acdefg"] : ["bc", "abcdefg"];
-    for (const [i, digit] of digits.entries()) {
-      const x = 3.1 - i * 6.2;
-      for (const [j, key] of [..."agd"].entries())
-        if (digit.includes(key)) bar(x, 29 - 5 * j, 4.2, 0.88);
-      for (const [j, key] of [..."bcfe"].entries())
-        if (digit.includes(key))
-          bar(x + (j < 2 ? -1.68 : 1.68), 26.5 - (j % 2) * 5, 0.84, 4.6);
-    }
+    for (let z = r.start + 40; z < r.end - 35; z += 12) paint(r.x, z, 0.36, 6);
   }
-  for (let z = r.start + 40; z < r.end - 35; z += 12) paint(0, z, 0.36, 6);
   // A flat taxiway leads to the circular test pad, and to the oval circuit.
   for (const z of [0, c.end])
     for (let x = -70; x <= 137; x += 5) {

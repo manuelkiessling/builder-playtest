@@ -186,20 +186,25 @@ export function coast(map, renderer) {
   scene.background = sky ?? environment ?? new T.Color(0xd4cbbf);
   scene.backgroundBlurriness = 0;
   scene.backgroundIntensity = 0.69;
-  let seed = 341;
-  const { land, road: paving } = terrain(
-    scene,
-    map,
-    0xc3bdb3,
-    0xd3c0a3,
-    0xb3ba95,
-    () => (seed = (seed * 16807) % 2147483647) / 2147483647,
-  );
-  land.material.map = meadow ?? null;
-  land.material.flatShading = false;
+  const {
+    material,
+    road: paving,
+    updateTerrain,
+  } = terrain(scene, map, 0xc3bdb3, 0xd3c0a3, 0xb3ba95);
+  material.map = meadow ?? null;
+  material.flatShading = false;
   Object.assign(paving.material, surfaces.road);
   wetSurface(paving.material);
-  box(g, 0x3c5456, 0, -3.3, 168, 2400, 0.3, 2400);
+  box(
+    g,
+    0x3c5456,
+    0,
+    -3.3,
+    (bounds.zmin + bounds.zmax) / 2,
+    bounds.xmax - bounds.xmin + 512,
+    0.3,
+    bounds.zmax - bounds.zmin + 512,
+  );
   markGround(scene, layout, ivory, gold, oxide, dark);
   const updateVegetation = forest(scene, trees, height);
   ridge(scene, surfaces.fir_sapling_medium, bounds);
@@ -250,5 +255,5 @@ export function coast(map, renderer) {
     box(stack, timber, 0, 0.32 + i * 0.7, -2.9, 4.55, 0.09, 0.08);
   }
   batch(finish(g));
-  return { scene, sun, updateVegetation };
+  return { scene, sun, updateVegetation, updateTerrain };
 }

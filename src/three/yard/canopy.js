@@ -1,3 +1,4 @@
+import { patches } from "../patches.js";
 import * as T from "three";
 
 // Enough overlap for a moving chase camera. Real branches and needles
@@ -151,12 +152,37 @@ export function stand(scene, map, width) {
 }
 
 export function conifers(scene, trees, height, model, map) {
-  const count = trees.length;
-  const proxy = new T.InstancedMesh(volume(0.598), foliage(map), count);
-  // Keep the layered shadow caster at all distances. The shadow camera
-  // must never drive the colour camera's LOD or submit millions of needles.
-  proxy.castShadow = proxy.receiveShadow = true;
-  scene.add(proxy);
+  const tiles = patches(trees);
+  const crown = volume(0.598),
+    bark = foliage(map);
+  const pose = new T.Object3D();
+  // Close branches never extend beyond 51 m, hence at most four tiles.
+  const count = tiles
+    .map((t) => t.items.length)
+    .sort((a, b) => b - a)
+    .slice(0, 4)
+    .reduce((a, b) => a + b, 0);
+  for (const tile of tiles) {
+    const proxy = new T.InstancedMesh(crown, bark, tile.items.length);
+    proxy.castShadow = proxy.receiveShadow = true;
+    scene.add(proxy);
+    tile.instances = tile.items.map(({ x, z, h }, i) => {
+      const y = height(x, z) - 0.23;
+      pose.position.set(x, y, z);
+      pose.rotation.y = x * z;
+      pose.scale.set(
+        h * (1 + 0.21 * Math.sin(z)),
+        h,
+        h * (1 + 0.21 * Math.cos(x)),
+      );
+      pose.updateMatrix();
+      proxy.setMatrixAt(i, pose.matrix);
+      const tint = 0.87 + 0.31 * Math.sin(x * 4.2 + z);
+      proxy.setColorAt(i, new T.Color(1.09 * tint, 1.31 * tint, 1.12));
+      const sphere = new T.Sphere(new T.Vector3(x, y + 0.5 * h, z), 0.75 * h);
+      return { sphere, h, matrix: pose.matrix.clone() };
+    });
+  }
   const close = [];
   model.updateMatrixWorld(true);
   model.traverse((o) => {
@@ -181,23 +207,6 @@ export function conifers(scene, trees, height, model, map) {
     return attribute;
   }
   const nearWeights = close.map(weights);
-  const pose = new T.Object3D();
-  const instances = trees.map(({ x, z, h }, i) => {
-    const y = height(x, z) - 0.23;
-    pose.position.set(x, y, z);
-    pose.rotation.y = x * z;
-    pose.scale.set(
-      h * (1 + 0.21 * Math.sin(z)),
-      h,
-      h * (1 + 0.21 * Math.cos(x)),
-    );
-    pose.updateMatrix();
-    proxy.setMatrixAt(i, pose.matrix);
-    const tint = 0.87 + 0.31 * Math.sin(x * 4.2 + z);
-    proxy.setColorAt(i, new T.Color(1.09 * tint, 1.31 * tint, 1.12));
-    const sphere = new T.Sphere(new T.Vector3(x, y + 0.5 * h, z), 0.75 * h);
-    return { sphere, h, matrix: pose.matrix.clone() };
-  });
   const frustum = new T.Frustum(),
     vp = new T.Matrix4();
   return (camera) => {
@@ -205,16 +214,21 @@ export function conifers(scene, trees, height, model, map) {
       vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
     );
     let n = 0;
-    for (let i = 0; i < count; i++) {
-      const { sphere, h, matrix } = instances[i];
-      const weight = detailWeight(sphere.center.distanceTo(camera.position), h);
+    for (const tile of tiles) {
+      if (!tile.near(camera.position, 60)) continue;
+      for (const { sphere, h, matrix } of tile.instances) {
+        const weight = detailWeight(
+          sphere.center.distanceTo(camera.position),
+          h,
+        );
 
-      if (!weight || !frustum.intersectsSphere(sphere)) continue;
-      for (let j = 0; j < close.length; j++) {
-        close[j].setMatrixAt(n, matrix);
-        nearWeights[j].setX(n, weight);
+        if (!weight || !frustum.intersectsSphere(sphere)) continue;
+        for (let j = 0; j < close.length; j++) {
+          close[j].setMatrixAt(n, matrix);
+          nearWeights[j].setX(n, weight);
+        }
+        n++;
       }
-      n++;
     }
 
     for (const mesh of close) {

@@ -105,13 +105,39 @@ try {
   await shot("turn");
   await loc("#rangeChart").click();
   await loc("#rangeChart[aria-expanded=true]").waitFor();
+  await loc("#rangeChart.wide .flightNotes").waitFor();
   await shot("path");
+  await key("Escape");
   await page.keyboard.up("d");
   await page.keyboard.up("w");
+  // Exercise the modifier through the real keyboard adapter, including
+  // releasing it while the pitch key is still held.
+  await page.keyboard.down("Shift");
+  await page.keyboard.down("ArrowUp");
+  const stickAt = (value) =>
+    page.waitForFunction(
+      (value) =>
+        [...document.querySelectorAll(".rideDeck output")].some((e) =>
+          e.textContent.endsWith(" / " + value + " %"),
+        ),
+      value,
+    );
+  await stickAt(50);
+  await page.keyboard.up("Shift");
+  await stickAt(100);
+  await page.waitForFunction(() =>
+    document
+      .querySelector(".mapInfo span:last-child")
+      .textContent.startsWith("-"),
+  );
+  await shot("descent");
+  await page.keyboard.up("ArrowUp");
   await loc("#return").click();
   await loc("#shelf").waitFor();
   assert.deepEqual(errors, []);
-  console.log("Loading cover, chart controls, takeoff and return OK");
+  console.log(
+    "Loading cover, chart controls, takeoff, half stick, descent and return OK",
+  );
 } finally {
   await browser.close();
   await server.close();

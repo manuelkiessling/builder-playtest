@@ -32,16 +32,16 @@ export const labs = {
   air: {
     label: "Kestrel",
     page: 1,
-    revision: 4,
+    revision: 5,
     build: airLab,
-    hint: "Twin jet · Hold W for takeoff · ↓ nose up · ↑ nose down · A/D steer, bank & yaw",
+    hint: "Twin jet · W/S throttle · ↑ nose down · ↓ nose up · A/D steer & bank · Shift for half stick",
   },
   dart: {
     label: "Dart",
     page: 1,
-    revision: 4,
+    revision: 5,
     build: dartLab,
-    hint: "Single jet · Hold W for takeoff · ↓ nose up · ↑ nose down · A/D steer, bank & yaw",
+    hint: "Single jet · W/S throttle · ↑ nose down · ↓ nose up · A/D steer & bank · Shift for half stick",
   },
 };
 export const workspaceId = (value) =>

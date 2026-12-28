@@ -1,3 +1,4 @@
+import { patches } from "./patches.js";
 import * as T from "three";
 import { group, V } from "./art.js";
 import { machineView } from "./machine.js";
@@ -11,8 +12,9 @@ export function fieldView(renderer, skin, map, blocks, initial, keyLabel) {
   const terrains = maps.get(map) ?? new Map();
   maps.set(map, terrains);
   if (!terrains.has(skin)) terrains.set(skin, skin.coast(map, renderer));
-  const { scene, sun, updateVegetation } = terrains.get(skin);
-  const { obstacles, height } = map;
+  const { scene, sun, updateVegetation, updateTerrain } = terrains.get(skin);
+  const { height } = map;
+  const obstacles = patches(map.obstacles);
   const camera = new T.PerspectiveCamera(62, 1, 0.05, 860);
   const rig = group(scene),
     player = skin.character(),
@@ -102,7 +104,8 @@ export function fieldView(renderer, skin, map, blocks, initial, keyLabel) {
     const altitude = T.MathUtils.smoothstep(view.motion.y, 1, 55);
     // Cull the distant tree and prop batches behind the ground-level fog.
     const horizon = 1 + Math.max(0, s.y - 120) / 550;
-    camera.far = T.MathUtils.lerp(290, 860, altitude) * horizon;
+    camera.near = first ? 0.05 : T.MathUtils.lerp(0.05, 0.9, altitude);
+    camera.far = T.MathUtils.lerp(290, 1750, altitude) * horizon;
     camera.fov = first && aspect < 1 ? 79 : 62;
     camera.updateProjectionMatrix();
     const eye = actor.position
@@ -131,20 +134,25 @@ export function fieldView(renderer, skin, map, blocks, initial, keyLabel) {
         : eye;
       let distance =
         (seated ? Math.max(6, size * 2.35) : 4.4) * Math.max(1, 0.82 / aspect);
+      // Leave room above the tail to see the touchdown zone on final.
+      if (seated) focus.y += 0.16 * distance * altitude;
       // Pull the camera forward if a trunk or building would hide the character.
-      for (const o of obstacles) {
-        const x = focus.x - o.x,
-          z = focus.z - o.z;
-        const depth =
-          (x * direction.x + z * direction.z) / Math.cos(pitch) ** 2;
-        if (
-          depth > 0 &&
-          depth < distance + o.r &&
-          focus.y - depth * direction.y < o.top &&
-          Math.hypot(x - depth * direction.x, z - depth * direction.z) <
-            o.r + 0.32
-        )
-          distance = Math.min(distance, Math.max(0.75, depth - o.r - 0.4));
+      for (const tile of obstacles) {
+        if (!tile.near(focus, distance + 5)) continue;
+        for (const o of tile.items) {
+          const x = focus.x - o.x,
+            z = focus.z - o.z;
+          const depth =
+            (x * direction.x + z * direction.z) / Math.cos(pitch) ** 2;
+          if (
+            depth > 0 &&
+            depth < distance + o.r &&
+            focus.y - depth * direction.y < o.top &&
+            Math.hypot(x - depth * direction.x, z - depth * direction.z) <
+              o.r + 0.32
+          )
+            distance = Math.min(distance, Math.max(0.75, depth - o.r - 0.4));
+        }
       }
       camera.position.copy(focus).addScaledVector(direction, -distance);
       camera.position.y = Math.max(
@@ -157,9 +165,9 @@ export function fieldView(renderer, skin, map, blocks, initial, keyLabel) {
     // runway from the downwind leg. Keep the original close-up haze.
 
     if (scene.fog?.isFogExp2)
-      scene.fog.density = T.MathUtils.lerp(0.0075, 0.00225, altitude) / horizon;
+      scene.fog.density = T.MathUtils.lerp(0.0075, 0.00105, altitude) / horizon;
     if (scene.fog?.isFog)
-      scene.fog.far = T.MathUtils.lerp(170, 710, altitude) * horizon;
+      scene.fog.far = T.MathUtils.lerp(170, 1540, altitude) * horizon;
     sun.target.position.copy(actor.position);
     sun.position.copy(actor.position).add(skin.sunOffset ?? V(-18, 34, -8));
 
@@ -172,6 +180,7 @@ export function fieldView(renderer, skin, map, blocks, initial, keyLabel) {
     );
     const bearing = Math.atan2(rel.x, rel.z) - yaw;
     camera.updateMatrixWorld();
+    updateTerrain(camera);
     updateVegetation?.(camera);
     const mark =
       view.action === "approach" &&

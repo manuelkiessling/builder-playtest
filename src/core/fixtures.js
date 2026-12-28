@@ -161,7 +161,8 @@ function aircraft(compact) {
   });
   blocks[0].pos[1] = 0.32;
   const boom = mount(0, body, 2, { width: 0.23, height: 0.21, depth: 1.75 });
-  mount(6, body, 4, {}, [0, 0, 0.65]);
+  // Offset the pilot by 16 mm to balance the single-sided nose gear.
+  mount(6, body, 4, {}, [0.016, 0, 0.65]);
   const fin = mount(12, boom, 4, {}, [0, 0, compact ? 0.12 : -0.2]);
   for (const face of [1, 3]) {
     const wing = mount(
@@ -181,7 +182,7 @@ function aircraft(compact) {
       { span: 1.5, chord: 0.7, incidence: 1.5 },
       [0, 0, compact ? -0.18 : -0.38],
     );
-    mount(11, tail, 2, { span: 1.48, flap: compact ? 10 : 12 });
+    mount(11, tail, 2, { span: 1.48, flap: compact ? 22 : 20 });
     if (!compact) mount(3, body, face, { force: 2600 }, [0, 0.08, -1.95]);
     const leg = mount(0, body, 5, { width: 0.16, height: 0.31, depth: 0.19 }, [
       (face === 1 ? 1 : -1) * 0.34,

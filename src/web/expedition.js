@@ -197,6 +197,8 @@ export function expedition({
       return;
     if (shortcuts.key(e)) return;
     let k = e.key.toLowerCase();
+    if (seated && (k === "shift" || keyboard.includes(k)))
+      ctrl.key("shift", e.shiftKey);
     if (seated && keyboard.includes(k)) {
       ctrl.key(k, true);
       e.preventDefault();

@@ -39,7 +39,7 @@ export const partLabels = [
   ],
   [
     "Control surface",
-    "Attach behind a wing with the arrows pointing the same way. Deflection up to ±25°.",
+    "Attach behind a wing with the arrows pointing the same way. Adjust travel from ±5° to ±40°.",
   ],
   [
     "Tail fin",

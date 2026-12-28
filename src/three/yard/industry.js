@@ -147,7 +147,7 @@ export function workshopProps(scene, sites) {
 }
 export function roadside(
   scene,
-  { height, trees, sheds, stations, road, layout },
+  { height, localTrees: trees, sheds, stations, road, layout },
 ) {
   const { place: add, finish } = instances(scene);
   for (const [x, z] of sheds) {

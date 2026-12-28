@@ -953,7 +953,7 @@ function launch() {
     "Coastal test grounds",
     "<p>" +
       status +
-      "</p><p><b>E</b> get in or out · <b>C</b> change view · Drag to look around. On touchscreens, use the on-screen controls. Connect controls to parts in the cockpit editor.</p><p>Press Shift + M for the map. The runway is straight ahead. Turn right for the circuit or left for the skid pad and suspension lane. Follow the arrow to collect supplies on foot at yellow markers. Using a loaner keeps your build intact.</p>",
+      "</p><p><b>E</b> get in or out · <b>C</b> change view · Drag to look around. On touchscreens, use the on-screen controls. Connect controls to parts in the cockpit editor.</p><p>Press Shift + M for the map. North Field has a second runway 1.2 km straight ahead. Hold Shift for half travel on a spring-loaded joystick. Turn right for the circuit or left for the skid pad and suspension lane. Follow the arrow to collect supplies on foot at yellow markers. Using a loaner keeps your build intact.</p>",
     choices,
   );
 }

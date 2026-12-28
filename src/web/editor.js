@@ -591,6 +591,8 @@ export function configure(
       move = false;
       render();
     }
+    if (testing && (k === "shift" || keyboard.includes(k)))
+      ctrl.input.key("shift", e.shiftKey);
     if (testing && keyboard.includes(k)) {
       e.preventDefault();
       if (!e.repeat) ctrl.input.key(e.key.toLowerCase(), true);

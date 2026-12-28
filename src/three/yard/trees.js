@@ -172,7 +172,7 @@ export function verge(scene, height, road, layout) {
 // to mapped trees. Leave all terminals, doors and intersections clear.
 export function understory(
   scene,
-  { height, road, trees, sheds, stations, layout },
+  { height, road, localTrees: trees, sheds, stations, layout },
 ) {
   const leaves = stand(scene, surfaces.tree_small_02, 0.942);
   const grass = stand(scene, surfaces.grass_medium_01, 2.23);

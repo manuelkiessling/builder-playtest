@@ -1,3 +1,4 @@
+import { patches } from "./patches.js";
 import { markGround } from "./testGround.js";
 import { terrain } from "./terrain.js";
 import * as T from "three";
@@ -31,8 +32,17 @@ export function coast(map) {
   });
   sun.shadow.normalBias = 0.035;
   scene.add(sun, sun.target);
-  box(g, 0x409fb6, 0, -3.3, 168, 2400, 0.3, 2400);
-  terrain(scene, map, asphalt, 0xd4b986, 0x86aa62, rand);
+  box(
+    g,
+    0x409fb6,
+    0,
+    -3.3,
+    (bounds.zmin + bounds.zmax) / 2,
+    bounds.xmax - bounds.xmin + 512,
+    0.3,
+    bounds.zmax - bounds.zmin + 512,
+  );
+  const { updateTerrain } = terrain(scene, map, asphalt, 0xd4b986, 0x86aa62);
   markGround(scene, layout, white, amber, rust, navy);
   for (let i = 0; i < 100; i++) {
     const a = (2 * Math.PI * i) / 100;
@@ -58,21 +68,36 @@ export function coast(map) {
       7,
     );
   }
-  for (const { x, z, h } of trees) {
-    let t = group(g, x, height(x, z), z);
-    tube(t, 0x674735, 0, h * 0.22, 0, 0.26, h * 0.55, 0.18, 6);
-    for (let j = 0; j < 3; j++)
-      tube(
-        t,
-        [0x225b4b, 0x287358, 0x428759][j],
-        0,
-        h * (0.42 + 0.2 * j),
-        0,
-        h * (0.24 - 0.045 * j),
-        0.51 * h,
-        0,
-        7,
-      );
+  // Share one tree's geometry across the range, grouped for frustum culling.
+  const pine = new T.Group();
+  tube(pine, 0x674735, 0, 0.22, 0, 0.026, 0.55, 0.018, 6);
+  for (let j = 0; j < 3; j++)
+    tube(
+      pine,
+      [0x225b4b, 0x287358, 0x428759][j],
+      0,
+      0.42 + 0.2 * j,
+      0,
+      0.24 - 0.045 * j,
+      0.51,
+      0,
+      7,
+    );
+  batch(pine);
+  const pose = new T.Object3D();
+  for (const patch of patches(trees)) {
+    const meshes = pine.children.map(({ geometry, material }) => {
+      const mesh = new T.InstancedMesh(geometry, material, patch.items.length);
+      mesh.castShadow = mesh.receiveShadow = true;
+      scene.add(mesh);
+      return mesh;
+    });
+    patch.items.forEach(({ x, z, h }, i) => {
+      pose.position.set(x, height(x, z), z);
+      pose.scale.setScalar(h);
+      pose.updateMatrix();
+      for (const mesh of meshes) mesh.setMatrixAt(i, pose.matrix);
+    });
   }
   seed = 497227613; // Preserve the original decoration stream independently of tree generation.
   for (let i = 0; i < 1600; i++) {
@@ -168,7 +193,7 @@ export function coast(map) {
     }
   }
   batch(g);
-  return { scene, sun };
+  return { scene, sun, updateTerrain };
 }
 
 export function character() {

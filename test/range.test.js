@@ -88,3 +88,23 @@ test("the bench and the field can independently complete a live workshop goal", 
   ]);
   assert.equal(keyCommand("field", { key: "m" }), undefined);
 });
+
+test("flight range extends in all four directions with a second clear paved runway", () => {
+  const { xmin, xmax, zmin, zmax } = map.bounds;
+  assert.ok(xmin <= -3200 && xmax >= 3200 && zmin <= -2240 && zmax >= 5440);
+  const strip = map.layout.runways[1];
+  assert.ok(strip.start > r.end && strip.end - strip.start >= 1200);
+  for (let z = strip.start; z <= strip.end; z += 4) {
+    for (
+      let x = strip.x - strip.width / 2;
+      x <= strip.x + strip.width / 2;
+      x += 2
+    ) {
+      assert.equal(map.height(x, z), 0);
+      assert.equal(map.surface(x, z), undefined);
+    }
+  }
+  assert.ok(
+    map.obstacles.every((o) => Math.abs(o.x - strip.x) - o.r > strip.width / 2),
+  );
+});

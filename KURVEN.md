@@ -31,14 +31,28 @@ Die Längs- und Seitenkräfte wachsen mit Radlast und relativem Schlupf. Sie tei
 
 | Manöver | Kestrel, Radius / Zeit | Dart, Radius / Zeit |
 | --- | ---: | ---: |
-| Vollschub, ab 5 m Höhe einlenken | 129 m / 25,9 s | 181 m / 26,3 s |
-| Vollschub, nach 20 s einlenken | 130 m / 26,5 s | 184 m / 27,3 s |
-| Mit Höhenkorrektur durch Testpilot | 162 m / 32,6 s | 204 m / 36,5 s |
+| Vollschub, ab 5 m Höhe einlenken | 130 m / 26,0 s | 182 m / 26,4 s |
+| Vollschub, nach 20 s einlenken | 131 m / 26,5 s | 185 m / 27,4 s |
+| Mit Höhenkorrektur durch Testpilot | 171 m / 32,3 s | 206 m / 36,4 s |
 
-Alle Werte beziehen sich auf 360° Kursänderung über Grund. Die horizontale Endposition kann vom Startpunkt abweichen. Bei Vollschub gewinnen die Vorlagen während der Runde rund 220 bis 275 m Höhe. Für den dritten Versuch reduziert der Testpilot bei 50 m Höhe den Schub, stabilisiert vier Sekunden lang und leitet die Kurve über zwei Sekunden ein. Er korrigiert Schub und Höhenruder mit Höhenfehler und Steigrate. Die maximale Abweichung von der Höhe beim Einlenken liegt bei 60 Hz in beiden Richtungen unter 4 m. Das ist ein Test der Steuerbarkeit. Die Spielvorlagen haben keinen automatischen Höhenhalter.
+Alle Werte beziehen sich auf 360° Kursänderung über Grund. Die horizontale Endposition kann vom Startpunkt abweichen. Bei Vollschub gewinnen die Vorlagen während der Runde rund 220 bis 275 m Höhe. Für den dritten Versuch reduziert der Testpilot bei 50 m Höhe den Schub, stabilisiert vier Sekunden lang und leitet die Kurve über zwei Sekunden ein. Er korrigiert Schub und Höhenruder mit Höhenfehler und Steigrate. Die maximale Abweichung von der Höhe beim Einlenken liegt bei 60 Hz in beiden Richtungen unter 4,3 m. Das ist ein Test der Steuerbarkeit. Die Spielvorlagen haben keinen automatischen Höhenhalter.
 
-Im koordinierten Horizontalflug gilt näherungsweise v²/R = g × tan(Schräglage). Nach acht Sekunden vergleichen wir die tatsächliche Querbeschleunigung mit dieser Referenz. Bei den höhenkorrigierten Manövern liegt das mittlere Verhältnis bei 0,84 bis 0,88. Der Prüfbereich von 0,75 bis 1,25 lässt Abweichungen durch Ruderkräfte, Schiebeflug und Reststeigung zu. Weitere Kriterien sind 80 m Mindestabstand des Schwerpunkts zur Grenze, maximal 62° Schräglage, unter 6 m Höhenabweichung beim geregelten Flug und ein vollständiger Kreis ohne Kollision.
+Im koordinierten Horizontalflug gilt näherungsweise v²/R = g × tan(Schräglage). Nach acht Sekunden vergleichen wir die tatsächliche Querbeschleunigung mit dieser Referenz. Bei den höhenkorrigierten Manövern liegt das mittlere Verhältnis bei 0,83 bis 0,87. Der Prüfbereich von 0,75 bis 1,25 lässt Abweichungen durch Ruderkräfte, Schiebeflug und Reststeigung zu. Weitere Kriterien sind 80 m Mindestabstand des Schwerpunkts zur Grenze, maximal 62° Schräglage, unter 6 m Höhenabweichung beim geregelten Flug und ein vollständiger Kreis ohne Kollision.
 
-Die lokalen Drehgeschwindigkeiten an Flügel und Leitwerk berücksichtigen die Lage im Raum. Bei Schräglage wirkt auch das Nickmoment auf die Kursänderung der Nase. Kestrel hat mehr Querruderausschlag. Dart hat größere Flügel, mehr Einstellwinkel, geänderte Ruder und etwas weniger Schub. Das erzwungene Nullsetzen der Steiggeschwindigkeit an der 160-m-Grenze entfällt. Die neue Karte misst 1.280 × 1.536 m. Beim späten Einlenken reichte die alte Nordgrenze von 768 m für die neu abgestimmte Dart nicht aus.
+Die lokalen Drehgeschwindigkeiten an Flügel und Leitwerk berücksichtigen die Lage im Raum. Bei Schräglage wirkt auch das Nickmoment auf die Kursänderung der Nase. Kestrel hat mehr Querruderausschlag. Dart hat größere Flügel, mehr Einstellwinkel, geänderte Ruder und etwas weniger Schub. Das erzwungene Nullsetzen der Steiggeschwindigkeit an der 160-m-Grenze entfällt. Die Karte misst 6.400 × 7.680 m.
+
+### Sinkflug und Landung
+
+`node --test test/approach.test.js` prüft beide Flugzeuge in der Spielwelt über die Cockpit-Eingänge bei 30 Hz. Für den ersten Versuch startet das Flugzeug mit W und der Pilot drückt nach 20 Sekunden den Knüppel vier Sekunden ganz vor. Der Test prüft Sinkrate, tatsächlichen Höhenverlust ab dem höchsten Punkt und das Abfangen nach dem Loslassen. Für die Landung startet ein eigener Versuch mit Vollschub. Bei 120 m nimmt der Pilot den Schub zurück und drückt den Knüppel halb nach vorne. Bei 6 m lässt er los und nach dem Aufsetzen bremst er.
+
+| Messung | Kestrel | Dart |
+| --- | ---: | ---: |
+| Höhenruderausschlag vorher → jetzt | ±12° → ±20° | ±10° → ±22° |
+| Vertikalgeschwindigkeit nach 4 s bei Vollschub, vorher → jetzt | +2,3 → −7,6 m/s | +6,2 → −6,2 m/s |
+| Sinkrate im letzten Bild vor Bodenkontakt | 0,84 m/s | 0,60 m/s |
+| Aufsetzpunkt ab Start | 1.751 m | 1.930 m |
+| Seitlicher Abstand zur Mittellinie beim Aufsetzen | 0,55 m | 0,70 m |
+
+Der um 16 mm nach links versetzte Sitz gleicht das einseitige Bugfahrwerk aus. Der Test erlaubt maximal 2 m Abstand von der Mittellinie beim Aufsetzen und Ausrollen, keine erneute Bodenablösung und weniger als 1,5 m/s Sinkgeschwindigkeit unmittelbar vor Bodenkontakt. Die physikalische Reaktion folgt aus der Montage und den einstellbaren Ausschlägen. Die Flughöhen im Test sind Eingaben des Testpiloten.
 
 Die Prüfbereiche sind Entwicklungsziele. Es fehlt eine Kalibrierung anhand realer Fahrzeugdaten und subjektiver Vergleichsfahrten. Das Modell vereinfacht unter anderem Reifensättigung, Aufhängung, Kreiseleffekte, Luftdichte und Fluglage. Die Lage bleibt gedämpft und begrenzt.

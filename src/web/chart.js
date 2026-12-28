@@ -5,7 +5,7 @@ const round = Math.round;
 export function rangeChart(panel, map) {
   const {
     bounds: b,
-    layout: { runway: r, circuit: c, pad, lane, roads },
+    layout: { runway: r, runways, circuit: c, pad, lane, roads },
     stations,
   } = map;
   const button = document.createElement("button");
@@ -30,6 +30,7 @@ export function rangeChart(panel, map) {
   const width = b.xmax - b.xmin,
     height = b.zmax - b.zmin;
   const full = [-b.xmax - 36, -b.zmax - 36, width + 72, height + 72].join(" ");
+  const local = "-570 -780 1140 1368";
   const circuitWidth = c.radius * 2;
   const patterns = [];
   for (let i = 0; i < lane.end - lane.start; i += lane.spacing)
@@ -38,24 +39,35 @@ export function rangeChart(panel, map) {
     );
   button.innerHTML = `
  <div class="mapTitle"><span>Test grounds</span><span>Shift + M · Close</span></div>
- <svg role="img" aria-label="Runway 36 and 18, circuit, skid pad and suspension lane" viewBox="${full}">
+ <svg role="img" aria-label="Runways at Test Grounds and North Field, circuit, skid pad and suspension lane" viewBox="${full}">
    <defs>
      <pattern id="grid100" width="100" height="100" patternUnits="userSpaceOnUse">
        <path d="M100 0H0V100" fill="none" stroke="#92bbba" stroke-width="1.8" opacity=".34"/>
      </pattern>
+     <pattern id="gridKm" width="1000" height="1000" patternUnits="userSpaceOnUse">
+       <path d="M1000 0H0V1000" fill="none" stroke="#92bbba" stroke-width="14" opacity=".42"/>
+     </pattern>
    </defs>
-   <g fill="url(#grid100)" stroke="#ffb57d" stroke-width="3" stroke-dasharray="14 12">
+   <g class="mapGrid" fill="url(#grid100)" stroke="#ffb57d" stroke-width="3" stroke-dasharray="14 12">
    ${rect(b.xmin, b.xmax, b.zmin, b.zmax)}</g>
    <g fill="#a2b3ad">${roads.map((a) => rect(...a)).join("")}
      ${circle(pad.x, pad.z, pad.radius)}
      <rect x="${-c.x - c.radius}" y="${-c.end - c.radius}" width="${circuitWidth}" height="${c.end - c.start + circuitWidth}" rx="${c.radius}" fill="none" stroke="#a2b3ad" stroke-width="${c.width}"/>
    </g>
    <g fill="#ffd68d">${patterns.join("")}</g>
-   <g fill="#eef4ec">${rect(r.x - r.width / 2, r.x + r.width / 2, r.start, r.end)}</g>
+   <g fill="#eef4ec">${runways.map((s) => rect(s.x - s.width / 2, s.x + s.width / 2, s.start, s.end)).join("")}</g>
    <path d="M0 ${-b.zmax}V${-b.zmin}" stroke="#8fd0cc" stroke-width="3" stroke-dasharray="14 10"/>
-   <path d="M0 ${-r.end}V${-r.start}" stroke="#223839" stroke-width="5" stroke-dasharray="13 10"/>
+   <path d="${runways.map((s) => "M" + -s.x + " " + -s.end + "V" + -s.start).join(" ")}" stroke="#223839" stroke-width="5" stroke-dasharray="13 10"/>
    <g fill="#ffb954" stroke="#182521" stroke-width="3">${stations.map((s) => circle(s.terminalX, s.z, 10)).join("")}</g>
-   <g class="mapNotes">
+   <g class="mapNotes flightNotes">
+     ${label(-1160, (runways[1].start + runways[1].end) / 2, "North Field")}
+     ${label(-1310, 110, "Test Grounds")}
+     ${label(480, runways[1].start, "36")}${label(480, runways[1].end, "18")}
+     ${label(480, r.start - 80, "36")}${label(480, r.end + 70, "18")}
+     <path d="M-2780 1730v90h1000v-90 M2630 -5100v420m-120 -210 120 -210 120 210" stroke="#aec9be" fill="none" stroke-width="20"/>
+     ${label(2280, -1590, "1 km")}${label(-2630, 4420, "N")}
+   </g>
+   <g class="mapNotes localNotes">
      ${label(0, r.end + 42, "18")}${label(0, r.start - 60, "36")}
      ${label(277, 105, "Skid pad")}${label(-320, 116, "Circuit")}
      ${label(308, 224, "Suspension")}
@@ -77,6 +89,7 @@ export function rangeChart(panel, map) {
   panel.append(button);
   const svg = button.querySelector("svg"),
     vehicle = svg.querySelector(".mapVehicle");
+  const title = button.querySelector(".mapTitle span");
   const [heading, readout] = button.querySelectorAll(".mapInfo span");
   const observe = trackRecorder();
   const track = svg.querySelector(".trackLine"),
@@ -111,9 +124,20 @@ export function rangeChart(panel, map) {
       info.lastElementChild.textContent = Math.abs(lateralG).toFixed(2) + " g";
     }
     const span = seated ? 240 + 720 * Math.min(1, motion.y / 10) : 480;
+    const wide =
+      expanded &&
+      ((seated && motion.y > 1) || Math.abs(x) > 500 || z > 730 || z < -530);
+    if (button.classList.contains("wide") !== wide) {
+      button.classList.toggle("wide", wide);
+      title.textContent = wide ? "Flight chart" : "Test grounds";
+    }
     svg.setAttribute(
       "viewBox",
-      expanded ? full : [-x - span / 2, -z - span / 2, span, span].join(" "),
+      expanded
+        ? wide
+          ? full
+          : local
+        : [-x - span / 2, -z - span / 2, span, span].join(" "),
     );
     vehicle.setAttribute(
       "transform",
@@ -124,19 +148,21 @@ export function rangeChart(panel, map) {
         ") rotate(" +
         (-yaw * 180) / Math.PI +
         ") scale(" +
-        (expanded ? 1 : span / 570) +
+        (expanded ? (wide ? width / 1140 : 1) : span / 570) +
         ")",
     );
     const degrees = ((round((-yaw * 180) / Math.PI) % 360) + 360) % 360;
     heading.textContent = String(degrees).padStart(3, "0") + "°";
     const margin = Math.min(b.xmax - x, x - b.xmin, b.zmax - z, z - b.zmin);
-    button.classList.toggle("edge", margin < 80);
-    readout.textContent =
-      margin < 80
-        ? "Edge " + Math.max(0, round(margin)) + " m"
-        : seated && motion.y > 0.3
-          ? (motion.vy >= 0 ? "+" : "") + motion.vy.toFixed(1) + " m/s"
-          : "N ↑";
+    const warning =
+      margin < Math.max(80, seated ? Math.hypot(motion.vx, motion.vz) * 7 : 0);
+    button.classList.toggle("edge", warning);
+    button.classList.toggle("airborne", seated && motion.y > 0.3);
+    readout.textContent = warning
+      ? "Edge " + Math.max(0, round(margin)) + " m"
+      : seated && motion.y > 0.3
+        ? (motion.vy >= 0 ? "+" : "") + motion.vy.toFixed(1) + " m/s"
+        : "N ↑";
   }
   return {
     toggle,
